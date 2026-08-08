@@ -1,0 +1,153 @@
+/** Possible walls for the bay window. */
+export type Baie = 'E' | 'W' | 'N' | 'S';
+
+/** Plank orientation relative to the bay. */
+export type Sens = 'perp' | 'para';
+
+/** End-joint handling mode. */
+export type Mode = 'bal' | 'const';
+
+/**
+ * Reusable off-cut type:
+ * - `R`: intact downstream tongue — can start a row;
+ * - `L`: intact upstream groove — can finish a row;
+ * - `X`: two raw ends — only usable for an isolated strip.
+ */
+export type CutType = 'R' | 'L' | 'X';
+
+/** Placard or setback on the plan (dimensions in mm, room frame). */
+export interface Block {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  nm: string;
+}
+
+/** Manual per-row trame overrides, keyed by "row:interval". */
+export type RowOverrides = Record<string, number>;
+
+/**
+ * Engine input state, produced by `state()` from the DOM.
+ * `layout()` only needs these fields — no DOM access.
+ */
+export interface EngineState {
+  /** Plank length (mm). */
+  L: number;
+  /** Plank width (mm). */
+  W: number;
+  /** Room width (mm). */
+  lar: number;
+  /** Room depth (mm). */
+  pro: number;
+  /** Perimeter expansion gap (mm). */
+  jeu: number;
+  baie: Baie;
+  sens: Sens;
+  /** Do the planks run along the plan's horizontal axis? */
+  uHoriz: boolean;
+  mode: Mode;
+  /** Minimum cut length (mm), configurable floor. */
+  MIN: number;
+  /** First row against the opposite wall (flip along V). */
+  flipV: boolean;
+  /** Lengths start flipped (along U). */
+  flipU: boolean;
+  /** Constant offset between rows (mm), `const` mode. */
+  step: number;
+  /** First-row recalibration (mm). */
+  amorce: number;
+  /** Symmetric width distribution. */
+  sym: boolean;
+  /** Opposite wall out-of-square (mm). */
+  skew: number;
+  /** Usable laying length (mm). */
+  U: number;
+  /** Total width to cover with rows (mm). */
+  V: number;
+}
+
+/** Off-cut logged during the computation (produced or consumed). */
+export interface Cut {
+  len: number;
+  type: CutType;
+  /** Row the off-cut came from. */
+  fromRow?: string;
+  /** Row that reused the off-cut, or `null` if in stock. */
+  usedBy?: string | null;
+  /** Off-cut from a second re-cut. */
+  reCut?: boolean;
+  /** Off-cut too short, lost. */
+  lostBit?: boolean;
+}
+
+/** A piece (plank segment) laid within a row. */
+export interface Piece {
+  /** Start offset along the row (mm). */
+  u: number;
+  /** Piece length (mm). */
+  len: number;
+  src: 'neuve' | 'chute';
+  /** Origin row if taken from an off-cut. */
+  from: string | null;
+  first: boolean;
+  last: boolean;
+  segs: number;
+  /** Off-cut produced when cutting this piece, if any. */
+  prod: Cut | null;
+  /** Interval index the piece belongs to. */
+  iv: number;
+}
+
+/** Trame info for one interval of a row. */
+export interface IvInfo {
+  a: number;
+  c: number;
+  total: number;
+  /** First-piece length (position of the first joint), or `null`. */
+  f: number | null;
+  key: string;
+  manual: boolean;
+}
+
+/** A row of planks. */
+export interface Row {
+  v0: number;
+  w: number;
+  ripped: boolean;
+  pieces: Piece[];
+  ivs: IvInfo[];
+  name: string;
+}
+
+/** Full engine result: the input state enriched with the computation. */
+export interface LayoutResult extends EngineState {
+  widths: number[];
+  rows: Row[];
+  /** Number of new planks to buy. */
+  planks: number;
+  /** Number of cuts taken from an off-cut. */
+  reused: number;
+  /** Laid surface (m²). */
+  posed: number;
+  /** Planks notched around a placard. */
+  notched: number;
+  /** Cuts forced by geometry (strip < MIN). */
+  forced: number;
+  /** Rip loss (m²). */
+  ripLoss: number;
+  /** Length of too-short off-cuts lost (mm). */
+  lost: number;
+  cuts: Cut[];
+  /** Off-cuts still in stock at end of laying. */
+  stock: Cut[];
+  /** Representative ripped-row width (mm). */
+  edge: number;
+  /** Room surface excluding blocks (m²). */
+  surf: number;
+  /** Smallest end cut (mm). */
+  minBout: number;
+  /** Smallest gap between neighbouring joints (mm). */
+  minGap: number;
+}
