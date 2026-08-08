@@ -113,6 +113,17 @@ describe('usePlanStore — undo/redo', () => {
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
+  it('applyOptimization merges the patch in a single history step and reverts via undo', () => {
+    usePlanStore.getState().applyOptimization({ amo: 400, wRow: '1', wCol: '1' });
+    expect(usePlanStore.getState().form.amo).toBe(400);
+    expect(usePlanStore.getState().form.wRow).toBe('1');
+    expect(usePlanStore.getState().form.wCol).toBe('1');
+    expect(usePlanStore.getState().past).toHaveLength(1);
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().form.amo).toBe(DEFAULT_FORM.amo);
+    expect(usePlanStore.getState().form.wRow).toBe(DEFAULT_FORM.wRow);
+  });
+
   it('applySnapshot resets the history', () => {
     usePlanStore.getState().setField('lar', 4000);
     usePlanStore.getState().applySnapshot({

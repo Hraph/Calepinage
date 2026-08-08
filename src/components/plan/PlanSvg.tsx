@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { EPS, SNAP } from '../../domain/constants';
 import { fmt } from '../../utils/format';
+import { pieceFlag } from '../../domain/cutQuality';
 import { trameKey } from '../../domain/rowKey';
 import { usePlanStore } from '../../store/usePlanStore';
 import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
@@ -118,6 +119,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           laid={!!rk && !!locked[rk]}
           ripped={r.ripped}
           reuse={p.src === 'chute'}
+          flag={pieceFlag(p, r.w)}
           showReuseSymbol={p.src === 'chute' && !showLabels}
           onSelect={() => rk && setSel(rk)}
           onEdit={(e) => rk && onEdit(rk, e.clientX, e.clientY)}

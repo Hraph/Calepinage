@@ -13,3 +13,12 @@ export const MIN_BOUT = 300;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
 export const SNAPSHOT_VERSION = 2;
+
+// Cut-quality thresholds (parquet). A fragment breaching any of these is flagged
+// red on the plan and counted by the optimizer. Tune here if norms differ.
+/** A cut shorter than this along the board is a "small cut", in mm. */
+export const SMALL_CUT_LEN = 100;
+/** A row ripped narrower than this is a "narrow cut", in mm. */
+export const NARROW_CUT_W = 50;
+/** A fragment smaller than this area also counts as a "small cut", in mm². */
+export const SMALL_CUT_AREA = 5000;

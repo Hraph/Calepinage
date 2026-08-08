@@ -6,6 +6,7 @@ import { HistoryControls } from '../components/controls/HistoryControls';
 import { PieceControls } from '../components/controls/PieceControls';
 import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
+import { OptimizePanel } from '../components/controls/OptimizePanel';
 import { BlocksPanel } from '../components/controls/BlocksPanel';
 import { ExportImportPanel } from '../components/controls/ExportImportPanel';
 import { SavePanel } from '../components/controls/SavePanel';
@@ -38,6 +39,7 @@ export function SimulatorPage(): JSX.Element {
           <PieceControls />
           <LameControls />
           <PoseControls />
+          <OptimizePanel />
           <BlocksPanel />
           <ExportImportPanel />
           <SavePanel />

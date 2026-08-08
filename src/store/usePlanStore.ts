@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, readSnapshot } from '../domain/form';
+import { keepLocked } from '../domain/overrides';
 import type { Block, RowOverrides } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
@@ -41,6 +42,8 @@ export interface PlanState {
   undo: () => void;
   /** Re-apply the last undone entry. No-op when the redo stack is empty. */
   redo: () => void;
+  /** Apply an optimizer result as a single undoable step (revert = one undo). */
+  applyOptimization: (patch: Partial<PlanForm>) => void;
 }
 
 /** The business-state slice tracked by the undo/redo history (same as persisted). */
@@ -84,13 +87,6 @@ const commit = (s: PlanState, partial: Partial<PlanState>, tag?: string): Partia
     past: sameRun ? s.past : [...s.past, snapshot(s)].slice(-HISTORY_LIMIT),
     future: [],
   };
-};
-
-/** Keep only the overrides whose row is locked (pinned) — drop the rest. */
-const keepLocked = (rowOv: RowOverrides, locked: Record<string, boolean>): RowOverrides => {
-  const out: RowOverrides = {};
-  for (const key of Object.keys(rowOv)) if (locked[key]) out[key] = rowOv[key];
-  return out;
 };
 
 export const usePlanStore = create<PlanState>((set) => ({
@@ -191,4 +187,13 @@ export const usePlanStore = create<PlanState>((set) => ({
       runTag = null;
       return { ...next, future: s.future.slice(0, -1), past: [...s.past, snapshot(s)], sel: null };
     }),
+
+  applyOptimization: (patch) =>
+    set((s) =>
+      commit(s, {
+        form: { ...s.form, ...patch },
+        // Same semantics as setField: drop auto-adjusted overrides, keep pinned.
+        rowOv: keepLocked(s.rowOv, s.locked),
+      }),
+    ),
 }));

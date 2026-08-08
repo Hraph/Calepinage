@@ -10,7 +10,6 @@ permissions:
   pages: write
   id-token: write
 
-# Un seul déploiement à la fois ; on ne coupe pas un run en cours.
 concurrency:
   group: pages
   cancel-in-progress: false

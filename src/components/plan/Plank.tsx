@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { SC } from './projection';
+import type { CutFlag } from '../../domain/cutQuality';
 
 export interface PlankProps {
   x: number;
@@ -15,14 +16,16 @@ export interface PlankProps {
   reuse: boolean;
   /** Show the ↻ glyph in the centre (reuse without per-plank labels). */
   showReuseSymbol: boolean;
+  /** Quality breach (small/narrow cut) — tinted red when set. */
+  flag?: CutFlag;
   onSelect: () => void;
   onEdit: (e: MouseEvent) => void;
 }
 
-/** A single plank segment: base rect + optional rip hatch / reuse / laid marker. */
+/** A single plank segment: base rect + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, showReuseSymbol, onSelect, onEdit } = props;
-  const stroke = laid ? 'var(--ok)' : selected ? 'var(--cote)' : '#0F1A21';
+  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, showReuseSymbol, flag, onSelect, onEdit } = props;
+  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : selected ? 'var(--cote)' : '#0F1A21';
   return (
     <>
       <rect
@@ -34,10 +37,11 @@ export function Plank(props: PlankProps): JSX.Element {
         height={h}
         fill={tone}
         stroke={stroke}
-        strokeWidth={selected || laid ? SC * 2.5 : SC}
+        strokeWidth={selected || laid || flag ? SC * 2.5 : SC}
         onPointerDown={onSelect}
         onDoubleClick={onEdit}
       />
+      {flag && <rect x={x} y={y} width={w} height={h} fill="var(--flag)" opacity={0.3} pointerEvents="none" />}
       {ripped && <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" pointerEvents="none" />}
       {laid && <rect x={x} y={y} width={w} height={h} fill="var(--ok)" opacity={0.22} pointerEvents="none" />}
       {reuse && (
