@@ -10,10 +10,12 @@ périphérique.
 
 ## Stack
 
-- **TypeScript** strict, découpé en modules (voir ci-dessous).
-- **Vite** pour le dev et le build.
-- **Vitest** pour les tests du moteur de calcul.
-- Rendu **SVG** en vanilla JS/TS, sans framework.
+- **React 18** + **TypeScript** strict.
+- **Vite** (+ `@vitejs/plugin-react`) pour le dev et le build.
+- **Zustand** pour l'état applicatif.
+- **react-router** (une route aujourd'hui, structure prête).
+- **Vitest** + **Testing Library** (environnement jsdom) pour les tests.
+- Rendu **SVG en JSX idiomatique** ; logique métier en **classes de services**.
 
 ## Développement
 
@@ -23,35 +25,45 @@ Node 20 requis (voir `.nvmrc`).
 nvm use          # Node 20
 npm install
 npm run dev      # serveur de dev Vite
-npm test         # tests Vitest du moteur
+npm test         # tests Vitest (moteur, io, domaine, composants)
 npm run build    # typecheck + build de production dans dist/
 npm run preview  # sert le build de production localement
 ```
 
-## Structure
+## Architecture
 
 ```
 src/
-  engine/          moteur PUR (aucun accès DOM) — testé
-    layout.ts      calcul des rangs, coupes, chutes, réemploi
-    bench.ts       comparatif des modes de joints
-    types.ts       modèle de données
-    constants.ts   EPS, SNAP, seuil DTU
-    layout.test.ts tests Vitest (valeurs de référence)
-  state.ts         lecture des champs du DOM -> EngineState
-  store.ts         état applicatif mutable (blocs, sélection, overrides)
-  storage.ts       sauvegarde/restauration (localStorage)
-  render/
-    draw.ts        rendu SVG du plan
-    panels.ts      orchestrateur render() + panneaux (métré, notes, liste)
-  interactions.ts  écouteurs d'événements (drag, poignées, boutons)
-  dom.ts           utilitaires DOM ($, fmt, PAS)
-  main.ts          point d'entrée
+  main.tsx                 point d'entrée (createRoot + BrowserRouter)
+  router/AppRouter.tsx     routes ("/" -> SimulatorPage)
+  pages/SimulatorPage.tsx  compose la sidebar (contrôles) et la colonne résultats
+  components/
+    controls/              panneaux de formulaire (Pièce, Lame, Pose, Blocs, Export/import, …)
+    plan/                  rendu SVG : PlanSvg, Plank, BlockShape, PhaseHandle, Dimensions, projection
+    metre/                 MetreTable, Notes, BenchTable, CutList
+  services/                logique métier — 1 classe par fichier
+    LayoutEngine.ts        calcul des rangs, coupes, chutes, réemploi (pur)
+    BenchService.ts        comparatif des modes de joints
+    ExportService.ts       document d'échange JSON typé
+    ImportService.ts       import + erreurs (ImportError)
+    SnapshotMigrator.ts    migration de version de l'instantané
+    StorageService.ts      persistance (Claude storage / localStorage)
+  store/usePlanStore.ts    état Zustand (form, blocs, overrides, sélection)
+  hooks/                   useLayout (moteur mémoïsé), usePersistence (restore + auto-save)
+  domain/                  constants, engineState (form -> EngineState), form (defaults, snapshot)
+  types/                   modèle de données typé (engine, form, snapshot, io)
 ```
 
-Le cœur métier (`src/engine`) est une fonction pure `layout(state, blocks,
-overrides)` : elle ne touche jamais au DOM, ce qui la rend testable et
-déterministe.
+Le cœur métier (`services/LayoutEngine`) est **pur** : `compute(state, blocks,
+overrides)` ne touche jamais au DOM, ce qui le rend testable et déterministe.
+
+### Export / import versionné
+
+Le plan s'exporte en JSON lisible (`ExportService`) avec un bloc `_etat`
+machine. À l'import (`ImportService`), l'instantané passe par `SnapshotMigrator`
+qui monte les anciennes versions au format courant et reste tolérant aux
+versions plus récentes — un fichier exporté par une future version reste
+importable.
 
 ## Déploiement
 

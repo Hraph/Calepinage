@@ -1,0 +1,42 @@
+import { SNAPSHOT_VERSION } from '../domain/constants';
+import type { Block, RowOverrides } from '../types/engine';
+import type { Snapshot } from '../types/snapshot';
+
+type RawSnapshot = Record<string, unknown>;
+
+/**
+ * Upgrades untrusted snapshots (from storage or an imported file, possibly from
+ * an older or newer app version) to the current shape.
+ */
+export class SnapshotMigrator {
+  /**
+   * Migration steps, keyed by the version they upgrade *from*. When the schema
+   * changes, add e.g. `1: (d) => ({ ...d, v: 2, newField: ... })`; `migrate`
+   * chains them up to the current version.
+   */
+  private readonly steps: Record<number, (raw: RawSnapshot) => RawSnapshot> = {};
+
+  /**
+   * - Older versions are stepped up through `steps`.
+   * - Newer-than-known versions are accepted leniently: known fields are kept.
+   * - Returns `null` when the payload carries no usable field map.
+   */
+  migrate(raw: unknown): Snapshot | null {
+    if (!raw || typeof raw !== 'object') return null;
+    let doc = raw as RawSnapshot;
+    if (!doc.f || typeof doc.f !== 'object') return null;
+    let v = typeof doc.v === 'number' ? doc.v : 1;
+    while (v < SNAPSHOT_VERSION && this.steps[v]) {
+      doc = this.steps[v](doc);
+      v = typeof doc.v === 'number' ? doc.v : v + 1;
+    }
+    return {
+      v: SNAPSHOT_VERSION,
+      f: doc.f as Record<string, string>,
+      b: (doc.b as Record<string, boolean>) ?? {},
+      blocks: Array.isArray(doc.blocks) ? (doc.blocks as Block[]) : [],
+      rowOv: (doc.rowOv as RowOverrides) ?? {},
+      seq: typeof doc.seq === 'number' ? doc.seq : 1,
+    };
+  }
+}

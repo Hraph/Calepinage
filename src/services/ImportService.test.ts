@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { ImportError, ImportService } from './ImportService';
+import { SnapshotMigrator } from './SnapshotMigrator';
+import { SNAPSHOT_VERSION } from '../domain/constants';
+import type { Snapshot } from '../types/snapshot';
+
+const importer = new ImportService();
+const migrator = new SnapshotMigrator();
+
+const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
+  v: SNAPSHOT_VERSION,
+  f: { lar: '3350', pro: '3530', baie: 'E', lameL: '2200', lameW: '180' },
+  b: { sym: true, lbls: false },
+  blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
+  rowOv: { '0:0': 900 },
+  seq: 4,
+  ...over,
+});
+
+describe('SnapshotMigrator', () => {
+  it('accepts a current snapshot and normalizes its version', () => {
+    const s = migrator.migrate(sampleSnapshot());
+    expect(s).not.toBeNull();
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.blocks).toHaveLength(1);
+    expect(s!.rowOv).toEqual({ '0:0': 900 });
+    expect(s!.seq).toBe(4);
+  });
+
+  it('is lenient with a newer version: keeps known fields', () => {
+    const s = migrator.migrate({ ...sampleSnapshot({ v: 99 }), unknownFutureField: 'ignored' });
+    expect(s).not.toBeNull();
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.f.lar).toBe('3350');
+  });
+
+  it('fills in defaults for missing optional fields', () => {
+    const s = migrator.migrate({ v: 1, f: { lar: '3000' } });
+    expect(s).not.toBeNull();
+    expect(s!.b).toEqual({});
+    expect(s!.blocks).toEqual([]);
+    expect(s!.rowOv).toEqual({});
+    expect(s!.seq).toBe(1);
+  });
+
+  it('rejects a payload without a field map', () => {
+    expect(migrator.migrate({ v: 1, blocks: [] })).toBeNull();
+    expect(migrator.migrate(null)).toBeNull();
+    expect(migrator.migrate('nope')).toBeNull();
+  });
+});
+
+describe('ImportService', () => {
+  it('reads the embedded machine state from a full export document', () => {
+    const doc = {
+      format: 'calepinage-parquet',
+      version: 1,
+      date: '2026-08-08T10:00:00.000Z',
+      piece: { largeur: 3350 },
+      _etat: sampleSnapshot(),
+    };
+    const res = importer.parse(JSON.stringify(doc));
+    expect(res.sourceVersion).toBe(1);
+    expect(res.date).toBe('2026-08-08T10:00:00.000Z');
+    expect(res.snapshot.f.lar).toBe('3350');
+    expect(res.snapshot.blocks).toHaveLength(1);
+  });
+
+  it('falls back to a bare snapshot at the root (legacy)', () => {
+    const res = importer.parse(JSON.stringify(sampleSnapshot({ v: 1 })));
+    expect(res.snapshot.f.pro).toBe('3530');
+    expect(res.sourceVersion).toBe(1);
+    expect(res.date).toBeUndefined();
+  });
+
+  it('imports a document declaring a future version', () => {
+    const doc = { format: 'calepinage-parquet', version: 42, _etat: sampleSnapshot({ v: 42 }) };
+    const res = importer.parse(JSON.stringify(doc));
+    expect(res.sourceVersion).toBe(42);
+    expect(res.snapshot.v).toBe(SNAPSHOT_VERSION);
+    expect(res.snapshot.f.lameW).toBe('180');
+  });
+
+  it('round-trips a snapshot through JSON', () => {
+    const original = sampleSnapshot();
+    const res = importer.parse(JSON.stringify({ _etat: original }));
+    expect(res.snapshot).toEqual(original);
+  });
+
+  it('throws ImportError on unreadable JSON', () => {
+    expect(() => importer.parse('{ not json')).toThrow(ImportError);
+  });
+
+  it('throws ImportError when no usable state is present', () => {
+    expect(() => importer.parse(JSON.stringify({ format: 'x', version: 1 }))).toThrow(ImportError);
+  });
+});

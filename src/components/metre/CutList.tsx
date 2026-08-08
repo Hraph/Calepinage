@@ -1,0 +1,82 @@
+import { EPS } from '../../domain/constants';
+import { fmt } from '../../utils/format';
+import type { CutType, LayoutResult, Piece } from '../../types/engine';
+
+const TY: Record<CutType, string> = {
+  R: 'mâle aval — démarre un rang',
+  L: 'femelle amont — finit un rang',
+  X: 'deux bouts bruts',
+};
+
+/**
+ * Detailed cut list (shown when per-plank labels are on). The output is dense
+ * generated markup ported verbatim from the original, injected as HTML.
+ */
+export function CutList({ d }: { d: LayoutResult }): JSX.Element {
+  const li = d.rows
+    .map((r) => {
+      const w = `<b class="rw">${fmt(r.w)}</b>`;
+      const one = (p: Piece): string =>
+        p.len >= d.L - EPS
+          ? `<i>${fmt(p.len)}</i>`
+          : `${fmt(p.len)}${p.src === 'chute' ? `<b class="re">↻${p.from}</b>` : ''}`;
+      const groups = r.ivs
+        .map((iv, ix) => {
+          const pp = r.pieces.filter((p) => p.iv === ix);
+          if (!pp.length) return null;
+          const sum = pp.reduce((a, p) => a + p.len, 0);
+          const ok = Math.abs(sum - iv.total) < 1;
+          return { txt: pp.map(one).join(' · '), sum, ok, total: iv.total };
+        })
+        .filter((x): x is { txt: string; sum: number; ok: boolean; total: number } => x !== null);
+      const tot = groups.reduce((a, g0) => a + g0.sum, 0);
+      const ps =
+        groups.length === 1
+          ? `${groups[0].txt} <b class="sm ${groups[0].ok ? '' : 'flag'}">= ${fmt(groups[0].sum)}</b>`
+          : groups.map((g0) => `${g0.txt} <b class="sm ${g0.ok ? '' : 'flag'}">= ${fmt(g0.sum)}</b>`).join(' <b class="sp">‖</b> ') +
+            ` <b class="sm">· Σ ${fmt(tot)}</b>`;
+      const man = r.ivs.some((o) => o.manual) ? '<b class="mn"> ✋</b>' : '';
+      const pr = r.pieces
+        .filter((p) => p.prod)
+        .map((p) => {
+          const o = p.prod!;
+          const fate = o.lostBit
+            ? '<b class="dead">✗ trop courte</b>'
+            : o.usedBy
+              ? `<b class="re">→ ${o.usedBy}</b>`
+              : '<b class="dead">→ jamais utilisée</b>';
+          return `${fmt(o.len)}<sub>${o.type}</sub> ${fate}`;
+        })
+        .join(' &nbsp;+&nbsp; ');
+      return `<div class="cut"><span>${r.name} ${w}${r.ripped ? ' ✂' : ''}${man}</span>
+        <span>${ps}${pr ? `<br><b class="pr">⇢ chutes ${pr}</b>` : ''}</span></div>`;
+    })
+    .join('');
+
+  const jl =
+    d.cuts
+      .map(
+        (o) => `<div class="cut"><span>${o.fromRow} → ${fmt(o.len)} mm${o.reCut ? ' (recoupée)' : ''}</span>
+      <span>${TY[o.type]} · ${o.usedBy ? `<b class="re">utilisée ${o.usedBy}</b>` : '<b class="mn">stock</b>'}</span></div>`,
+      )
+      .join('') || `<div class="cut"><span>aucune chute</span><span></span></div>`;
+
+  const dead = d.cuts.filter((o) => o.usedBy === null);
+  const dl = dead.length
+    ? dead
+        .map(
+          (o) => `<div class="cut"><span>${o.fromRow} → ${fmt(o.len)} mm${o.reCut ? ' (recoupée)' : ''}</span>
+        <span><b class="dead">${o.type === 'X' ? 'deux bouts bruts — inutilisable en champ' : 'encore emboîtable, mais aucun emploi dans ce plan'}</b></span></div>`,
+        )
+        .join('')
+    : `<div class="cut"><span>aucune</span><span>toutes les chutes sont réemployées</span></div>`;
+  const dLin = dead.reduce((a, o) => a + o.len, 0);
+  const dSum = `<div class="cut"><span>Total</span><span>${dead.length} chute${dead.length > 1 ? 's' : ''} · ${(dLin / 1000).toFixed(2)} m linéaires · ${((dLin * d.W) / 1e6).toFixed(2)} m²</span></div>`;
+
+  const html =
+    `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un placard · L femelle amont, R mâle aval, X deux bouts bruts</h2>${li}` +
+    `<h2 style="border-top:1px solid var(--rule)">Chutes jamais réutilisées — à jeter, ou à garder pour un autre chantier</h2>${dl}${dSum}` +
+    `<h2 style="border-top:1px solid var(--rule)">Journal des chutes</h2>${jl}`;
+
+  return <div className="metre" dangerouslySetInnerHTML={{ __html: html }} />;
+}
