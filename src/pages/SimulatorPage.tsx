@@ -4,11 +4,11 @@ import { usePlanStore } from '../store/usePlanStore';
 import { PieceControls } from '../components/controls/PieceControls';
 import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
-import { SelectedRowControls } from '../components/controls/SelectedRowControls';
 import { BlocksPanel } from '../components/controls/BlocksPanel';
 import { ExportImportPanel } from '../components/controls/ExportImportPanel';
 import { SavePanel } from '../components/controls/SavePanel';
-import { PlanSvg } from '../components/plan/PlanSvg';
+import { PlanEditor } from '../components/plan/PlanEditor';
+import { Progress } from '../components/metre/Progress';
 import { MetreTable } from '../components/metre/MetreTable';
 import { Notes } from '../components/metre/Notes';
 import { BenchTable } from '../components/metre/BenchTable';
@@ -32,16 +32,14 @@ export function SimulatorPage(): JSX.Element {
           <PieceControls />
           <LameControls />
           <PoseControls />
-          <SelectedRowControls d={d} />
           <BlocksPanel />
           <ExportImportPanel />
           <SavePanel />
         </div>
 
         <div>
-          <figure>
-            <PlanSvg d={d} />
-          </figure>
+          <PlanEditor d={d} />
+          <Progress d={d} />
           <div className="metre">
             <h2>Métré</h2>
             <div>

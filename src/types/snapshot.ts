@@ -10,5 +10,7 @@ export interface Snapshot {
   b: Record<string, boolean>;
   blocks: Block[];
   rowOv: RowOverrides;
+  /** Rows validated as laid ("posé"), keyed by trame key. */
+  locked: Record<string, boolean>;
   seq: number;
 }

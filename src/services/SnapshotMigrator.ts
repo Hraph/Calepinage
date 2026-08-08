@@ -10,11 +10,13 @@ type RawSnapshot = Record<string, unknown>;
  */
 export class SnapshotMigrator {
   /**
-   * Migration steps, keyed by the version they upgrade *from*. When the schema
-   * changes, add e.g. `1: (d) => ({ ...d, v: 2, newField: ... })`; `migrate`
-   * chains them up to the current version.
+   * Migration steps, keyed by the version they upgrade *from*. `migrate` chains
+   * them up to the current version.
    */
-  private readonly steps: Record<number, (raw: RawSnapshot) => RawSnapshot> = {};
+  private readonly steps: Record<number, (raw: RawSnapshot) => RawSnapshot> = {
+    // v1 → v2: introduce the "locked" (laid rows) map.
+    1: (d) => ({ ...d, v: 2, locked: {} }),
+  };
 
   /**
    * - Older versions are stepped up through `steps`.
@@ -36,6 +38,7 @@ export class SnapshotMigrator {
       b: (doc.b as Record<string, boolean>) ?? {},
       blocks: Array.isArray(doc.blocks) ? (doc.blocks as Block[]) : [],
       rowOv: (doc.rowOv as RowOverrides) ?? {},
+      locked: (doc.locked as Record<string, boolean>) ?? {},
       seq: typeof doc.seq === 'number' ? doc.seq : 1,
     };
   }

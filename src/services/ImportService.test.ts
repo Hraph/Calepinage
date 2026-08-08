@@ -13,6 +13,7 @@ const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   b: { sym: true, lbls: false },
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
   rowOv: { '0:0': 900 },
+  locked: { '0:0': true },
   seq: 4,
   ...over,
 });
@@ -41,6 +42,12 @@ describe('SnapshotMigrator', () => {
     expect(s!.blocks).toEqual([]);
     expect(s!.rowOv).toEqual({});
     expect(s!.seq).toBe(1);
+  });
+
+  it('migrates a v1 snapshot (no locked map) up to the current version', () => {
+    const s = migrator.migrate({ v: 1, f: { lar: '3000' }, blocks: [], rowOv: {}, seq: 3 });
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.locked).toEqual({});
   });
 
   it('rejects a payload without a field map', () => {

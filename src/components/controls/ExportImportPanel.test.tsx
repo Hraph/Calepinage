@@ -7,7 +7,7 @@ import { DEFAULT_FORM, buildSnapshot } from '../../domain/form';
 describe('ExportImportPanel', () => {
   it('applies a pasted export document to the store', () => {
     render(<ExportImportPanel />);
-    const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7);
+    const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7, {});
     const doc = { format: 'calepinage-parquet', version: 1, _etat: snap };
 
     fireEvent.change(screen.getByPlaceholderText(/Le JSON exporté/), {

@@ -12,4 +12,4 @@ export const SNAP = 10;
 export const MIN_BOUT = 300;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
-export const SNAPSHOT_VERSION = 1;
+export const SNAPSHOT_VERSION = 2;

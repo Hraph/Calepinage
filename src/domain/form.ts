@@ -37,6 +37,7 @@ export function buildSnapshot(
   blocks: Block[],
   rowOv: RowOverrides,
   seq: number,
+  locked: Record<string, boolean>,
 ): Snapshot {
   return {
     v: SNAPSHOT_VERSION,
@@ -60,6 +61,7 @@ export function buildSnapshot(
     b: { sym: form.sym, lbls: form.lbls },
     blocks,
     rowOv,
+    locked,
     seq,
   };
 }
@@ -69,6 +71,7 @@ export function readSnapshot(s: Snapshot): {
   form: PlanForm;
   blocks: Block[];
   rowOv: RowOverrides;
+  locked: Record<string, boolean>;
   seq: number;
 } {
   const f = s.f ?? {};
@@ -98,6 +101,7 @@ export function readSnapshot(s: Snapshot): {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],
     rowOv: s.rowOv ?? {},
+    locked: s.locked ?? {},
     seq: s.seq || DEFAULT_SEQ,
   };
 }

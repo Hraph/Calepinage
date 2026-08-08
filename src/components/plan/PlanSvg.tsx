@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { EPS, SNAP } from '../../domain/constants';
 import { fmt } from '../../utils/format';
+import { trameKey } from '../../domain/rowKey';
 import { usePlanStore } from '../../store/usePlanStore';
 import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
 import { Plank } from './Plank';
@@ -15,10 +16,17 @@ type Drag =
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
+interface PlanSvgProps {
+  d: LayoutResult;
+  /** Open the inline editor for a row's trame key at screen coordinates. */
+  onEdit: (key: string, x: number, y: number) => void;
+}
+
 /** Idiomatic SVG rendering of the laying plan, with block & trame dragging. */
-export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
+export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const sel = usePlanStore((s) => s.sel);
+  const locked = usePlanStore((s) => s.locked);
   const showLabels = usePlanStore((s) => s.form.lbls);
   const setSel = usePlanStore((s) => s.setSel);
 
@@ -81,7 +89,6 @@ export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
   const Pm = d.pro;
   const outline = outlinePath(d, px);
   const holes = blocks.map((b) => `M${b.x} ${b.y} h${b.w} v${b.h} h${-b.w} Z`).join(' ');
-  const keyOf = (r: (typeof d.rows)[number]): string | undefined => r.ivs.find((o) => o.f !== null)?.key;
   const inBlk = (x: number, y: number): boolean =>
     blocks.some((b) => x > b.x - EPS && x < b.x + b.w + EPS && y > b.y - EPS && y < b.y + b.h + EPS);
 
@@ -97,7 +104,7 @@ export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
       const w = Math.abs(x2 - x1);
       const h = Math.abs(y2 - y1);
       const tone = ['var(--oak-a)', 'var(--oak-b)', 'var(--oak-c)'][(i * 2 + k) % 3];
-      const rk = keyOf(r) ?? '';
+      const rk = trameKey(r) ?? '';
       planks.push(
         <Plank
           key={`p${i}-${k}`}
@@ -107,11 +114,13 @@ export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
           h={h}
           tone={tone}
           dataKey={rk}
-          selected={!!sel && sel === keyOf(r)}
+          selected={!!sel && sel === rk}
+          laid={!!rk && !!locked[rk]}
           ripped={r.ripped}
           reuse={p.src === 'chute'}
           showReuseSymbol={p.src === 'chute' && !showLabels}
           onSelect={() => rk && setSel(rk)}
+          onEdit={(e) => rk && onEdit(rk, e.clientX, e.clientY)}
         />,
       );
       if (showLabels) {
@@ -170,7 +179,14 @@ export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
       if (iv.f === null) return;
       const [hx1, hy1] = px(iv.a + iv.f, r.v0);
       const [hx2, hy2] = px(iv.a + iv.f, r.v0 + r.w);
-      const color = sel === iv.key ? '#EAF2F6' : iv.manual ? 'var(--flag)' : 'var(--cote)';
+      const isLocked = !!locked[iv.key];
+      const color = isLocked
+        ? 'var(--ok)'
+        : sel === iv.key
+          ? '#EAF2F6'
+          : iv.manual
+            ? 'var(--flag)'
+            : 'var(--cote)';
       handles.push(
         <PhaseHandle
           key={iv.key}
@@ -184,6 +200,7 @@ export function PlanSvg({ d }: { d: LayoutResult }): JSX.Element {
           hitH={d.uHoriz ? Math.abs(hy2 - hy1) : 140}
           dataKey={iv.key}
           color={color}
+          locked={isLocked}
           onStart={(e) => startHandle(e, iv.key, iv.a)}
         />,
       );

@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { SC } from './projection';
 
 export interface PlankProps {
@@ -8,16 +9,20 @@ export interface PlankProps {
   tone: string;
   dataKey: string;
   selected: boolean;
+  /** Row validated as laid ("posé") — tinted green and pinned. */
+  laid: boolean;
   ripped: boolean;
   reuse: boolean;
   /** Show the ↻ glyph in the centre (reuse without per-plank labels). */
   showReuseSymbol: boolean;
   onSelect: () => void;
+  onEdit: (e: MouseEvent) => void;
 }
 
-/** A single plank segment: base rect + optional rip hatch / reuse marker. */
+/** A single plank segment: base rect + optional rip hatch / reuse / laid marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, ripped, reuse, showReuseSymbol, onSelect } = props;
+  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, showReuseSymbol, onSelect, onEdit } = props;
+  const stroke = laid ? 'var(--ok)' : selected ? 'var(--cote)' : '#0F1A21';
   return (
     <>
       <rect
@@ -28,11 +33,13 @@ export function Plank(props: PlankProps): JSX.Element {
         width={w}
         height={h}
         fill={tone}
-        stroke={selected ? 'var(--cote)' : '#0F1A21'}
-        strokeWidth={selected ? SC * 2.5 : SC}
+        stroke={stroke}
+        strokeWidth={selected || laid ? SC * 2.5 : SC}
         onPointerDown={onSelect}
+        onDoubleClick={onEdit}
       />
-      {ripped && <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" />}
+      {ripped && <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" pointerEvents="none" />}
+      {laid && <rect x={x} y={y} width={w} height={h} fill="var(--ok)" opacity={0.22} pointerEvents="none" />}
       {reuse && (
         <rect
           x={x + SC * 1.5}
@@ -42,6 +49,7 @@ export function Plank(props: PlankProps): JSX.Element {
           fill="url(#reuse)"
           stroke="var(--ok)"
           strokeWidth={SC * 2.2}
+          pointerEvents="none"
         />
       )}
       {showReuseSymbol && (

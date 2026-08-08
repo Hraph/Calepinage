@@ -8,6 +8,8 @@ export interface PlanState {
   form: PlanForm;
   blocks: Block[];
   rowOv: RowOverrides;
+  /** Rows validated as laid ("posé"), keyed by trame key. */
+  locked: Record<string, boolean>;
   /** Selected phase-handle key, or null. */
   sel: string | null;
   /** Next block id. */
@@ -24,6 +26,9 @@ export interface PlanState {
   setRowOverride: (key: string, value: number) => void;
   clearOverride: (key: string) => void;
   resetOverrides: () => void;
+  /** Toggle a row's "laid" state; locking pins its current first-piece length. */
+  toggleLock: (key: string, f: number) => void;
+  unlockAll: () => void;
   setSel: (key: string | null) => void;
   applySnapshot: (snapshot: Snapshot) => void;
   setLoading: (v: boolean) => void;
@@ -33,10 +38,18 @@ export interface PlanState {
 /** Changing these inputs must NOT reset manual row overrides. */
 const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
 
+/** Keep only the overrides whose row is locked (pinned) — drop the rest. */
+const keepLocked = (rowOv: RowOverrides, locked: Record<string, boolean>): RowOverrides => {
+  const out: RowOverrides = {};
+  for (const key of Object.keys(rowOv)) if (locked[key]) out[key] = rowOv[key];
+  return out;
+};
+
 export const usePlanStore = create<PlanState>((set) => ({
   form: DEFAULT_FORM,
   blocks: DEFAULT_BLOCKS,
   rowOv: {},
+  locked: {},
   sel: null,
   seq: DEFAULT_SEQ,
   loading: true,
@@ -45,7 +58,8 @@ export const usePlanStore = create<PlanState>((set) => ({
   setField: (key, value) =>
     set((s) => ({
       form: { ...s.form, [key]: value },
-      rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : {},
+      // Keep pinned (locked) overrides; drop the auto-adjusted ones.
+      rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : keepLocked(s.rowOv, s.locked),
     })),
 
   addBlock: () =>
@@ -68,14 +82,28 @@ export const usePlanStore = create<PlanState>((set) => ({
       return { rowOv };
     }),
 
-  resetOverrides: () => set({ rowOv: {} }),
+  resetOverrides: () => set((s) => ({ rowOv: keepLocked(s.rowOv, s.locked) })),
+
+  toggleLock: (key, f) =>
+    set((s) => {
+      const locked = { ...s.locked };
+      if (locked[key]) {
+        delete locked[key];
+        return { locked };
+      }
+      locked[key] = true;
+      // Pin the current first-piece length so global changes leave it alone.
+      return { locked, rowOv: { ...s.rowOv, [key]: f } };
+    }),
+
+  unlockAll: () => set({ locked: {} }),
 
   setSel: (key) => set({ sel: key }),
 
   applySnapshot: (snapshot) =>
     set(() => {
-      const { form, blocks, rowOv, seq } = readSnapshot(snapshot);
-      return { form, blocks, rowOv, seq, sel: null };
+      const { form, blocks, rowOv, locked, seq } = readSnapshot(snapshot);
+      return { form, blocks, rowOv, locked, seq, sel: null };
     }),
 
   setLoading: (v) => set({ loading: v }),
