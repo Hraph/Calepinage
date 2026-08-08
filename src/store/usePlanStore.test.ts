@@ -1,9 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlanStore } from './usePlanStore';
-import { DEFAULT_FORM } from '../domain/form';
+import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ } from '../domain/form';
 
 const reset = (): void =>
-  usePlanStore.setState({ form: DEFAULT_FORM, rowOv: {}, locked: {}, sel: null });
+  usePlanStore.setState({
+    form: DEFAULT_FORM,
+    blocks: DEFAULT_BLOCKS,
+    rowOv: {},
+    locked: {},
+    sel: null,
+    seq: DEFAULT_SEQ,
+    past: [],
+    future: [],
+  });
 
 describe('usePlanStore — locking', () => {
   beforeEach(reset);
@@ -38,5 +47,84 @@ describe('usePlanStore — locking', () => {
     usePlanStore.setState({ locked: { '0:0': true, '1:0': true } });
     usePlanStore.getState().unlockAll();
     expect(usePlanStore.getState().locked).toEqual({});
+  });
+});
+
+describe('usePlanStore — undo/redo', () => {
+  beforeEach(reset);
+
+  it('records a step and clears the redo stack on a mutation', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    expect(usePlanStore.getState().past).toHaveLength(1);
+    expect(usePlanStore.getState().future).toHaveLength(0);
+  });
+
+  it('undo restores the previous state and fills the redo stack', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+    expect(usePlanStore.getState().past).toHaveLength(0);
+    expect(usePlanStore.getState().future).toHaveLength(1);
+  });
+
+  it('redo re-applies the undone state', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().undo();
+    usePlanStore.getState().redo();
+    expect(usePlanStore.getState().form.lar).toBe(4000);
+    expect(usePlanStore.getState().future).toHaveLength(0);
+  });
+
+  it('coalesces consecutive edits of the same field into one step', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('lar', 4200);
+    expect(usePlanStore.getState().past).toHaveLength(1);
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+  });
+
+  it('keeps edits of different fields as separate steps', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('pro', 4000);
+    expect(usePlanStore.getState().past).toHaveLength(2);
+  });
+
+  it('treats add then remove block as two distinct steps', () => {
+    usePlanStore.getState().addBlock();
+    const blocks = usePlanStore.getState().blocks;
+    const id = blocks[blocks.length - 1].id;
+    usePlanStore.getState().removeBlock(id);
+    expect(usePlanStore.getState().past).toHaveLength(2);
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().blocks.some((b) => b.id === id)).toBe(true);
+  });
+
+  it('undo on an empty history is a no-op', () => {
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().past).toHaveLength(0);
+    expect(usePlanStore.getState().future).toHaveLength(0);
+    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+  });
+
+  it('a new mutation after undo drops the redo stack', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().undo();
+    usePlanStore.getState().setField('pro', 5000);
+    expect(usePlanStore.getState().future).toHaveLength(0);
+  });
+
+  it('applySnapshot resets the history', () => {
+    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().applySnapshot({
+      v: 2,
+      f: {},
+      b: {},
+      blocks: [],
+      rowOv: {},
+      locked: {},
+      seq: DEFAULT_SEQ,
+    });
+    expect(usePlanStore.getState().past).toHaveLength(0);
+    expect(usePlanStore.getState().future).toHaveLength(0);
   });
 });

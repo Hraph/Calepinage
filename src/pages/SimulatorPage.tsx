@@ -1,6 +1,8 @@
 import { useLayout } from '../hooks/useLayout';
 import { usePersistence } from '../hooks/usePersistence';
+import { useHistoryShortcuts } from '../hooks/useHistoryShortcuts';
 import { usePlanStore } from '../store/usePlanStore';
+import { HistoryControls } from '../components/controls/HistoryControls';
 import { PieceControls } from '../components/controls/PieceControls';
 import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
@@ -17,14 +19,18 @@ import { CutList } from '../components/metre/CutList';
 /** The single simulator page: controls sidebar + plan & metré column. */
 export function SimulatorPage(): JSX.Element {
   usePersistence();
+  useHistoryShortcuts();
   const d = useLayout();
   const showLabels = usePlanStore((s) => s.form.lbls);
 
   return (
     <>
-      <header>
-        <h1>Plan de calepinage</h1>
-        <div className="sub">Chambre · chape ciment · plan éditable</div>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <h1>Plan de calepinage</h1>
+          <div className="sub">Chambre · chape ciment · plan éditable</div>
+        </div>
+        <HistoryControls />
       </header>
 
       <div className="wrap">
