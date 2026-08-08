@@ -36,6 +36,8 @@ input[type=range]{width:100%;accent-color:var(--cote)}
 button{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;
   background:var(--panel2);color:var(--cote);border:1px solid var(--cote);padding:8px 11px;cursor:pointer}
 button:hover{background:var(--cote);color:var(--ground)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:disabled:hover{background:var(--panel2);color:var(--cote)}
 .bk{border:1px solid var(--rule);padding:9px;margin-top:9px;background:var(--panel2)}
 .bk .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
 .bk .nm{font-size:12px;letter-spacing:.08em;color:var(--chalk)}
