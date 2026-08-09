@@ -144,11 +144,14 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
         const full = p.len >= d.L - EPS;
         if (!inBlk(cx, cy)) {
           const fs = p.len < 420 ? 62 : 92;
+          // Stock reuse: show its off-cut code (e.g. "S02") on a second line so
+          // it never overlaps the centred dimension.
+          const stockCode = p.fromStock ? p.from : null;
           labels.push(
             <text
               key={`l${i}-${k}`}
               x={cx}
-              y={cy + fs * 0.36}
+              y={stockCode ? cy - fs * 0.12 : cy + fs * 0.36}
               transform={d.uHoriz ? undefined : `rotate(-90 ${cx} ${cy})`}
               fontSize={fs}
               textAnchor="middle"
@@ -157,8 +160,15 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
               fontWeight={full ? 'normal' : 'bold'}
               pointerEvents="none"
             >
-              {p.src === 'chute' ? '↻' : ''}
-              {fmt(p.len)}
+              <tspan x={cx}>
+                {p.src === 'chute' ? '↻' : ''}
+                {fmt(p.len)}
+              </tspan>
+              {stockCode && (
+                <tspan x={cx} dy={fs * 0.92} fontSize={fs * 0.72}>
+                  {stockCode}
+                </tspan>
+              )}
             </text>,
           );
         }

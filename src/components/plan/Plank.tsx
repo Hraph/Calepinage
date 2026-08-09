@@ -60,17 +60,16 @@ export function Plank(props: PlankProps): JSX.Element {
           pointerEvents="none"
         />
       )}
-      {stockReuse ? (
-        <text x={x + w / 2} y={y + h / 2 + 26} fontSize={72} fontWeight="bold" textAnchor="middle" fill="#0A2733" pointerEvents="none">
-          ↻{code}
-        </text>
-      ) : (
-        showReuseSymbol && (
+      {showReuseSymbol &&
+        (stockReuse ? (
+          <text x={x + w / 2} y={y + h / 2 + 26} fontSize={72} fontWeight="bold" textAnchor="middle" fill="#0A2733" pointerEvents="none">
+            ↻{code}
+          </text>
+        ) : (
           <text x={x + w / 2} y={y + h / 2 + 38} fontSize={105} textAnchor="middle" fill="#0B2C1E" pointerEvents="none">
             ↻
           </text>
-        )
-      )}
+        ))}
     </>
   );
 }
