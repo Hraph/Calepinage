@@ -127,15 +127,25 @@ describe('LayoutEngine — physical stock reuse', () => {
   it('prefers physical stock over generated off-cuts when both fit', () => {
     const base = engine.compute(st(), defaultBlocks(), {});
     // Abundant stock of every end type, each a full plank length: every reuse
-    // need can be met from stock, so stock priority must claim them all.
+    // need can be met from stock, so stock priority must claim them all —
+    // except on refendu edge rows, which never rip a stock piece down.
     const stock: StockCut[] = [];
     let id = 0;
     for (const end of ['male', 'femelle', 'rien'] as const)
       for (let k = 0; k < 30; k++) stock.push({ id: ++id, code: `S${id}`, len: 2200, end });
     const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(stock));
-    const reusedPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.src === 'chute');
-    expect(reusedPieces.length).toBeGreaterThan(0);
-    expect(reusedPieces.every((p) => p.fromStock)).toBe(true);
+    const fullWidthReused = d.rows
+      .filter((r) => !r.ripped)
+      .flatMap((r) => r.pieces)
+      .filter((p) => p.src === 'chute');
+    expect(fullWidthReused.length).toBeGreaterThan(0);
+    expect(fullWidthReused.every((p) => p.fromStock)).toBe(true);
+    // Refendu rows fall back to generated off-cuts / fresh planks, never stock.
+    const rippedReused = d.rows
+      .filter((r) => r.ripped)
+      .flatMap((r) => r.pieces)
+      .filter((p) => p.src === 'chute');
+    expect(rippedReused.every((p) => !p.fromStock)).toBe(true);
     expect(d.planks).toBeLessThanOrEqual(base.planks);
   });
 });

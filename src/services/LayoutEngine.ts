@@ -112,7 +112,8 @@ export class LayoutEngine {
     let lost = 0;
 
     // Reuse slots: every non-full piece of a computed row, resolved in phase 2.
-    type Slot = { piece: Piece; row: string; need: number; types: CutType[] };
+    // `ripped` marks a slot on a refendu (rip-cut) edge row.
+    type Slot = { piece: Piece; row: string; need: number; types: CutType[]; ripped: boolean };
     const slots: Slot[] = [];
 
     const rows: Row[] = [];
@@ -248,7 +249,7 @@ export class LayoutEngine {
             fresh++; // a full plank is always fresh, no reuse slot
           } else {
             const types: CutType[] = first && last ? ['X', 'R', 'L'] : first ? ['R'] : ['L'];
-            slots.push({ piece, row: RN, need: p, types });
+            slots.push({ piece, row: RN, need: p, types, ripped });
             if (total >= MIN - EPS) minBout = Math.min(minBout, p);
           }
           if (!first) mine.push(cut[k]);
@@ -275,6 +276,10 @@ export class LayoutEngine {
     existing.forEach((o, ei) =>
       slots.forEach((slot) => {
         if (!slot.types.includes(o.type) || o.len < slot.need - EPS) return;
+        // Never rip a physical stock off-cut down for a refendu edge row: it
+        // would waste the piece's width. Keep stock for full-width rows; the
+        // edge row falls back to fresh planks (which get ripped anyway).
+        if (o.stock && slot.ripped) return;
         pairs.push({ ei, slot, slack: o.len - slot.need, stock: o.stock ? 1 : 0 });
       }),
     );
