@@ -100,6 +100,35 @@ function PlankFaces({ piece, d }: { piece: Piece; d: LayoutResult }): JSX.Elemen
   );
 }
 
+/** Provenance of the clicked plank: fresh vs reused (and from where), + the off-cut it makes. */
+function PieceInfo({ piece, L }: { piece: Piece; L: number }): JSX.Element {
+  const full = piece.len >= L - EPS;
+  const reused = piece.src === 'chute';
+  const source = reused
+    ? `réemploi : chute ${piece.fromStock ? 'du stock' : 'du rang'} ${piece.from ?? '?'}`
+    : full
+      ? 'lame entière (neuve)'
+      : 'lame neuve, coupée';
+  const prod = piece.prod;
+  return (
+    <div style={{ fontSize: 11, lineHeight: 1.5, margin: '0 0 8px' }}>
+      <div style={{ color: 'var(--chalk)', fontWeight: 'bold' }}>{fmt(piece.len)} mm</div>
+      <div style={{ color: reused ? 'var(--ok)' : 'var(--dim)' }}>
+        {reused ? '↻ ' : ''}
+        {source}
+      </div>
+      {prod &&
+        (prod.lostBit ? (
+          <div style={{ color: 'var(--flag)' }}>chute {fmt(prod.len)} mm perdue (trop courte)</div>
+        ) : (
+          <div style={{ color: 'var(--dim)' }}>
+            génère une chute {fmt(prod.len)} mm {prod.usedBy ? `→ réutilisée ${prod.usedBy}` : '→ non réutilisée'}
+          </div>
+        ))}
+    </div>
+  );
+}
+
 /**
  * Inline editor for a row. If the row is still open and has an adjustable joint,
  * it exposes the run's single degree of freedom (first + last board length, the
@@ -166,6 +195,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       </div>
 
       <PlankFaces piece={piece} d={d} />
+      <PieceInfo piece={piece} L={d.L} />
 
       {editable && (
         <>
