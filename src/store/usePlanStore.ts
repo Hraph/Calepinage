@@ -1,24 +1,53 @@
 import { create } from 'zustand';
+import { enforceLocks, interiorAngle, signedArea } from '../domain/geometry';
 import {
   DEFAULT_BLOCKS,
   DEFAULT_FORM,
+  DEFAULT_GEOMETRY,
   DEFAULT_SEQ,
   DEFAULT_STOCK,
   DEFAULT_STOCK_SEQ,
   readSnapshot,
+  rectGeometry,
+  type StoredGeometry,
 } from '../domain/form';
 import type { Block, Row, RowOverrides, StockCut, StockEnd } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
+/** Active tool in the plan editor. */
+export type PlanTool = 'select' | 'walls' | 'piece' | 'pillar' | 'door' | 'window' | 'move';
+/** Which surface the canvas shows. */
+export type PlanMode = 'plan' | 'calepinage';
+
 export interface PlanState {
   form: PlanForm;
   blocks: Block[];
+  /** Free-form room shape (polygon, openings, laying frame). */
+  geometry: StoredGeometry;
   rowOv: RowOverrides;
   /** Frozen geometry of laid ("posé") rows, keyed by row name (e.g. "R08"). */
   laid: Record<string, Row>;
   /** Selected row name, or null. */
   sel: string | null;
+  /** Canvas mode: edit the plan (walls) or view the calepinage (planks). */
+  mode: PlanMode;
+  /** Active plan-editor tool. */
+  tool: PlanTool;
+  /** Background grid shown. */
+  grid: boolean;
+  /** Snap to grid / vertices while editing. */
+  magnet: boolean;
+  /** Grid step (mm). */
+  gridStep: number;
+  /** Show row index labels on the plan. */
+  rowNums: boolean;
+  /** Multi-point selection active (pick several vertices to move together). */
+  multi: boolean;
+  /** Ids of the vertices currently selected in multi-point mode. */
+  selectedVertices: number[];
+  /** Transient error shown when an edit would break a locked angle. */
+  planError: string | null;
   /** Next block id. */
   seq: number;
   /** Physical off-cuts the user owns, reused first in unlocked rows. */
@@ -59,10 +88,49 @@ export interface PlanState {
   redo: () => void;
   /** Apply an optimizer result as a single undoable step (revert = one undo). */
   applyOptimization: (patch: Partial<PlanForm>) => void;
+
+  // ── Plan editor (geometry + UI) ──────────────────────────────────────────
+  setMode: (mode: PlanMode) => void;
+  setTool: (tool: PlanTool) => void;
+  toggleGrid: () => void;
+  toggleMagnet: () => void;
+  setGridStep: (step: number) => void;
+  setRowNums: (v: boolean) => void;
+  /** Move a polygon vertex (coalesced per vertex while dragging). */
+  moveVertex: (id: number, x: number, y: number) => void;
+  /** Insert a vertex after wall `wallIndex` (edge vertices[wallIndex] → next). */
+  insertVertex: (wallIndex: number, x: number, y: number) => void;
+  /** Remove a vertex (no-op below 3 vertices). */
+  removeVertex: (id: number) => void;
+  /** Choose the départ wall (edge index) the first row starts against. */
+  setStartWall: (wallIndex: number) => void;
+  /** Set a wall's length by moving its end vertex along the wall direction. */
+  setWallLength: (wallIndex: number, len: number) => void;
+  /** Impose an interior angle at a vertex (reprojects the next vertex) and lock it. */
+  setVertexAngle: (id: number, deg: number) => void;
+  /** Toggle a vertex's angle lock (captures the current angle when locking). */
+  toggleAngleLock: (id: number) => void;
+  /** Toggle multi-point mode (turns on → select mode, empty selection). */
+  toggleMulti: () => void;
+  /** Add/remove a vertex from the multi-point selection. */
+  toggleVertexSelection: (id: number) => void;
+  /** Select a single vertex (replaces the current selection). */
+  selectVertex: (id: number) => void;
+  /** Clear the multi-point selection. */
+  clearSelection: () => void;
+  /** Remove the selected vertices (keeps at least 3). */
+  deleteSelected: () => void;
+  /** Translate the selected vertices (or all when none selected) by (dx, dy). */
+  moveSelectedBy: (dx: number, dy: number) => void;
+  /** Reset the room to a rectangle of the current form size ("Tout effacer"). */
+  clearAll: () => void;
 }
 
 /** The business-state slice tracked by the undo/redo history (same as persisted). */
-type Tracked = Pick<PlanState, 'form' | 'blocks' | 'rowOv' | 'laid' | 'seq' | 'stock' | 'stockSeq'>;
+type Tracked = Pick<
+  PlanState,
+  'form' | 'blocks' | 'geometry' | 'rowOv' | 'laid' | 'seq' | 'stock' | 'stockSeq'
+>;
 
 /** Changing these inputs must NOT reset manual row overrides. */
 const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
@@ -76,6 +144,7 @@ const COALESCE_MS = 500;
 const snapshot = (s: PlanState): Tracked => ({
   form: s.form,
   blocks: s.blocks,
+  geometry: s.geometry,
   rowOv: s.rowOv,
   laid: s.laid,
   seq: s.seq,
@@ -106,12 +175,41 @@ const commit = (s: PlanState, partial: Partial<PlanState>, tag?: string): Partia
   };
 };
 
+/**
+ * Commit a new vertex set after enforcing every locked angle. When the locks
+ * can't be satisfied, the edit is rejected: silently (drags) or with an error
+ * message (discrete edits like a wall length or an angle value).
+ */
+const withLocks = (
+  s: PlanState,
+  vertices: PlanState['geometry']['vertices'],
+  tag: string | undefined,
+  reportError: boolean,
+): Partial<PlanState> => {
+  const fixed = enforceLocks(vertices);
+  if (!fixed) return reportError ? { planError: 'Angle verrouillé : modification impossible.' } : {};
+  return {
+    ...commit(s, { geometry: { ...s.geometry, vertices: fixed }, rowOv: {} }, tag),
+    planError: null,
+  };
+};
+
 export const usePlanStore = create<PlanState>((set) => ({
   form: DEFAULT_FORM,
   blocks: DEFAULT_BLOCKS,
+  geometry: DEFAULT_GEOMETRY,
   rowOv: {},
   laid: {},
   sel: null,
+  mode: 'calepinage',
+  tool: 'select',
+  grid: true,
+  magnet: true,
+  gridStep: 50,
+  rowNums: false,
+  multi: false,
+  selectedVertices: [],
+  planError: null,
   seq: DEFAULT_SEQ,
   stock: DEFAULT_STOCK,
   stockSeq: DEFAULT_STOCK_SEQ,
@@ -121,18 +219,21 @@ export const usePlanStore = create<PlanState>((set) => ({
   future: [],
 
   setField: (key, value) =>
-    set((s) =>
-      commit(
-        s,
-        {
-          form: { ...s.form, [key]: value },
-          // Joint overrides only concern still-open rows; a layout-changing field
-          // re-flows them. Laid rows are frozen separately (`laid`), untouched.
-          rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : {},
-        },
-        `field:${key}`,
-      ),
-    ),
+    set((s) => {
+      const form = { ...s.form, [key]: value };
+      const patch: Partial<PlanState> = {
+        form,
+        // Joint overrides only concern still-open rows; a layout-changing field
+        // re-flows them. Laid rows are frozen separately (`laid`), untouched.
+        rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : {},
+      };
+      // The numeric room-size fields re-shape the polygon back to a rectangle
+      // (free-form editing lives in the plan editor).
+      if (key === 'lar' || key === 'pro' || key === 'skew') {
+        patch.geometry = rectGeometry(form.lar, form.pro, form.skew);
+      }
+      return commit(s, patch, `field:${key}`);
+    }),
 
   addBlock: () =>
     set((s) =>
@@ -209,10 +310,22 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   applySnapshot: (snapshot) =>
     set(() => {
-      const { form, blocks, rowOv, laid, seq, stock, stockSeq } = readSnapshot(snapshot);
+      const { form, blocks, geometry, rowOv, laid, seq, stock, stockSeq } = readSnapshot(snapshot);
       // Full replacement (load or import): start history fresh.
       runTag = null;
-      return { form, blocks, rowOv, laid, seq, stock, stockSeq, sel: null, past: [], future: [] };
+      return {
+        form,
+        blocks,
+        geometry,
+        rowOv,
+        laid,
+        seq,
+        stock,
+        stockSeq,
+        sel: null,
+        past: [],
+        future: [],
+      };
     }),
 
   setLoading: (v) => set({ loading: v }),
@@ -242,4 +355,135 @@ export const usePlanStore = create<PlanState>((set) => ({
         rowOv: {},
       }),
     ),
+
+  // ── Plan editor (geometry + UI) ────────────────────────────────────────────
+  setMode: (mode) => set({ mode }),
+  setTool: (tool) => set({ tool }),
+  toggleGrid: () => set((s) => ({ grid: !s.grid })),
+  toggleMagnet: () => set((s) => ({ magnet: !s.magnet })),
+  setGridStep: (gridStep) => set({ gridStep }),
+  setRowNums: (rowNums) => set({ rowNums }),
+
+  moveVertex: (id, x, y) =>
+    set((s) => {
+      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, x, y } : v));
+      // Locked angles are held (drag slides along the constraint); silent on fail.
+      return withLocks(s, vertices, `vertex:${id}`, false);
+    }),
+
+  insertVertex: (wallIndex, x, y) =>
+    set((s) => {
+      const vs = s.geometry.vertices;
+      const id = vs.reduce((m, v) => Math.max(m, v.id), 0) + 1;
+      const vertices = [...vs.slice(0, wallIndex + 1), { id, x, y }, ...vs.slice(wallIndex + 1)];
+      return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} });
+    }),
+
+  removeVertex: (id) =>
+    set((s) => {
+      if (s.geometry.vertices.length <= 3) return {};
+      return commit(s, {
+        geometry: { ...s.geometry, vertices: s.geometry.vertices.filter((v) => v.id !== id) },
+        rowOv: {},
+      });
+    }),
+
+  setStartWall: (wallIndex) =>
+    set((s) =>
+      commit(s, {
+        geometry: { ...s.geometry, lay: { ...s.geometry.lay, startWall: wallIndex } },
+        rowOv: {},
+      }),
+    ),
+
+  setWallLength: (wallIndex, len) =>
+    set((s) => {
+      const vs = s.geometry.vertices;
+      const nn = vs.length;
+      const a = vs[wallIndex % nn];
+      const bIdx = (wallIndex + 1) % nn;
+      const b = vs[bIdx];
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const nb = {
+        ...b,
+        x: Math.round(a.x + ((b.x - a.x) / L) * len),
+        y: Math.round(a.y + ((b.y - a.y) / L) * len),
+      };
+      const vertices = vs.map((v, i) => (i === bIdx ? nb : v));
+      // A wall length must not silently break a locked angle: report on failure.
+      return withLocks(s, vertices, `wall:${wallIndex}`, true);
+    }),
+
+  setVertexAngle: (id, deg) =>
+    set((s) => {
+      // Set the lock; enforceLocks reprojects to satisfy it (and every other lock).
+      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, angleLock: deg } : v));
+      return withLocks(s, vertices, `angle:${id}`, true);
+    }),
+
+  toggleAngleLock: (id) =>
+    set((s) => {
+      const vs = s.geometry.vertices;
+      const idx = vs.findIndex((v) => v.id === id);
+      if (idx < 0) return {};
+      const nn = vs.length;
+      const ccw = signedArea(vs) > 0;
+      const angleLock =
+        vs[idx].angleLock != null
+          ? null
+          : Math.round(interiorAngle(vs[(idx - 1 + nn) % nn], vs[idx], vs[(idx + 1) % nn], ccw));
+      const vertices = vs.map((v) => (v.id === id ? { ...v, angleLock } : v));
+      return { ...commit(s, { geometry: { ...s.geometry, vertices } }), planError: null };
+    }),
+
+  // ── Multi-point selection ──────────────────────────────────────────────────
+  toggleMulti: () =>
+    set((s) =>
+      s.multi
+        ? { multi: false, selectedVertices: [] }
+        : { multi: true, tool: 'select', selectedVertices: [] },
+    ),
+
+  toggleVertexSelection: (id) =>
+    set((s) => ({
+      selectedVertices: s.selectedVertices.includes(id)
+        ? s.selectedVertices.filter((x) => x !== id)
+        : [...s.selectedVertices, id],
+    })),
+
+  selectVertex: (id) => set({ selectedVertices: [id] }),
+
+  clearSelection: () => set({ selectedVertices: [] }),
+
+  deleteSelected: () =>
+    set((s) => {
+      if (!s.selectedVertices.length) return {};
+      const keep = s.geometry.vertices.filter((v) => !s.selectedVertices.includes(v.id));
+      if (keep.length < 3) return {};
+      return {
+        ...commit(s, { geometry: { ...s.geometry, vertices: keep }, rowOv: {} }),
+        selectedVertices: [],
+      };
+    }),
+
+  moveSelectedBy: (dx, dy) =>
+    set((s) => {
+      const sel = s.selectedVertices;
+      const all = sel.length === 0;
+      const vertices = s.geometry.vertices.map((v) =>
+        all || sel.includes(v.id)
+          ? { ...v, x: Math.round(v.x + dx), y: Math.round(v.y + dy) }
+          : v,
+      );
+      // A full-polygon move is rigid (angles unchanged); a subset move keeps
+      // locked corners fixed via the constraint pass.
+      return withLocks(s, vertices, 'group', false);
+    }),
+
+  clearAll: () =>
+    set((s) => ({
+      ...commit(s, { geometry: rectGeometry(s.form.lar, s.form.pro), rowOv: {} }),
+      selectedVertices: [],
+      multi: false,
+    })),
 }));

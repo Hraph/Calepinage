@@ -14,5 +14,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The bare `konva` entry (`index-node.js`) pulls in the native `canvas`
+    // module, which jsdom lacks — remap only the bare specifier to the browser
+    // build (leave sub-path imports like `konva/lib/Core.js` untouched).
+    alias: [{ find: /^konva$/, replacement: 'konva/lib/index.js' }],
   },
 });

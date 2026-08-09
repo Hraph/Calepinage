@@ -1,9 +1,12 @@
 import type { Block, Row, RowOverrides, StockCut } from './engine';
+import type { StoredGeometry } from './geometry';
 
 /** Machine-readable state round-tripped through storage and JSON export. */
 export interface Snapshot {
   /** Snapshot schema version. */
   v: number;
+  /** Free-form room shape (v5+). Absent in older snapshots → derived from `f`. */
+  geo?: StoredGeometry;
   /** Input field values, by id. */
   f: Record<string, string>;
   /** Checkbox flag values, by id. */

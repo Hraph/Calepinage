@@ -1,6 +1,6 @@
 import { LayoutEngine } from '../services/layout/LayoutEngine';
 import { analyzeCuts, type CutMetrics } from './cutQuality';
-import { toEngineState } from './engineState';
+import { toEngineState, type GeometryInput } from './engineState';
 import type { Block, Row, RowOverrides } from '../types/engine';
 import type { PlanForm } from '../types/form';
 
@@ -37,12 +37,15 @@ export const better = (a: CutMetrics, b: CutMetrics): boolean =>
 /** Evaluate one candidate patch, keeping laid rows frozen. */
 function evaluate(
   form: PlanForm,
+  geometry: GeometryInput | undefined,
   patch: OptPatch,
   blocks: Block[],
   ov: RowOverrides,
   laid: Record<string, Row>,
 ): CutMetrics {
-  return analyzeCuts(engine.compute(toEngineState({ ...form, ...patch }), blocks, ov, [], laid));
+  return analyzeCuts(
+    engine.compute(toEngineState({ ...form, ...patch }, geometry), blocks, ov, [], laid),
+  );
 }
 
 /**
@@ -69,6 +72,7 @@ function candidates(form: PlanForm): OptPatch[] {
  */
 export async function optimize(
   form: PlanForm,
+  geometry: GeometryInput | undefined,
   blocks: Block[],
   _rowOv: RowOverrides,
   laid: Record<string, Row>,
@@ -76,7 +80,7 @@ export async function optimize(
 ): Promise<OptReport> {
   // Laid rows stay frozen (passed to the engine); slide the free pattern only.
   const ov: RowOverrides = {};
-  const before = analyzeCuts(engine.compute(toEngineState(form), blocks, ov, [], laid));
+  const before = analyzeCuts(engine.compute(toEngineState(form, geometry), blocks, ov, [], laid));
 
   const cands = candidates(form);
   let best = before;
@@ -84,7 +88,7 @@ export async function optimize(
   const BATCH = 32;
 
   for (let i = 0; i < cands.length; i++) {
-    const m = evaluate(form, cands[i], blocks, ov, laid);
+    const m = evaluate(form, geometry, cands[i], blocks, ov, laid);
     if (better(m, best)) {
       best = m;
       bestPatch = cands[i];

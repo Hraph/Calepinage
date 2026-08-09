@@ -24,8 +24,8 @@ describe('LayoutEngine — golden values (factory defaults)', () => {
   it('reproduces the reference computation', () => {
     const d = engine.compute(st(), defaultBlocks(), {});
     expect(d.rows).toHaveLength(20);
-    expect(d.widths[0]).toBeCloseTo(123.5, 3);
-    expect(d.widths[d.widths.length - 1]).toBeCloseTo(123.5, 3);
+    expect(d.widths[0]).toBeCloseTo(137, 3);
+    expect(d.widths[d.widths.length - 1]).toBeCloseTo(137, 3);
     expect(d.planks).toBe(30);
     expect(d.reused).toBe(13);
     expect(d.notched).toBe(2);
@@ -34,8 +34,8 @@ describe('LayoutEngine — golden values (factory defaults)', () => {
     expect(d.cuts).toHaveLength(23);
     expect(d.minBout).toBeCloseTo(300, 3);
     expect(d.minGap).toBeCloseTo(720, 3);
-    expect(d.posed).toBeCloseTo(10.1273, 3);
-    expect(d.edge).toBeCloseTo(123.5, 3);
+    expect(d.posed).toBeCloseTo(10.2053, 3);
+    expect(d.edge).toBeCloseTo(137, 3);
     expect(d.surf).toBeCloseTo(10.1875, 3);
     expect(d.lost).toBeCloseTo(1878, 0);
   });
@@ -58,18 +58,20 @@ describe('LayoutEngine — width distribution', () => {
 });
 
 describe('LayoutEngine — Σ rows invariant', () => {
-  it('rows + gap + skew equals the measured dimension', () => {
+  it('rows fill the full usable depth (rows tile V, no skew narrowing)', () => {
     const d = engine.compute(st(), defaultBlocks(), {});
     const S = d.rows.reduce((a, r) => a + r.w, 0);
-    expect(S + 2 * d.jeu + Math.abs(d.skew)).toBeCloseTo(d.pro, 3);
+    expect(S + 2 * d.jeu).toBeCloseTo(d.pro, 3);
   });
 });
 
-describe('LayoutEngine — skew', () => {
-  it('narrows the edge rows compared to a square room', () => {
-    const skewed = engine.compute(st({ skew: 27 }), defaultBlocks(), {});
-    const square = engine.compute(st({ skew: 0 }), defaultBlocks(), {});
-    expect(skewed.widths[0]).toBeLessThan(square.widths[0]);
+describe('LayoutEngine — out-of-square (skew via clipping)', () => {
+  it('clips the far rows so a skewed room poses less than a square one', () => {
+    const skewed = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 200 }), defaultBlocks(), {});
+    const square = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 0 }), defaultBlocks(), {});
+    // Rows still tile the full depth; only their covered length shrinks.
+    expect(skewed.rows.length).toBe(square.rows.length);
+    expect(skewed.posed).toBeLessThan(square.posed);
   });
 });
 

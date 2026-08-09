@@ -1,4 +1,5 @@
-import type { Pt } from '../../types/geometry';
+import { signedArea } from './polygon';
+import type { Pt, Vertex } from '../../types/geometry';
 
 /**
  * Interior angle (degrees) at `cur`, between edges `cur→prev` and `cur→next`.
@@ -35,4 +36,44 @@ export function solveAngleLock(
   const sign = ccw ? -1 : 1;
   const outA = inA + sign * rad;
   return { x: apex.x + dist * Math.cos(outA), y: apex.y + dist * Math.sin(outA) };
+}
+
+/**
+ * Make every locked vertex hold its `angleLock` value: iteratively reproject the
+ * downstream arm of each locked corner until all locked angles are satisfied.
+ * Returns the adjusted vertices, or `null` when the locks can't be satisfied
+ * (over-constrained) — the caller then rejects the edit.
+ */
+export function enforceLocks(vertices: Vertex[]): Vertex[] | null {
+  const nn = vertices.length;
+  const locked: number[] = [];
+  for (let i = 0; i < nn; i++) if (vertices[i].angleLock != null) locked.push(i);
+  if (locked.length === 0) return vertices.map((v) => ({ ...v }));
+
+  const ccw = signedArea(vertices) > 0;
+  const out = vertices.map((v) => ({ ...v }));
+  const TOL = 0.75; // degrees
+
+  for (let it = 0; it < 40; it++) {
+    let maxErr = 0;
+    for (const i of locked) {
+      const prev = out[(i - 1 + nn) % nn];
+      const cur = out[i];
+      const nextIdx = (i + 1) % nn;
+      const target = cur.angleLock as number;
+      const err = Math.abs(interiorAngle(prev, cur, out[nextIdx], ccw) - target);
+      if (err > maxErr) maxErr = err;
+      if (err > TOL) {
+        const p = solveAngleLock(prev, cur, out[nextIdx], target, ccw);
+        out[nextIdx] = { ...out[nextIdx], x: p.x, y: p.y };
+      }
+    }
+    if (maxErr <= TOL) break;
+  }
+
+  for (const i of locked) {
+    const a = interiorAngle(out[(i - 1 + nn) % nn], out[i], out[(i + 1) % nn], ccw);
+    if (Math.abs(a - (out[i].angleLock as number)) > 1.5) return null; // over-constrained
+  }
+  return out.map((v) => ({ ...v, x: Math.round(v.x), y: Math.round(v.y) }));
 }

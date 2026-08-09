@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
+import { MultiBar } from './MultiBar';
+import { PlanCanvas } from './PlanCanvas';
 import { PlanSvg } from './PlanSvg';
+import { PlanToolbar } from './PlanToolbar';
 import { PlankEditorPopover } from './PlankEditorPopover';
+import { VerticalToolbar } from './VerticalToolbar';
 import type { LayoutResult, Piece } from '../../types/engine';
 
 interface EditorState {
@@ -14,6 +18,9 @@ interface EditorState {
 /** Plan figure + inline editing popover (opened by double-clicking a plank). */
 export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
   const setSel = usePlanStore((s) => s.setSel);
+  const mode = usePlanStore((s) => s.mode);
+  const multi = usePlanStore((s) => s.multi);
+  const planError = usePlanStore((s) => s.planError);
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -50,10 +57,41 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>
-      <figure>
-        <PlanSvg d={d} onEdit={open} />
-      </figure>
-      {editor && (
+      <PlanToolbar />
+      {mode === 'plan' ? (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <VerticalToolbar />
+          <figure style={{ flex: 1, minWidth: 0, margin: 0 }}>
+            <PlanCanvas />
+          </figure>
+        </div>
+      ) : (
+        <figure>
+          <PlanSvg d={d} onEdit={open} />
+        </figure>
+      )}
+      {mode === 'plan' && multi && <MultiBar />}
+      {mode === 'plan' && planError && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 52,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '8px 14px',
+            borderRadius: 10,
+            background: 'var(--flag)',
+            color: '#fff',
+            fontWeight: 600,
+            fontSize: 13,
+            boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+            zIndex: 30,
+          }}
+        >
+          {planError}
+        </div>
+      )}
+      {mode === 'calepinage' && editor && (
         <div
           ref={popRef}
           style={{ position: 'absolute', left: editor.x, top: editor.y, zIndex: 10 }}

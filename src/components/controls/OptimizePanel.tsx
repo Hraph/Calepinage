@@ -9,6 +9,7 @@ import { NARROW_CUT_W, SMALL_CUT_AREA, SMALL_CUT_LEN } from '../../domain/consta
 export function OptimizePanel(): JSX.Element {
   const d = useLayout();
   const form = usePlanStore((s) => s.form);
+  const geometry = usePlanStore((s) => s.geometry);
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
   const laid = usePlanStore((s) => s.laid);
@@ -24,7 +25,7 @@ export function OptimizePanel(): JSX.Element {
     setRunning(true);
     setProgress(0);
     setReport(null);
-    const rep = await optimize(form, blocks, rowOv, laid, setProgress);
+    const rep = await optimize(form, geometry, blocks, rowOv, laid, setProgress);
     if (rep.improved && rep.patch) usePlanStore.getState().applyOptimization(rep.patch);
     setReport(rep);
     setRunning(false);

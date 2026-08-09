@@ -1,5 +1,6 @@
 import { SNAPSHOT_VERSION } from '../domain/constants';
 import type { Block, Row, RowOverrides, StockCut } from '../types/engine';
+import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
 
 type RawSnapshot = Record<string, unknown>;
@@ -21,6 +22,9 @@ export class SnapshotMigrator {
     // v3 → v4: laid rows now store full frozen geometry (keyed by row name),
     // not trame-key booleans — the old `locked` map can't be converted, so drop it.
     3: ({ locked: _drop, ...d }) => ({ ...d, v: 4, laid: {} }),
+    // v4 → v5: introduce the free-form room polygon (`geo`). Left absent here and
+    // derived from the rectangular form (`f.lar/pro/skew`) by `readSnapshot`.
+    4: (d) => ({ ...d, v: 5 }),
   };
 
   /**
@@ -47,6 +51,7 @@ export class SnapshotMigrator {
       seq: typeof doc.seq === 'number' ? doc.seq : 1,
       stock: Array.isArray(doc.stock) ? (doc.stock as StockCut[]) : [],
       stockSeq: typeof doc.stockSeq === 'number' ? doc.stockSeq : 1,
+      geo: (doc.geo as StoredGeometry | undefined) ?? undefined,
     };
   }
 }

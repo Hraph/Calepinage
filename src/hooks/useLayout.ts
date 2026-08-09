@@ -11,11 +11,12 @@ const engine = new LayoutEngine();
 export function useLayout(): LayoutResult {
   const form = usePlanStore((s) => s.form);
   const blocks = usePlanStore((s) => s.blocks);
+  const geometry = usePlanStore((s) => s.geometry);
   const rowOv = usePlanStore((s) => s.rowOv);
   const stock = usePlanStore((s) => s.stock);
   const laid = usePlanStore((s) => s.laid);
   return useMemo(
-    () => engine.compute(toEngineState(form), blocks, rowOv, seedCuts(stock), laid),
-    [form, blocks, rowOv, stock, laid],
+    () => engine.compute(toEngineState(form, geometry), blocks, rowOv, seedCuts(stock), laid),
+    [form, geometry, blocks, rowOv, stock, laid],
   );
 }

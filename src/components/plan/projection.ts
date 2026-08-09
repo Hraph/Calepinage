@@ -22,10 +22,7 @@ export function uFromMM(pt: { x: number; y: number }, d: LayoutResult): number {
 
 /** Room outline path (the tapered quadrilateral when out-of-square). */
 export function outlinePath(d: LayoutResult, px: Px): string {
-  const SK = Math.abs(d.skew || 0);
-  const poly = ([[0, 0], [d.U, 0], [d.U, d.V], [0, d.V - SK]] as Array<[number, number]>).map(([u, v]) =>
-    px(u, v),
-  );
+  const poly = d.polyLay.map((p) => px(p.x, p.y));
   return 'M' + poly.map((q) => q.join(' ')).join(' L') + ' Z';
 }
 

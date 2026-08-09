@@ -39,8 +39,9 @@ export class LayoutEngine {
   ): LayoutResult {
     const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN, polyLay } = s;
     const gapMin = 2 * W;
-    const SK = s.skew || 0;
-    const Vw = V - Math.abs(SK);
+    // Rows tile the full V; an out-of-square wall is expressed by the polygon
+    // (`polyLay`) and clipped per row via `bandIntervals`, not by narrowing rows.
+    const Vw = V;
     const n = Math.floor(Vw / W);
     const reste = Vw - n * W;
     const widths: number[] =
@@ -290,7 +291,7 @@ export class LayoutEngine {
       stock,
       voids,
       edge: widths.find((x) => Math.abs(x - W) > EPS) ?? W,
-      surf: (s.lar * s.pro - blockArea) / 1e6,
+      surf: (s.surfGross - blockArea) / 1e6,
       minBout: isFinite(minBout) ? minBout : L,
       minGap: isFinite(minGap) ? minGap : L,
     };

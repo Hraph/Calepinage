@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlanStore } from './usePlanStore';
 import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, DEFAULT_STOCK_SEQ } from '../domain/form';
 import type { Row } from '../types/engine';
+import { interiorAngle, signedArea } from '../domain/geometry';
 
 const reset = (): void =>
   usePlanStore.setState({
@@ -187,5 +188,199 @@ describe('usePlanStore — physical stock', () => {
     expect(usePlanStore.getState().stock).toHaveLength(1);
     usePlanStore.getState().undo();
     expect(usePlanStore.getState().stock).toHaveLength(0);
+  });
+});
+
+describe('usePlanStore — geometry (plan editor)', () => {
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 3000, y: 0 },
+          { id: 3, x: 3000, y: 2000 },
+          { id: 4, x: 0, y: 2000 },
+        ],
+        openings: [],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+    });
+  });
+
+  it('moves a vertex and can undo it as one step', () => {
+    usePlanStore.getState().moveVertex(3, 2500, 2000);
+    expect(usePlanStore.getState().geometry.vertices[2]).toMatchObject({ id: 3, x: 2500 });
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().geometry.vertices[2]).toMatchObject({ id: 3, x: 3000 });
+  });
+
+  it('inserts a vertex on a wall and removes it (guarding the 3-vertex floor)', () => {
+    usePlanStore.getState().insertVertex(1, 3000, 1000);
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(5);
+    expect(usePlanStore.getState().geometry.vertices[2]).toMatchObject({ x: 3000, y: 1000 });
+    const newId = usePlanStore.getState().geometry.vertices[2].id;
+    usePlanStore.getState().removeVertex(newId);
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(4);
+  });
+
+  it('never drops below 3 vertices', () => {
+    const { removeVertex } = usePlanStore.getState();
+    removeVertex(1);
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(3);
+    removeVertex(2);
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(3);
+  });
+
+  it('sets the départ wall', () => {
+    usePlanStore.getState().setStartWall(2);
+    expect(usePlanStore.getState().geometry.lay.startWall).toBe(2);
+  });
+});
+
+describe('usePlanStore — angles & wall length', () => {
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 3000, y: 0 },
+          { id: 3, x: 3000, y: 2000 },
+          { id: 4, x: 0, y: 2000 },
+        ],
+        openings: [],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+    });
+  });
+
+  it('setWallLength moves the end vertex along the wall direction', () => {
+    usePlanStore.getState().setWallLength(0, 2500); // wall 1→2 (horizontal)
+    expect(usePlanStore.getState().geometry.vertices[1]).toMatchObject({ id: 2, x: 2500, y: 0 });
+  });
+
+  it('toggleAngleLock captures the current angle then releases', () => {
+    usePlanStore.getState().toggleAngleLock(2);
+    expect(usePlanStore.getState().geometry.vertices[1].angleLock).toBe(90);
+    usePlanStore.getState().toggleAngleLock(2);
+    expect(usePlanStore.getState().geometry.vertices[1].angleLock).toBeNull();
+  });
+
+  it('keeps a locked 90° corner square while a neighbour is dragged', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock corner (3000,0)
+    usePlanStore.getState().moveVertex(3, 2500, 2000); // drag its neighbour inward
+    // Reprojected to keep the wall 2→3 vertical, so x stays 3000.
+    expect(usePlanStore.getState().geometry.vertices[2].x).toBe(3000);
+  });
+});
+
+describe('usePlanStore — multi-point selection', () => {
+  const square = () => ({
+    vertices: [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: 3000, y: 0 },
+      { id: 3, x: 3000, y: 2000 },
+      { id: 4, x: 0, y: 2000 },
+    ],
+    openings: [],
+    lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+  });
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({ geometry: square(), multi: false, selectedVertices: [], tool: 'walls' });
+  });
+
+  it('toggleMulti turns on (select mode, empty) then off', () => {
+    usePlanStore.getState().toggleMulti();
+    expect(usePlanStore.getState().multi).toBe(true);
+    expect(usePlanStore.getState().tool).toBe('select');
+    usePlanStore.setState({ selectedVertices: [1, 2] });
+    usePlanStore.getState().toggleMulti();
+    expect(usePlanStore.getState().multi).toBe(false);
+    expect(usePlanStore.getState().selectedVertices).toEqual([]);
+  });
+
+  it('toggles vertices in and out of the selection', () => {
+    const { toggleVertexSelection } = usePlanStore.getState();
+    toggleVertexSelection(2);
+    toggleVertexSelection(4);
+    expect(usePlanStore.getState().selectedVertices).toEqual([2, 4]);
+    toggleVertexSelection(2);
+    expect(usePlanStore.getState().selectedVertices).toEqual([4]);
+  });
+
+  it('moveSelectedBy translates only the selected vertices', () => {
+    usePlanStore.setState({ selectedVertices: [2, 3] });
+    usePlanStore.getState().moveSelectedBy(100, -50);
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[1]).toMatchObject({ id: 2, x: 3100, y: -50 });
+    expect(vs[2]).toMatchObject({ id: 3, x: 3100, y: 1950 });
+    expect(vs[0]).toMatchObject({ id: 1, x: 0, y: 0 }); // untouched
+  });
+
+  it('moveSelectedBy moves the whole room when nothing is selected', () => {
+    usePlanStore.getState().moveSelectedBy(10, 20);
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[0]).toMatchObject({ x: 10, y: 20 });
+    expect(vs[2]).toMatchObject({ x: 3010, y: 2020 });
+  });
+
+  it('deleteSelected removes points but keeps at least 3', () => {
+    usePlanStore.setState({ selectedVertices: [1] });
+    usePlanStore.getState().deleteSelected();
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(3);
+    expect(usePlanStore.getState().selectedVertices).toEqual([]);
+    usePlanStore.setState({ selectedVertices: [2] });
+    usePlanStore.getState().deleteSelected();
+    expect(usePlanStore.getState().geometry.vertices).toHaveLength(3); // guarded
+  });
+});
+
+describe('usePlanStore — locked angles hold', () => {
+  const square = () => ({
+    vertices: [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: 3000, y: 0 },
+      { id: 3, x: 3000, y: 2000 },
+      { id: 4, x: 0, y: 2000 },
+    ],
+    openings: [],
+    lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+  });
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({ geometry: square(), planError: null });
+  });
+
+  it('keeps a locked angle when an adjacent wall length changes', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock corner (3000,0) at 90°
+    usePlanStore.getState().setWallLength(0, 2000); // shorten wall id1→id2
+    const vs = usePlanStore.getState().geometry.vertices;
+    const ang = interiorAngle(vs[0], vs[1], vs[2], signedArea(vs) > 0);
+    expect(ang).toBeCloseTo(90, 0);
+    expect(usePlanStore.getState().planError).toBeNull();
+  });
+
+  it('rejects an impossible locked angle with an error, leaving the shape intact', () => {
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 3000, y: 0 },
+          { id: 3, x: 1500, y: 2000 },
+        ],
+        openings: [],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+      planError: null,
+    });
+    // Two corners at 90° already forces the third to 0°; forcing it to 170° too
+    // (sum ≫ 180°) is impossible → rejected.
+    usePlanStore.getState().setVertexAngle(1, 90);
+    const before = usePlanStore.getState().geometry.vertices;
+    usePlanStore.getState().setVertexAngle(3, 170);
+    expect(usePlanStore.getState().planError).toBeTruthy();
+    expect(usePlanStore.getState().geometry.vertices).toEqual(before); // unchanged
   });
 });

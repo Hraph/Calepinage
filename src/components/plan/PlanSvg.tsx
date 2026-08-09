@@ -29,6 +29,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const sel = usePlanStore((s) => s.sel);
   const laid = usePlanStore((s) => s.laid);
   const showLabels = usePlanStore((s) => s.form.lbls);
+  const rowNums = usePlanStore((s) => s.rowNums);
   const setSel = usePlanStore((s) => s.setSel);
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -278,6 +279,27 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       <g clipPath="url(#floor)">{planks}</g>
       <g clipPath="url(#floor)">{voidEls}</g>
       {labels}
+      {rowNums &&
+        d.rows.map((r) => {
+          const [lx, ly] = px(140, r.v0 + r.w / 2);
+          return (
+            <text
+              key={`rn${r.name}`}
+              x={lx}
+              y={ly}
+              transform={d.uHoriz ? undefined : `rotate(-90 ${lx} ${ly})`}
+              fontSize={96}
+              fontWeight="bold"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="var(--cote)"
+              opacity={0.85}
+              pointerEvents="none"
+            >
+              {r.name}
+            </text>
+          );
+        })}
       <path d={outline} fill="none" stroke="var(--chalk)" strokeWidth={SC * 3} />
       <line x1={bw[0]} y1={bw[1]} x2={bw[2]} y2={bw[3]} stroke="var(--cote)" strokeWidth={SC * 7} />
       {blocks.map((b) => (

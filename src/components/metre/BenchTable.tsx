@@ -11,13 +11,14 @@ const bench = new BenchService();
 /** Comparison of end-joint modes at constant dimensions. */
 export function BenchTable({ d }: { d: LayoutResult }): JSX.Element {
   const form = usePlanStore((s) => s.form);
+  const geometry = usePlanStore((s) => s.geometry);
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
 
   const { result, gapMin2 } = useMemo(() => {
-    const st = toEngineState(form);
+    const st = toEngineState(form, geometry);
     return { result: bench.compare(st, blocks, rowOv), gapMin2: 2 * st.W };
-  }, [form, blocks, rowOv]);
+  }, [form, geometry, blocks, rowOv]);
 
   const min = Math.min(...result.runs.map((r) => r.planks));
   const dpl = result.flipPlanks - d.planks;

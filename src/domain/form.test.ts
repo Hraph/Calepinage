@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { buildSnapshot, DEFAULT_FORM, readSnapshot, rectGeometry } from './form';
+import { SnapshotMigrator } from '../services/SnapshotMigrator';
+import type { Snapshot } from '../types/snapshot';
+
+const migrator = new SnapshotMigrator();
+
+describe('snapshot geometry round-trip', () => {
+  it('persists and restores an edited polygon (geo)', () => {
+    const geom = rectGeometry(4000, 2500);
+    geom.vertices[2] = { id: 3, x: 3200, y: 2500 }; // make it non-rectangular
+    const snap = buildSnapshot(DEFAULT_FORM, [], {}, 3, {}, [], 1, geom);
+    expect(snap.v).toBe(5);
+    expect(readSnapshot(snap).geometry.vertices).toEqual(geom.vertices);
+  });
+
+  it('derives a rectangle from a pre-v5 snapshot without geo (skew → slanted wall)', () => {
+    const legacy = {
+      v: 4,
+      f: { lar: '3000', pro: '2000', skew: '40', jeu: '8' },
+      b: {},
+      blocks: [],
+      rowOv: {},
+      laid: {},
+      seq: 1,
+      stock: [],
+      stockSeq: 1,
+    };
+    const migrated = migrator.migrate(legacy) as Snapshot;
+    expect(migrated.v).toBe(5);
+    expect(migrated.geo).toBeUndefined();
+    const { geometry } = readSnapshot(migrated);
+    expect(geometry).toEqual(rectGeometry(3000, 2000, 40));
+  });
+});

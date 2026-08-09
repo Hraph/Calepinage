@@ -1,13 +1,33 @@
 import { SNAPSHOT_VERSION } from './constants';
 import type { Baie, Block, Mode, Row, RowOverrides, Sens, StockCut } from '../types/engine';
 import type { PlanForm, WallFlip } from '../types/form';
+import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
+
+/**
+ * A rectangular room as a CCW polygon. `skew` slants the far wall (y = pro)
+ * inward on the x = 0 side, reproducing the historical out-of-square outline.
+ */
+export type { StoredGeometry };
+
+export function rectGeometry(lar: number, pro: number, skew = 0): StoredGeometry {
+  return {
+    vertices: [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: lar, y: 0 },
+      { id: 3, x: lar, y: pro },
+      { id: 4, x: 0, y: pro - Math.abs(skew) },
+    ],
+    openings: [],
+    lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+  };
+}
 
 /** Factory defaults (the original index.html input values). */
 export const DEFAULT_FORM: PlanForm = {
   lar: 3350,
   pro: 3530,
-  skew: 27,
+  skew: 0,
   jeu: 8,
   baie: 'E',
   lameL: 2200,
@@ -31,6 +51,9 @@ export const DEFAULT_BLOCKS: Block[] = [
 ];
 export const DEFAULT_SEQ = 3;
 
+/** Default room shape: a clean rectangle from the factory dimensions. */
+export const DEFAULT_GEOMETRY: StoredGeometry = rectGeometry(DEFAULT_FORM.lar, DEFAULT_FORM.pro);
+
 /** No physical stock by default; codes start at S01. */
 export const DEFAULT_STOCK: StockCut[] = [];
 export const DEFAULT_STOCK_SEQ = 1;
@@ -44,9 +67,11 @@ export function buildSnapshot(
   laid: Record<string, Row>,
   stock: StockCut[],
   stockSeq: number,
+  geometry: StoredGeometry = rectGeometry(form.lar, form.pro, form.skew),
 ): Snapshot {
   return {
     v: SNAPSHOT_VERSION,
+    geo: geometry,
     f: {
       lar: String(form.lar),
       pro: String(form.pro),
@@ -83,6 +108,7 @@ export function readSnapshot(s: Snapshot): {
   seq: number;
   stock: StockCut[];
   stockSeq: number;
+  geometry: StoredGeometry;
 } {
   const f = s.f ?? {};
   const b = s.b ?? {};
@@ -107,6 +133,12 @@ export function readSnapshot(s: Snapshot): {
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
   };
+  // Geometry: use the stored polygon, or derive a rectangle from the form
+  // (out-of-square preserved as a slanted far wall) for pre-v5 snapshots.
+  const geometry: StoredGeometry =
+    s.geo && Array.isArray(s.geo.vertices) && s.geo.vertices.length >= 3
+      ? s.geo
+      : rectGeometry(form.lar, form.pro, form.skew);
   return {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],
@@ -115,5 +147,6 @@ export function readSnapshot(s: Snapshot): {
     seq: s.seq || DEFAULT_SEQ,
     stock: Array.isArray(s.stock) ? s.stock : DEFAULT_STOCK,
     stockSeq: s.stockSeq || DEFAULT_STOCK_SEQ,
+    geometry,
   };
 }
