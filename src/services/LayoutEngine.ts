@@ -23,8 +23,8 @@ export class LayoutEngine {
    * @param s      room and laying state
    * @param blocks placards and setbacks
    * @param OV     manual trame overrides, keyed by "row:interval"
-   * @param seed   physical off-cuts owned by the user; reused first by the rows
-   *               that are still being computed (not the frozen, laid ones)
+   * @param seed   physical off-cuts owned by the user; assigned by best global
+   *               fit across all still-computed rows (not the frozen, laid ones)
    * @param laid   frozen geometry of laid ("posé") rows, keyed by row name; these
    *               rows are replayed as-is instead of recomputed
    */
@@ -90,13 +90,17 @@ export class LayoutEngine {
       return okD ? down : okU ? up : f;
     };
 
-    // Off-cuts: a single machined end. 'R' = intact downstream tongue (starts a
-    // row), 'L' = intact upstream groove (finishes a row), 'X' = two raw ends.
-    // Seeded with the user's physical stock (copied defensively — `compute`
-    // stays pure and never mutates the caller's objects between recomputes).
-    const cuts: Cut[] = seed.map((c) => ({ ...c })); // off-cut log
+    // Off-cuts come in two kinds. EXISTING pieces physically exist from the
+    // start — the user's stock plus the real leftovers of already-laid rows —
+    // so they are assigned by best GLOBAL fit (phase 2 below), landing where
+    // they waste least across every row instead of on whichever row happens to
+    // reach them first. Off-cuts from rows that aren't laid yet only exist once
+    // that row is cut, so they stay greedy top-down. Type: 'R' = downstream
+    // tongue (starts a row), 'L' = upstream groove (finishes a row), 'X' = two
+    // raw ends. Copied defensively — `compute` stays pure across recomputes.
+    const existing: Cut[] = seed.map((c) => ({ ...c }));
 
-    // Accumulators (declared before `pick`, which writes `lost` via closure).
+    // Accumulators.
     let fresh = 0;
     let reused = 0;
     let minBout = Infinity;
@@ -107,42 +111,9 @@ export class LayoutEngine {
     let ripLoss = 0;
     let lost = 0;
 
-    const pick = (
-      types: CutType[],
-      need: number,
-      row: string,
-    ): { o: Cut; made: Cut | null } | null => {
-      // Best fit wins across every source (physical stock, off-cuts from laid
-      // rows, off-cuts from computed rows): the smallest sufficient piece is
-      // used so a longer one never displaces a better-adapted, already-existing
-      // off-cut. Ties break toward physical stock, to deplete real inventory.
-      let bi = -1;
-      let bBest = Infinity;
-      cuts.forEach((o, i) => {
-        if (o.usedBy !== null || !types.includes(o.type) || o.len < need - EPS) return;
-        const slack = o.len - need;
-        if (bi < 0 || slack < bBest - EPS) {
-          bBest = slack;
-          bi = i;
-        } else if (slack <= bBest + EPS && o.stock && !cuts[bi].stock) {
-          bBest = slack;
-          bi = i;
-        }
-      });
-      if (bi < 0) return null;
-      const o = cuts[bi];
-      o.usedBy = row;
-      const rest = o.len - need;
-      let made: Cut | null = null;
-      if (rest >= MIN) {
-        made = { len: rest, type: 'X', fromRow: row, usedBy: null, reCut: true };
-        cuts.push(made);
-      } else if (rest > EPS) {
-        lost += rest;
-        made = { len: rest, type: 'X', lostBit: true };
-      }
-      return { o, made };
-    };
+    // Reuse slots: every non-full piece of a computed row, resolved in phase 2.
+    type Slot = { piece: Piece; row: string; need: number; types: CutType[] };
+    const slots: Slot[] = [];
 
     const rows: Row[] = [];
     const voids: VoidRect[] = []; // uncovered strips on laid rows
@@ -200,7 +171,7 @@ export class LayoutEngine {
           else fresh++;
           if (p.prod) {
             if (p.prod.lostBit) lost += p.prod.len;
-            else cuts.push({ ...p.prod, usedBy: null });
+            else existing.push({ ...p.prod, usedBy: null });
           }
           if (!p.first) mineF.push(p.u);
         });
@@ -258,40 +229,28 @@ export class LayoutEngine {
           const first = k === 0;
           const last = k === segs - 1;
           posed += p * w;
-          let src: Piece['src'] = 'neuve';
-          let from: string | null = null;
-          let fromStock = false;
-          let prod: Cut | null = null;
-          if (p >= L - EPS) fresh++;
-          else {
-            const keep = (t: CutType) => {
-              const rest = L - p;
-              if (rest >= MIN) {
-                prod = { len: rest, type: t, fromRow: RN, usedBy: null };
-                cuts.push(prod);
-              } else if (rest > EPS) {
-                lost += rest;
-                prod = { len: rest, type: t, lostBit: true };
-              }
-            };
-            let g0: { o: Cut; made: Cut | null } | null = null;
-            if (first && last) g0 = pick(['X', 'R', 'L'], p, RN);
-            else if (first) g0 = pick(['R'], p, RN);
-            else if (last) g0 = pick(['L'], p, RN);
-            const o = g0 && g0.o;
-            if (o) {
-              src = 'chute';
-              from = o.fromRow ?? null;
-              fromStock = !!o.stock;
-              reused++;
-              prod = g0!.made;
-            } else {
-              fresh++;
-              keep(first && last ? 'R' : first ? 'L' : 'R');
-            }
+          // Geometry only here; the reuse source (fresh / off-cut) is resolved
+          // in phase 2 once the whole layout — and every reuse slot — is known.
+          const piece: Piece = {
+            u: cut[k],
+            len: p,
+            src: 'neuve',
+            from: null,
+            fromStock: false,
+            first,
+            last,
+            segs,
+            prod: null,
+            iv: ivx,
+          };
+          pieces.push(piece);
+          if (p >= L - EPS) {
+            fresh++; // a full plank is always fresh, no reuse slot
+          } else {
+            const types: CutType[] = first && last ? ['X', 'R', 'L'] : first ? ['R'] : ['L'];
+            slots.push({ piece, row: RN, need: p, types });
             if (total >= MIN - EPS) minBout = Math.min(minBout, p);
           }
-          pieces.push({ u: cut[k], len: p, src, from, fromStock, first, last, segs, prod, iv: ivx });
           if (!first) mine.push(cut[k]);
         }
       });
@@ -301,6 +260,88 @@ export class LayoutEngine {
       rows.push({ v0, w, ripped, pieces, ivs: ivInfo, name: RN });
       v = v1;
     });
+
+    // ── Phase 2: reuse resolution ───────────────────────────────────────────
+    // Full off-cut log returned to the UI: the existing pool plus every leftover
+    // generated as computed rows get cut.
+    const cuts: Cut[] = [...existing];
+
+    // (a) Global best-fit assignment of the EXISTING pool (stock + laid-row
+    // off-cuts) to slots. Tightest fits are locked first, so a piece lands on
+    // the row where it wastes least across the whole plan — never burnt early on
+    // a loose fit while a snug row waits below. Ties break toward physical stock
+    // to deplete real inventory first.
+    const pairs: Array<{ ei: number; slot: Slot; slack: number; stock: number }> = [];
+    existing.forEach((o, ei) =>
+      slots.forEach((slot) => {
+        if (!slot.types.includes(o.type) || o.len < slot.need - EPS) return;
+        pairs.push({ ei, slot, slack: o.len - slot.need, stock: o.stock ? 1 : 0 });
+      }),
+    );
+    pairs.sort((x, y) => x.slack - y.slack || y.stock - x.stock);
+    const takenE = new Set<number>();
+    const slotE = new Map<Slot, number>();
+    for (const pr of pairs) {
+      if (takenE.has(pr.ei) || slotE.has(pr.slot)) continue;
+      takenE.add(pr.ei);
+      slotE.set(pr.slot, pr.ei);
+    }
+
+    // (b) Walk slots top-down. An existing piece assigned in (a) is used on its
+    // slot; otherwise fall back to off-cuts generated by rows cut earlier in the
+    // pass (greedy best fit). Every cut's leftover feeds `gen` for later slots.
+    const gen: Cut[] = [];
+    const emit = (rest: number, type: CutType, row: string, reCut = false): Cut | null => {
+      if (rest >= MIN) {
+        const made: Cut = { len: rest, type, fromRow: row, usedBy: null };
+        if (reCut) made.reCut = true;
+        cuts.push(made);
+        gen.push(made);
+        return made;
+      }
+      if (rest > EPS) {
+        lost += rest;
+        return { len: rest, type, lostBit: true };
+      }
+      return null;
+    };
+    for (const slot of slots) {
+      const { piece, need, types, row } = slot;
+      const ei = slotE.get(slot);
+      if (ei != null) {
+        const o = existing[ei];
+        o.usedBy = row;
+        piece.src = 'chute';
+        piece.from = o.fromRow ?? null;
+        piece.fromStock = !!o.stock;
+        reused++;
+        piece.prod = emit(o.len - need, 'X', row, true);
+        continue;
+      }
+      // Best-fit among generated off-cuts already produced above this slot.
+      let gi = -1;
+      let gBest = Infinity;
+      gen.forEach((o, i) => {
+        if (o.usedBy != null || !types.includes(o.type) || o.len < need - EPS) return;
+        const slack = o.len - need;
+        if (slack < gBest - EPS) {
+          gBest = slack;
+          gi = i;
+        }
+      });
+      if (gi >= 0) {
+        const o = gen[gi];
+        o.usedBy = row;
+        piece.src = 'chute';
+        piece.from = o.fromRow ?? null;
+        reused++;
+        piece.prod = emit(o.len - need, 'X', row, true);
+      } else {
+        fresh++;
+        const kt: CutType = piece.first && piece.last ? 'R' : piece.first ? 'L' : 'R';
+        piece.prod = emit(L - need, kt, row);
+      }
+    }
 
     const blockArea = blocks.reduce((a, b) => a + b.w * b.h, 0);
     const stock = cuts.filter((o) => o.usedBy === null);
