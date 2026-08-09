@@ -51,6 +51,12 @@ export type RowOverrides = Record<string, number>;
  * `LayoutEngine.compute` only needs these fields — no DOM access.
  */
 export interface EngineState {
+  /**
+   * The room floor polygon expressed in the laying frame (u,v), normalised so
+   * its bounding box starts at the origin and spans `U × V`. The engine carves
+   * each row band against it. A rectangular room is `[0,0]→[U,0]→[U,V]→[0,V]`.
+   */
+  polyLay: import('./geometry/Pt').Pt[];
   /** Plank length (mm). */
   L: number;
   /** Plank width (mm). */

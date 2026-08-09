@@ -1,4 +1,5 @@
 import { EPS, MIN_TRIM } from '../../domain/constants';
+import { bandIntervals } from '../../domain/geometry';
 import { resolveReuse } from './reuseResolver';
 import type {
   Block,
@@ -36,7 +37,7 @@ export class LayoutEngine {
     seed: Cut[] = [],
     laid: Record<string, Row> = {},
   ): LayoutResult {
-    const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN } = s;
+    const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN, polyLay } = s;
     const gapMin = 2 * W;
     const SK = s.skew || 0;
     const Vw = V - Math.abs(SK);
@@ -125,7 +126,9 @@ export class LayoutEngine {
       const v1 = v + w;
       const ripped = Math.abs(w - W) > EPS;
       const RN = 'R' + String(i + 1).padStart(2, '0');
-      let ivs: Array<[number, number]> = [[0, U]];
+      // Row coverage carved from the room polygon (a rectangle yields [[0, U]]),
+      // then pillars carve their full-span footprint out of it.
+      let ivs: Array<[number, number]> = bandIntervals(polyLay, v0, v1, U);
       let part = false;
       bs.forEach((b) => {
         const full = b.v0 <= v0 + EPS && b.v1 >= v1 - EPS;
