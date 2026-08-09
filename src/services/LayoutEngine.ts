@@ -1,4 +1,4 @@
-import { EPS } from '../domain/constants';
+import { EPS, MIN_TRIM } from '../domain/constants';
 import type {
   Block,
   Cut,
@@ -59,12 +59,20 @@ export class LayoutEngine {
       return { u0, u1: u0 + lu, v0, v1: v0 + lv };
     });
 
+    // A cut piece is worth it only if it either uses a full plank or trims off
+    // enough to leave a reusable off-cut — never shaves off < MIN_TRIM to waste.
+    const worthCutting = (p: number): boolean => p >= L - EPS || L - p >= MIN_TRIM;
+
     // Valid first-joint positions for an interval of length `total`.
     const phases = (total: number): number[] => {
       const o: number[] = [];
       for (let f = MIN; f <= Math.min(L, total); f += 10) {
+        // Skip joints whose first plank would only be shaved by a few cm.
+        if (!worthCutting(f)) continue;
         const e = (total - f) % L;
-        if (e < EPS || e >= MIN) o.push(f);
+        // e < EPS ⇒ last plank is full (no cut). Otherwise the last plank must
+        // be a usable bout (>= MIN) that is itself worth cutting.
+        if (e < EPS || (e >= MIN && worthCutting(e))) o.push(f);
       }
       return o;
     };

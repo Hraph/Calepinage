@@ -11,6 +11,14 @@ export const SNAP = 10;
  */
 export const MIN_BOUT = 300;
 
+/**
+ * Smallest amount worth trimming off a full plank, in mm. The engine never
+ * picks a joint that would only shave less than this off a fresh plank (e.g.
+ * cutting 5 cm straight to waste): it prefers a full plank or a real cut that
+ * leaves a reusable off-cut. See `LayoutEngine.phases`.
+ */
+export const MIN_TRIM = 50;
+
 /** Current machine-snapshot schema version. Bump on shape changes. */
 export const SNAPSHOT_VERSION = 4;
 

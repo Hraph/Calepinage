@@ -37,7 +37,7 @@ describe('LayoutEngine — golden values (factory defaults)', () => {
     expect(d.posed).toBeCloseTo(10.1273, 3);
     expect(d.edge).toBeCloseTo(123.5, 3);
     expect(d.surf).toBeCloseTo(10.1875, 3);
-    expect(d.lost).toBeCloseTo(1778, 0);
+    expect(d.lost).toBeCloseTo(1878, 0);
   });
 });
 
@@ -94,7 +94,7 @@ describe('LayoutEngine — off-cut reuse', () => {
     const d = engine.compute(st({ skew: 0, mode: 'const', step: 1100 }), [], {});
     expect(d.reused).toBe(0);
     expect(d.planks).toBe(40);
-    expect(d.minGap).toBeCloseTo(1060, 3);
+    expect(d.minGap).toBeCloseTo(1010, 3);
   });
 });
 
