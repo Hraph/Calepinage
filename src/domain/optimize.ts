@@ -1,4 +1,4 @@
-import { LayoutEngine } from '../services/LayoutEngine';
+import { LayoutEngine } from '../services/layout/LayoutEngine';
 import { analyzeCuts, type CutMetrics } from './cutQuality';
 import { toEngineState } from './engineState';
 import type { Block, Row, RowOverrides } from '../types/engine';

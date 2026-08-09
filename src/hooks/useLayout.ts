@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { LayoutEngine } from '../services/LayoutEngine';
+import { LayoutEngine } from '../services/layout/LayoutEngine';
 import { toEngineState } from '../domain/engineState';
 import { seedCuts } from '../domain/stock';
 import { usePlanStore } from '../store/usePlanStore';

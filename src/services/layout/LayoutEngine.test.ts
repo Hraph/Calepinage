@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LayoutEngine } from './LayoutEngine';
-import { toEngineState } from '../domain/engineState';
-import { DEFAULT_FORM } from '../domain/form';
-import { seedCuts } from '../domain/stock';
-import type { Block, EngineState, LayoutResult, Row, StockCut } from '../types/engine';
+import { toEngineState } from '../../domain/engineState';
+import { DEFAULT_FORM } from '../../domain/form';
+import { seedCuts } from '../../domain/stock';
+import type { Block, EngineState, LayoutResult, Row, StockCut } from '../../types/engine';
 
 const engine = new LayoutEngine();
 
@@ -147,6 +147,28 @@ describe('LayoutEngine — physical stock reuse', () => {
       .filter((p) => p.src === 'chute');
     expect(rippedReused.every((p) => !p.fromStock)).toBe(true);
     expect(d.planks).toBeLessThanOrEqual(base.planks);
+  });
+});
+
+describe('LayoutEngine — fixed end-joint convention', () => {
+  const bigStock = (end: 'male' | 'femelle' | 'rien'): StockCut[] =>
+    Array.from({ length: 30 }, (_, k) => ({ id: k + 1, code: `S${k}`, len: 2200, end }));
+
+  it('a mâle off-cut finishes a row (donneur upstream), never starts one', () => {
+    // Fixed orientation: mâle donneur upstream (toward the départ), so a mâle (R)
+    // off-cut only fills a last/single piece, a femelle (L) only a first/single.
+    const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(bigStock('male')));
+    const stockPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.fromStock);
+    expect(stockPieces.length).toBeGreaterThan(0);
+    expect(stockPieces.some((p) => p.last)).toBe(true);
+    expect(stockPieces.every((p) => !(p.first && !p.last))).toBe(true); // never a pure first
+  });
+
+  it('a femelle off-cut starts a row (receveur downstream), never finishes one', () => {
+    const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(bigStock('femelle')));
+    const stockPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.fromStock);
+    expect(stockPieces.length).toBeGreaterThan(0);
+    expect(stockPieces.every((p) => !(p.last && !p.first))).toBe(true); // never a pure last
   });
 });
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PlanEditor } from './PlanEditor';
-import { LayoutEngine } from '../../services/LayoutEngine';
+import { LayoutEngine } from '../../services/layout/LayoutEngine';
 import { toEngineState } from '../../domain/engineState';
 import { trameKey } from '../../domain/rowKey';
 import { DEFAULT_FORM } from '../../domain/form';

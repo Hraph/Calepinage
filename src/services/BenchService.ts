@@ -1,4 +1,4 @@
-import { LayoutEngine } from './LayoutEngine';
+import { LayoutEngine } from './layout/LayoutEngine';
 import type { Block, EngineState, Mode, RowOverrides } from '../types/engine';
 
 /** One laying mode evaluated in the comparison. */

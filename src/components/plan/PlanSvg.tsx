@@ -8,7 +8,7 @@ import { Plank } from './Plank';
 import { BlockShape, type Corner } from './BlockShape';
 import { PhaseHandle } from './PhaseHandle';
 import { Dimensions } from './Dimensions';
-import type { Baie, Block, LayoutResult } from '../../types/engine';
+import type { Baie, Block, LayoutResult, Piece } from '../../types/engine';
 
 type Drag =
   | { kind: 'handle'; key: string; a: number }
@@ -19,8 +19,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v
 
 interface PlanSvgProps {
   d: LayoutResult;
-  /** Open the inline editor for a row's trame key at screen coordinates. */
-  onEdit: (key: string, x: number, y: number) => void;
+  /** Open the inline editor for a row at screen coordinates, for the clicked plank. */
+  onEdit: (key: string, x: number, y: number, piece: Piece) => void;
 }
 
 /** Idiomatic SVG rendering of the laying plan, with block & trame dragging. */
@@ -135,7 +135,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           flag={pieceFlag(p, r.w)}
           showReuseSymbol={p.src === 'chute' && !showLabels}
           onSelect={() => setSel(rk)}
-          onEdit={(e) => onEdit(rk, e.clientX, e.clientY)}
+          onEdit={(e) => onEdit(rk, e.clientX, e.clientY, p)}
         />,
       );
       if (showLabels) {

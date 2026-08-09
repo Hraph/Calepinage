@@ -12,6 +12,29 @@ export const SNAP = 10;
 export const MIN_BOUT = 300;
 
 /**
+ * Physical plank shape — fixed by the product, the reference for the whole
+ * calepinage. Each plank has a femelle (rainure) *receveur* edge on two adjacent
+ * sides and a mâle (languette) *donneur* edge on the other two; it cannot be
+ * flipped, so the end-joint sense is a single global convention (there is NO
+ * per-tronçon / per-row direction to choose). Laying from the départ (low-u):
+ *
+ *   long edges  : femelle receveur on top,        mâle donneur on bottom
+ *   short ends  : mâle donneur    upstream / low-u  / "left"  → CutType `R`
+ *                 femelle receveur downstream / high-u / "right" → CutType `L`
+ *
+ * (donneur = plugs into the PREVIOUS plank, toward the départ; receveur =
+ * receives the NEXT plank.) So a row's first piece keeps a femelle joint (`L`)
+ * downstream, its last piece a mâle joint (`R`) upstream; wall ends are raw cuts.
+ * A mâle off-cut is reused to FINISH a row (or a single piece), a femelle to
+ * START one — not two directions. Enforced in `services/layout/reuseResolver.ts`.
+ *
+ * Manufacturer guideline: lay the mâle *donneur* long edge (bottom) against the
+ * départ wall — a row-stacking guideline ("premier rang contre le mur" / wRow),
+ * independent of the end-joint reuse convention above.
+ */
+export const PLANK_END = { downstream: 'L', upstream: 'R' } as const;
+
+/**
  * Smallest amount worth trimming off a full plank, in mm. The engine never
  * picks a joint that would only shave less than this off a fresh plank (e.g.
  * cutting 5 cm straight to waste): it prefers a full plank or a real cut that

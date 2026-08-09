@@ -1,12 +1,103 @@
+import { EPS } from '../../domain/constants';
 import { fmt } from '../../utils/format';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { LayoutResult } from '../../types/engine';
+import type { LayoutResult, Piece } from '../../types/engine';
 
 interface PlankEditorPopoverProps {
   d: LayoutResult;
   /** Row name being edited (e.g. "R08"). */
   editKey: string;
+  /** The double-clicked plank, for the end-profile schematic. */
+  piece: Piece;
   onClose: () => void;
+}
+
+/**
+ * Side-view schematic of the double-clicked plank: fixed long edges (femelle
+ * on top, mâle on bottom) and the two short ends — amont (upstream) and aval
+ * (downstream) — each a femelle groove, a mâle tongue, or a raw saw cut. See
+ * `PLANK_END` in `domain/constants`.
+ */
+type Face = 'femelle' | 'mâle' | 'coupe';
+
+/** Draw one short end at x=`ex`, opening toward `dir` (-1 = points left, +1 = right). */
+function endShape(face: Face, ex: number, dir: -1 | 1): JSX.Element {
+  const top = 34;
+  if (face === 'coupe') {
+    // Saw-tooth edge = raw cut.
+    const x0 = ex;
+    const x1 = ex - dir * 7;
+    const pts = [
+      [x0, top],
+      [x1, top + 8],
+      [x0, top + 16],
+      [x1, top + 24],
+      [x0, top + 32],
+    ]
+      .map((p) => p.join(','))
+      .join(' ');
+    return <polyline points={pts} fill="none" stroke="var(--rule)" strokeWidth={2} />;
+  }
+  if (face === 'mâle') {
+    // Tongue sticking OUT past the body edge.
+    return (
+      <rect x={dir === 1 ? ex : ex - 15} y={42} width={15} height={16} fill="var(--oak-c)" stroke="var(--rule)" />
+    );
+  }
+  // Femelle: a groove/socket cut INTO the body.
+  return <rect x={dir === 1 ? ex - 13 : ex} y={42} width={13} height={16} fill="var(--panel)" stroke="var(--rule)" />;
+}
+
+function PlankFaces({ piece, d }: { piece: Piece; d: LayoutResult }): JSX.Element {
+  const full = piece.len >= d.L - EPS;
+  const left: Face = piece.first && !full ? 'coupe' : 'mâle'; //     short end, donneur (toward départ)
+  const right: Face = piece.last && !full ? 'coupe' : 'femelle'; //  short end, receveur (toward next)
+  const word = (f: Face): string => (f === 'coupe' ? 'coupe' : f);
+  const bodyL = 60;
+  const bodyR = 180;
+  return (
+    <svg viewBox="0 0 240 96" style={{ width: '100%', display: 'block' }} role="img" aria-label="Bouts de la lame">
+        {/* top long edge label */}
+        <text x={120} y={16} textAnchor="middle" fontSize={11} fill="var(--dim)">
+          bord long · femelle (receveur)
+        </text>
+        {/* board body */}
+        <rect x={bodyL} y={34} width={bodyR - bodyL} height={32} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
+        {/* top long edge = femelle groove (recessed channel) */}
+        <rect x={bodyL + 12} y={34} width={bodyR - bodyL - 24} height={4} fill="var(--panel)" />
+        {/* bottom long edge = mâle tongue (protruding) */}
+        <rect x={bodyL + 12} y={66} width={bodyR - bodyL - 24} height={5} fill="var(--oak-c)" stroke="var(--rule)" />
+        {endShape(left, bodyL, -1)}
+        {endShape(right, bodyR, 1)}
+        {/* short-end labels, outside each end */}
+        <text x={30} y={44} textAnchor="middle" fontSize={9} fill="var(--dim)">
+          bord court
+        </text>
+        <text x={30} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
+          {word(left)}
+        </text>
+        {left === 'mâle' && (
+          <text x={30} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
+            donneur
+          </text>
+        )}
+        <text x={210} y={44} textAnchor="middle" fontSize={9} fill="var(--dim)">
+          bord court
+        </text>
+        <text x={210} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
+          {word(right)}
+        </text>
+        {right === 'femelle' && (
+          <text x={210} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
+            receveur
+          </text>
+        )}
+        {/* bottom long edge label */}
+        <text x={120} y={88} textAnchor="middle" fontSize={11} fill="var(--dim)">
+          bord long · mâle (donneur)
+        </text>
+      </svg>
+  );
 }
 
 /**
@@ -15,7 +106,7 @@ interface PlankEditorPopoverProps {
  * middle boards staying full-length). Always offers the Pose/Unlock toggle,
  * which freezes (or releases) the row's full geometry.
  */
-export function PlankEditorPopover({ d, editKey, onClose }: PlankEditorPopoverProps): JSX.Element | null {
+export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const pas = usePlanStore((s) => s.form.pas);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
   const setRowOverride = usePlanStore((s) => s.setRowOverride);
@@ -73,6 +164,8 @@ export function PlankEditorPopover({ d, editKey, onClose }: PlankEditorPopoverPr
           ×
         </button>
       </div>
+
+      <PlankFaces piece={piece} d={d} />
 
       {editable && (
         <>

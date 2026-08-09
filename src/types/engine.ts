@@ -124,6 +124,32 @@ export interface Piece {
   iv: number;
 }
 
+/**
+ * A non-full piece awaiting a reuse decision (resolved by `resolveReuse`).
+ * `role` drives which off-cut ends fit (and the tronçon's direction); `ivKey`
+ * groups a tronçon's first & last together; `ripped` marks a rip-cut edge row.
+ */
+export interface Slot {
+  piece: Piece;
+  row: string;
+  need: number;
+  role: 'first' | 'last' | 'single';
+  ivKey: string;
+  ripped: boolean;
+}
+
+/** Reuse resolution outcome fed back into the engine's accounting. */
+export interface ReuseResult {
+  /** Full off-cut log (existing pool + every generated leftover). */
+  cuts: Cut[];
+  /** Pieces satisfied from an off-cut (phase-2 contribution). */
+  reused: number;
+  /** Fresh planks consumed by reuse slots (phase-2 contribution). */
+  fresh: number;
+  /** Length lost to too-short leftovers (phase-2 contribution), in mm. */
+  lost: number;
+}
+
 /** Trame info for one interval of a row. */
 export interface IvInfo {
   a: number;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeProgress } from './progress';
 import { toEngineState } from './engineState';
 import { DEFAULT_FORM } from './form';
-import { LayoutEngine } from '../services/LayoutEngine';
+import { LayoutEngine } from '../services/layout/LayoutEngine';
 
 const engine = new LayoutEngine();
 

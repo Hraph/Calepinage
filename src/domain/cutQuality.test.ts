@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeCuts, pieceFlag } from './cutQuality';
 import { toEngineState } from './engineState';
 import { DEFAULT_BLOCKS, DEFAULT_FORM } from './form';
-import { LayoutEngine } from '../services/LayoutEngine';
+import { LayoutEngine } from '../services/layout/LayoutEngine';
 import type { Piece } from '../types/engine';
 
 const piece = (len: number): Piece => ({ len }) as unknown as Piece;

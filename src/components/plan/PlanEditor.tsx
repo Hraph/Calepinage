@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
 import { PlanSvg } from './PlanSvg';
 import { PlankEditorPopover } from './PlankEditorPopover';
-import type { LayoutResult } from '../../types/engine';
+import type { LayoutResult, Piece } from '../../types/engine';
 
 interface EditorState {
   key: string;
   x: number;
   y: number;
+  piece: Piece;
 }
 
 /** Plan figure + inline editing popover (opened by double-clicking a plank). */
@@ -17,11 +18,11 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
   const popRef = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
 
-  const open = (key: string, clientX: number, clientY: number): void => {
+  const open = (key: string, clientX: number, clientY: number, piece: Piece): void => {
     const rect = wrapRef.current!.getBoundingClientRect();
     const x = Math.min(Math.max(clientX - rect.left + 8, 0), rect.width - 200);
     const y = Math.min(Math.max(clientY - rect.top + 8, 0), Math.max(rect.height - 130, 0));
-    setEditor({ key, x, y });
+    setEditor({ key, x, y, piece });
     setSel(key);
   };
   const close = (): void => {
@@ -58,7 +59,7 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
           style={{ position: 'absolute', left: editor.x, top: editor.y, zIndex: 10 }}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <PlankEditorPopover d={d} editKey={editor.key} onClose={close} />
+          <PlankEditorPopover d={d} editKey={editor.key} piece={editor.piece} onClose={close} />
         </div>
       )}
     </div>
