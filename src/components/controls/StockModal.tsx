@@ -84,8 +84,9 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
         </div>
 
         <div style={{ fontSize: 11, color: 'var(--dim)', letterSpacing: '.06em', marginBottom: 10 }}>
-          Saisis chaque chute physique que tu possèdes. Elles sont réemployées en priorité, et
-          uniquement dans les rangs non verrouillés.
+          Saisis chaque chute physique que tu possèdes. Elles sont réemployées au meilleur
+          ajustement (à ajustement égal, le stock passe avant), et uniquement dans les rangs non
+          verrouillés.
         </div>
 
         {stock.length === 0 && (

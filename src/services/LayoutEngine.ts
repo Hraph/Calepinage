@@ -112,26 +112,23 @@ export class LayoutEngine {
       need: number,
       row: string,
     ): { o: Cut; made: Cut | null } | null => {
-      // Two tiers: consume the user's physical stock first, else fall back to
-      // generated off-cuts. Smallest fit wins within each tier to minimise loss.
-      let si = -1;
-      let sBest = Infinity;
-      let gi = -1;
-      let gBest = Infinity;
+      // Best fit wins across every source (physical stock, off-cuts from laid
+      // rows, off-cuts from computed rows): the smallest sufficient piece is
+      // used so a longer one never displaces a better-adapted, already-existing
+      // off-cut. Ties break toward physical stock, to deplete real inventory.
+      let bi = -1;
+      let bBest = Infinity;
       cuts.forEach((o, i) => {
         if (o.usedBy !== null || !types.includes(o.type) || o.len < need - EPS) return;
         const slack = o.len - need;
-        if (o.stock) {
-          if (slack < sBest) {
-            sBest = slack;
-            si = i;
-          }
-        } else if (slack < gBest) {
-          gBest = slack;
-          gi = i;
+        if (bi < 0 || slack < bBest - EPS) {
+          bBest = slack;
+          bi = i;
+        } else if (slack <= bBest + EPS && o.stock && !cuts[bi].stock) {
+          bBest = slack;
+          bi = i;
         }
       });
-      const bi = si >= 0 ? si : gi;
       if (bi < 0) return null;
       const o = cuts[bi];
       o.usedBy = row;
