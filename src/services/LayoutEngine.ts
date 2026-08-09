@@ -9,6 +9,7 @@ import type {
   Piece,
   Row,
   RowOverrides,
+  VoidRect,
 } from '../types/engine';
 
 /**
@@ -22,16 +23,17 @@ export class LayoutEngine {
    * @param s      room and laying state
    * @param blocks placards and setbacks
    * @param OV     manual trame overrides, keyed by "row:interval"
-   * @param seed   physical off-cuts owned by the user; reused first and only in
-   *               rows that are not locked (already laid)
-   * @param locked laid rows, keyed by "row:interval" (same keys as `OV`)
+   * @param seed   physical off-cuts owned by the user; reused first by the rows
+   *               that are still being computed (not the frozen, laid ones)
+   * @param laid   frozen geometry of laid ("posé") rows, keyed by row name; these
+   *               rows are replayed as-is instead of recomputed
    */
   compute(
     s: EngineState,
     blocks: Block[],
     OV: RowOverrides = {},
     seed: Cut[] = [],
-    locked: Record<string, boolean> = {},
+    laid: Record<string, Row> = {},
   ): LayoutResult {
     const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN } = s;
     const gapMin = 2 * W;
@@ -101,11 +103,9 @@ export class LayoutEngine {
       types: CutType[],
       need: number,
       row: string,
-      allowStock: boolean,
     ): { o: Cut; made: Cut | null } | null => {
-      // Two tiers: consume the user's physical stock first (only in unlocked
-      // rows), else fall back to generated off-cuts. Smallest fit wins within
-      // each tier to minimise loss.
+      // Two tiers: consume the user's physical stock first, else fall back to
+      // generated off-cuts. Smallest fit wins within each tier to minimise loss.
       let si = -1;
       let sBest = Infinity;
       let gi = -1;
@@ -114,7 +114,7 @@ export class LayoutEngine {
         if (o.usedBy !== null || !types.includes(o.type) || o.len < need - EPS) return;
         const slack = o.len - need;
         if (o.stock) {
-          if (allowStock && slack < sBest) {
+          if (slack < sBest) {
             sBest = slack;
             si = i;
           }
@@ -140,6 +140,7 @@ export class LayoutEngine {
     };
 
     const rows: Row[] = [];
+    const voids: VoidRect[] = []; // uncovered strips on laid rows
     let v = 0;
     let prev: number[] | null = null;
     widths.forEach((w, i) => {
@@ -166,8 +167,46 @@ export class LayoutEngine {
         }
       });
       if (part) notched++;
-      // A locked (already-laid) row may not consume the user's physical stock.
-      const rowLocked = ivs.some((_, ivx) => !!locked[i + ':' + ivx]);
+
+      // Laid row: replay its frozen geometry instead of recomputing. Its planks
+      // never change; only the still-open rows below adapt. Uncovered floor
+      // (moved placard / out-of-square wall) is reported as a void.
+      const frozen = laid[RN];
+      if (frozen) {
+        // Voids = current carved intervals minus the frozen planks' coverage.
+        const cov = frozen.pieces
+          .map((p) => [p.u, p.u + p.len] as [number, number])
+          .sort((a, b) => a[0] - b[0]);
+        ivs.forEach(([a, c]) => {
+          let cursor = a;
+          for (const [s, e] of cov) {
+            if (e <= a + EPS || s >= c - EPS) continue;
+            const s2 = Math.max(s, a);
+            if (s2 > cursor + EPS) voids.push({ name: RN, u: cursor, len: s2 - cursor, v0, w: frozen.w });
+            cursor = Math.max(cursor, Math.min(e, c));
+          }
+          if (c > cursor + EPS) voids.push({ name: RN, u: cursor, len: c - cursor, v0, w: frozen.w });
+        });
+        // Accounting; feed the frozen row's real leftover off-cuts to the pool.
+        const mineF: number[] = [];
+        frozen.pieces.forEach((p) => {
+          posed += p.len * frozen.w;
+          if (p.src === 'chute') reused++;
+          else fresh++;
+          if (p.prod) {
+            if (p.prod.lostBit) lost += p.prod.len;
+            else cuts.push({ ...p.prod, usedBy: null });
+          }
+          if (!p.first) mineF.push(p.u);
+        });
+        if (prev) mineF.forEach((j) => prev!.forEach((q) => (minGap = Math.min(minGap, Math.abs(j - q)))));
+        if (mineF.length) prev = [...new Set(mineF)];
+        if (frozen.ripped) ripLoss += ((W - frozen.w) * U) / 1e6;
+        rows.push({ ...frozen, v0 });
+        v = v0 + frozen.w;
+        return;
+      }
+
       const target =
         mode === 'bal'
           ? MIN + ((i * 0.6180339887) % 1) * (L - MIN)
@@ -231,9 +270,9 @@ export class LayoutEngine {
               }
             };
             let g0: { o: Cut; made: Cut | null } | null = null;
-            if (first && last) g0 = pick(['X', 'R', 'L'], p, RN, !rowLocked);
-            else if (first) g0 = pick(['R'], p, RN, !rowLocked);
-            else if (last) g0 = pick(['L'], p, RN, !rowLocked);
+            if (first && last) g0 = pick(['X', 'R', 'L'], p, RN);
+            else if (first) g0 = pick(['R'], p, RN);
+            else if (last) g0 = pick(['L'], p, RN);
             const o = g0 && g0.o;
             if (o) {
               src = 'chute';
@@ -273,6 +312,7 @@ export class LayoutEngine {
       lost,
       cuts,
       stock,
+      voids,
       edge: widths.find((x) => Math.abs(x - W) > EPS) ?? W,
       surf: (s.lar * s.pro - blockArea) / 1e6,
       minBout: isFinite(minBout) ? minBout : L,

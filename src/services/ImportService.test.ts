@@ -13,7 +13,7 @@ const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   b: { sym: true, lbls: false },
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
   rowOv: { '0:0': 900 },
-  locked: { '0:0': true },
+  laid: {},
   seq: 4,
   stock: [{ id: 1, code: 'S01', len: 800, end: 'male' }],
   stockSeq: 2,
@@ -37,19 +37,15 @@ describe('SnapshotMigrator', () => {
     expect(s!.f.lar).toBe('3350');
   });
 
-  it('fills in defaults for missing optional fields', () => {
+  it('fills in defaults and runs the full v1→current chain', () => {
     const s = migrator.migrate({ v: 1, f: { lar: '3000' } });
     expect(s).not.toBeNull();
     expect(s!.b).toEqual({});
     expect(s!.blocks).toEqual([]);
     expect(s!.rowOv).toEqual({});
     expect(s!.seq).toBe(1);
-  });
-
-  it('migrates a v1 snapshot (no locked map) up to the current version', () => {
-    const s = migrator.migrate({ v: 1, f: { lar: '3000' }, blocks: [], rowOv: {}, seq: 3 });
-    expect(s!.v).toBe(SNAPSHOT_VERSION);
-    expect(s!.locked).toEqual({});
+    expect(s!.laid).toEqual({});
+    expect(s!.stock).toEqual([]);
   });
 
   it('migrates a v2 snapshot (no stock) by seeding an empty stock', () => {
@@ -57,6 +53,22 @@ describe('SnapshotMigrator', () => {
     expect(s!.v).toBe(SNAPSHOT_VERSION);
     expect(s!.stock).toEqual([]);
     expect(s!.stockSeq).toBe(1);
+  });
+
+  it('migrates a v3 snapshot by dropping the old trame-key locks for laid geometry', () => {
+    const s = migrator.migrate({
+      v: 3,
+      f: { lar: '3000' },
+      blocks: [],
+      rowOv: {},
+      locked: { '0:0': true },
+      seq: 3,
+      stock: [],
+      stockSeq: 1,
+    });
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.laid).toEqual({});
+    expect((s as unknown as { locked?: unknown }).locked).toBeUndefined();
   });
 
   it('rejects a payload without a field map', () => {

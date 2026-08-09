@@ -13,9 +13,9 @@ export function useLayout(): LayoutResult {
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
   const stock = usePlanStore((s) => s.stock);
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
   return useMemo(
-    () => engine.compute(toEngineState(form), blocks, rowOv, seedCuts(stock), locked),
-    [form, blocks, rowOv, stock, locked],
+    () => engine.compute(toEngineState(form), blocks, rowOv, seedCuts(stock), laid),
+    [form, blocks, rowOv, stock, laid],
   );
 }

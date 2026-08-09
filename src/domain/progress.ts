@@ -1,4 +1,3 @@
-import { trameKey } from './rowKey';
 import type { LayoutResult, Row } from '../types/engine';
 
 /** Laying progress: what is already laid ("posé") vs what remains. */
@@ -22,17 +21,16 @@ function rowArea(row: Row): number {
 
 /**
  * Split the layout into laid vs remaining, a row counting as laid when its
- * trame key is locked. Pure.
+ * geometry is frozen (present in `laid`, keyed by row name). Pure.
  */
-export function computeProgress(d: LayoutResult, locked: Record<string, boolean>): Progress {
+export function computeProgress(d: LayoutResult, laid: Record<string, Row>): Progress {
   let posedRows = 0;
   let laidArea = 0;
   let laidBoards = 0;
   let totalBoards = 0;
   for (const row of d.rows) {
     totalBoards += row.pieces.length;
-    const key = trameKey(row);
-    if (key && locked[key]) {
+    if (laid[row.name]) {
       posedRows++;
       laidArea += rowArea(row);
       laidBoards += row.pieces.length;

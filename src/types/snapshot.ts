@@ -1,4 +1,4 @@
-import type { Block, RowOverrides, StockCut } from './engine';
+import type { Block, Row, RowOverrides, StockCut } from './engine';
 
 /** Machine-readable state round-tripped through storage and JSON export. */
 export interface Snapshot {
@@ -10,8 +10,8 @@ export interface Snapshot {
   b: Record<string, boolean>;
   blocks: Block[];
   rowOv: RowOverrides;
-  /** Rows validated as laid ("posé"), keyed by trame key. */
-  locked: Record<string, boolean>;
+  /** Frozen geometry of laid ("posé") rows, keyed by row name (e.g. "R08"). */
+  laid: Record<string, Row>;
   seq: number;
   /** Physical off-cuts owned by the user, reused first in unlocked rows. */
   stock: StockCut[];

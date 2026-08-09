@@ -10,14 +10,14 @@ import { usePlanStore } from '../../store/usePlanStore';
 const layout = () => new LayoutEngine().compute(toEngineState(DEFAULT_FORM), [], {});
 
 describe('PlanEditor', () => {
-  beforeEach(() => usePlanStore.setState({ rowOv: {}, locked: {}, sel: null }));
+  beforeEach(() => usePlanStore.setState({ rowOv: {}, laid: {}, sel: null }));
 
   it('opens the inline editor on double-click and validates a row as laid', () => {
     const d = layout();
-    const key = trameKey(d.rows[0])!;
+    const name = d.rows[0].name;
     const { container } = render(<PlanEditor d={d} />);
 
-    const plank = container.querySelector(`rect.pk[data-key="${key}"]`)!;
+    const plank = container.querySelector(`rect.pk[data-key="${name}"]`)!;
     fireEvent.doubleClick(plank);
 
     // popover appeared
@@ -25,21 +25,22 @@ describe('PlanEditor', () => {
     expect(screen.getByText(/dernière lame \(mm\)/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Poser le rang ✓'));
-    expect(usePlanStore.getState().locked[key]).toBe(true);
-    // pinned override recorded
-    expect(usePlanStore.getState().rowOv[key]).toBeTypeOf('number');
+    // the row's full geometry is frozen under its name
+    expect(usePlanStore.getState().laid[name]).toBeTruthy();
+    expect(usePlanStore.getState().laid[name].pieces).toHaveLength(d.rows[0].pieces.length);
   });
 
   it('links first & last: editing the last board back-solves the first', () => {
     const d = layout();
-    const key = trameKey(d.rows[0])!;
+    const name = d.rows[0].name;
+    const tKey = trameKey(d.rows[0])!;
     const pcs = d.rows[0].pieces;
     const sum = pcs[0].len + pcs[pcs.length - 1].len;
     const { container } = render(<PlanEditor d={d} />);
-    fireEvent.doubleClick(container.querySelector(`rect.pk[data-key="${key}"]`)!);
+    fireEvent.doubleClick(container.querySelector(`rect.pk[data-key="${name}"]`)!);
     const inputs = container.querySelectorAll('input[type="number"]');
     fireEvent.change(inputs[inputs.length - 1], { target: { value: '900' } });
-    expect(usePlanStore.getState().rowOv[key]).toBeCloseTo(sum - 900, 6);
+    expect(usePlanStore.getState().rowOv[tKey]).toBeCloseTo(sum - 900, 6);
   });
 
   it('does not let the rip/reuse overlays swallow pointer events', () => {

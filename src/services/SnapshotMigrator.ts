@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from '../domain/constants';
-import type { Block, RowOverrides, StockCut } from '../types/engine';
+import type { Block, Row, RowOverrides, StockCut } from '../types/engine';
 import type { Snapshot } from '../types/snapshot';
 
 type RawSnapshot = Record<string, unknown>;
@@ -18,6 +18,9 @@ export class SnapshotMigrator {
     1: (d) => ({ ...d, v: 2, locked: {} }),
     // v2 → v3: introduce the physical off-cut stock.
     2: (d) => ({ ...d, v: 3, stock: [], stockSeq: 1 }),
+    // v3 → v4: laid rows now store full frozen geometry (keyed by row name),
+    // not trame-key booleans — the old `locked` map can't be converted, so drop it.
+    3: ({ locked: _drop, ...d }) => ({ ...d, v: 4, laid: {} }),
   };
 
   /**
@@ -40,7 +43,7 @@ export class SnapshotMigrator {
       b: (doc.b as Record<string, boolean>) ?? {},
       blocks: Array.isArray(doc.blocks) ? (doc.blocks as Block[]) : [],
       rowOv: (doc.rowOv as RowOverrides) ?? {},
-      locked: (doc.locked as Record<string, boolean>) ?? {},
+      laid: (doc.laid as Record<string, Row>) ?? {},
       seq: typeof doc.seq === 'number' ? doc.seq : 1,
       stock: Array.isArray(doc.stock) ? (doc.stock as StockCut[]) : [],
       stockSeq: typeof doc.stockSeq === 'number' ? doc.stockSeq : 1,

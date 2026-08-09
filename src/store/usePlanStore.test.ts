@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlanStore } from './usePlanStore';
 import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, DEFAULT_STOCK_SEQ } from '../domain/form';
+import type { Row } from '../types/engine';
 
 const reset = (): void =>
   usePlanStore.setState({
     form: DEFAULT_FORM,
     blocks: DEFAULT_BLOCKS,
     rowOv: {},
-    locked: {},
+    laid: {},
     sel: null,
     seq: DEFAULT_SEQ,
     stock: [],
@@ -16,39 +17,47 @@ const reset = (): void =>
     future: [],
   });
 
-describe('usePlanStore — locking', () => {
+describe('usePlanStore — laying (lock)', () => {
   beforeEach(reset);
+  const mkRow = (name: string): Row => ({ name, v0: 0, w: 180, ripped: false, pieces: [], ivs: [] });
 
-  it('pins the current first-piece length when a row is locked', () => {
-    usePlanStore.getState().toggleLock('0:0', 640);
-    expect(usePlanStore.getState().locked['0:0']).toBe(true);
-    expect(usePlanStore.getState().rowOv['0:0']).toBe(640);
+  it('freezes a row geometry (deep-cloned) by name when laid', () => {
+    const row = mkRow('R01');
+    usePlanStore.getState().toggleLock(row);
+    expect(usePlanStore.getState().laid.R01).toBeTruthy();
+    expect(usePlanStore.getState().laid.R01).not.toBe(row); // stored copy, not the ref
   });
 
-  it('unlocks without clearing the override', () => {
-    usePlanStore.getState().toggleLock('0:0', 640);
-    usePlanStore.getState().toggleLock('0:0', 640);
-    expect(usePlanStore.getState().locked['0:0']).toBeUndefined();
-    expect(usePlanStore.getState().rowOv['0:0']).toBe(640);
+  it('toggling again releases the row', () => {
+    const row = mkRow('R01');
+    usePlanStore.getState().toggleLock(row);
+    usePlanStore.getState().toggleLock(row);
+    expect(usePlanStore.getState().laid.R01).toBeUndefined();
   });
 
-  it('keeps locked overrides but drops the rest when an input changes', () => {
-    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 }, locked: { '0:0': true } });
+  it('drops joint overrides when a layout field changes (laid rows are separate)', () => {
+    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 } });
     usePlanStore.getState().setField('lar', 4000);
     expect(usePlanStore.getState().form.lar).toBe(4000);
+    expect(usePlanStore.getState().rowOv).toEqual({});
+  });
+
+  it('keeps joint overrides for a non-layout field (pas)', () => {
+    usePlanStore.setState({ rowOv: { '0:0': 640 } });
+    usePlanStore.getState().setField('pas', 10);
     expect(usePlanStore.getState().rowOv).toEqual({ '0:0': 640 });
   });
 
-  it('resetOverrides keeps the pinned (locked) rows', () => {
-    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 }, locked: { '0:0': true } });
+  it('resetOverrides clears every joint override', () => {
+    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 } });
     usePlanStore.getState().resetOverrides();
-    expect(usePlanStore.getState().rowOv).toEqual({ '0:0': 640 });
+    expect(usePlanStore.getState().rowOv).toEqual({});
   });
 
-  it('unlockAll clears every laid mark', () => {
-    usePlanStore.setState({ locked: { '0:0': true, '1:0': true } });
+  it('unlockAll clears every laid row', () => {
+    usePlanStore.setState({ laid: { R01: mkRow('R01'), R02: mkRow('R02') } });
     usePlanStore.getState().unlockAll();
-    expect(usePlanStore.getState().locked).toEqual({});
+    expect(usePlanStore.getState().laid).toEqual({});
   });
 });
 
@@ -129,12 +138,12 @@ describe('usePlanStore — undo/redo', () => {
   it('applySnapshot resets the history', () => {
     usePlanStore.getState().setField('lar', 4000);
     usePlanStore.getState().applySnapshot({
-      v: 3,
+      v: 4,
       f: {},
       b: {},
       blocks: [],
       rowOv: {},
-      locked: {},
+      laid: {},
       seq: DEFAULT_SEQ,
       stock: [],
       stockSeq: DEFAULT_STOCK_SEQ,

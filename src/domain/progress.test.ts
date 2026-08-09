@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { computeProgress } from './progress';
-import { trameKey } from './rowKey';
 import { toEngineState } from './engineState';
 import { DEFAULT_FORM } from './form';
 import { LayoutEngine } from '../services/LayoutEngine';
@@ -8,14 +7,12 @@ import { LayoutEngine } from '../services/LayoutEngine';
 const engine = new LayoutEngine();
 
 describe('computeProgress', () => {
-  it('splits laid vs remaining by locked rows', () => {
+  it('splits laid vs remaining by laid rows (frozen geometry, by name)', () => {
     const d = engine.compute(toEngineState(DEFAULT_FORM), [], {});
-    const keys = d.rows.map(trameKey).filter((k): k is string => Boolean(k));
-    const locked = { [keys[0]]: true, [keys[1]]: true };
+    const laid = { [d.rows[0].name]: d.rows[0], [d.rows[1].name]: d.rows[1] };
 
-    const p = computeProgress(d, locked);
-    const laidRows = d.rows.filter((r) => locked[trameKey(r) ?? '']);
-    const laidBoards = laidRows.reduce((a, r) => a + r.pieces.length, 0);
+    const p = computeProgress(d, laid);
+    const laidBoards = d.rows[0].pieces.length + d.rows[1].pieces.length;
 
     expect(p.totalRows).toBe(d.rows.length);
     expect(p.posedRows).toBe(2);
@@ -26,7 +23,7 @@ describe('computeProgress', () => {
     expect(p.totalArea).toBeCloseTo(d.posed, 6);
   });
 
-  it('reports nothing laid when there are no locks', () => {
+  it('reports nothing laid when there are no laid rows', () => {
     const d = engine.compute(toEngineState(DEFAULT_FORM), [], {});
     const p = computeProgress(d, {});
     expect(p.posedRows).toBe(0);

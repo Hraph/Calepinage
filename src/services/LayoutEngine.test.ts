@@ -3,7 +3,7 @@ import { LayoutEngine } from './LayoutEngine';
 import { toEngineState } from '../domain/engineState';
 import { DEFAULT_FORM } from '../domain/form';
 import { seedCuts } from '../domain/stock';
-import type { Block, EngineState, LayoutResult, StockCut } from '../types/engine';
+import type { Block, EngineState, LayoutResult, Row, StockCut } from '../types/engine';
 
 const engine = new LayoutEngine();
 
@@ -98,13 +98,15 @@ describe('LayoutEngine — off-cut reuse', () => {
   });
 });
 
+/** A `laid` map freezing every row of a computed layout, keyed by row name. */
+const laidAll = (d: LayoutResult): Record<string, Row> =>
+  Object.fromEntries(d.rows.map((r) => [r.name, r]));
+
 describe('LayoutEngine — physical stock reuse', () => {
   const anyFromStock = (d: LayoutResult): boolean =>
     d.rows.some((r) => r.pieces.some((p) => p.fromStock));
-  const lockedAll = (rows: LayoutResult['rows']): Record<string, boolean> =>
-    Object.fromEntries(trameKeys(rows).map((k) => [k, true]));
 
-  it('consumes a stock off-cut in an unlocked row and tags the piece', () => {
+  it('consumes a stock off-cut in an unlaid row and tags the piece', () => {
     const base = engine.compute(st(), defaultBlocks(), {});
     const seed = seedCuts([{ id: 1, code: 'S01', len: 2000, end: 'male' }]);
     const d = engine.compute(st(), defaultBlocks(), {}, seed);
@@ -114,10 +116,10 @@ describe('LayoutEngine — physical stock reuse', () => {
     expect(d.planks).toBeLessThanOrEqual(base.planks);
   });
 
-  it('never touches stock when the candidate rows are locked', () => {
+  it('never touches stock when every row is already laid (frozen)', () => {
     const base = engine.compute(st(), defaultBlocks(), {});
     const seed = seedCuts([{ id: 1, code: 'S01', len: 2000, end: 'male' }]);
-    const d = engine.compute(st(), defaultBlocks(), {}, seed, lockedAll(base.rows));
+    const d = engine.compute(st(), defaultBlocks(), {}, seed, laidAll(base));
     expect(anyFromStock(d)).toBe(false);
     expect(d.cuts.find((c) => c.code === 'S01')?.usedBy).toBeNull();
   });
@@ -135,6 +137,41 @@ describe('LayoutEngine — physical stock reuse', () => {
     expect(reusedPieces.length).toBeGreaterThan(0);
     expect(reusedPieces.every((p) => p.fromStock)).toBe(true);
     expect(d.planks).toBeLessThanOrEqual(base.planks);
+  });
+});
+
+describe('LayoutEngine — laid rows frozen', () => {
+  // Block that fully spans some middle rows, carving them into intervals.
+  const splitBlocks = (x: number): Block[] => [{ id: 1, x, y: 800, w: 500, h: 1600, nm: 'B' }];
+
+  it('keeps a laid row identical after a placard moves', () => {
+    const base = engine.compute(st(), splitBlocks(900), {});
+    const rIdx = base.rows.findIndex((r) => r.ivs.length > 1);
+    const name = base.rows[rIdx].name;
+    const before = base.rows[rIdx].pieces.map((p) => Math.round(p.len));
+    const laid: Record<string, Row> = { [name]: base.rows[rIdx] };
+
+    const after = engine.compute(st(), splitBlocks(1700), {}, [], laid);
+    const arow = after.rows.find((r) => r.name === name)!;
+    expect(arow.pieces.map((p) => Math.round(p.len))).toEqual(before); // frozen, unchanged
+  });
+
+  it('reports a void where a moved placard uncovers a frozen row', () => {
+    const base = engine.compute(st(), splitBlocks(900), {});
+    const rIdx = base.rows.findIndex((r) => r.ivs.length > 1);
+    const name = base.rows[rIdx].name;
+    const laid: Record<string, Row> = { [name]: base.rows[rIdx] };
+
+    const after = engine.compute(st(), splitBlocks(2200), {}, [], laid);
+    expect(after.voids.some((z) => z.name === name && z.len > 0)).toBe(true);
+  });
+
+  it('leaves no void when nothing changes around a frozen row', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    const name = base.rows[0].name;
+    const laid: Record<string, Row> = { [name]: base.rows[0] };
+    const d = engine.compute(st(), defaultBlocks(), {}, [], laid);
+    expect(d.voids.filter((z) => z.name === name)).toHaveLength(0);
   });
 });
 

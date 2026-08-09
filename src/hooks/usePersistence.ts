@@ -13,7 +13,7 @@ export function usePersistence(): void {
   const form = usePlanStore((s) => s.form);
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
   const seq = usePlanStore((s) => s.seq);
   const stock = usePlanStore((s) => s.stock);
   const stockSeq = usePlanStore((s) => s.stockSeq);
@@ -48,7 +48,7 @@ export function usePersistence(): void {
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       const where = await storage.save(
-        buildSnapshot(form, blocks, rowOv, seq, locked, stock, stockSeq),
+        buildSnapshot(form, blocks, rowOv, seq, laid, stock, stockSeq),
       );
       const h = new Date().toLocaleTimeString('fr-FR', {
         hour: '2-digit',
@@ -60,5 +60,5 @@ export function usePersistence(): void {
         .setSaveStatus(where ? `Enregistré à ${h} — ${where}` : 'Sauvegarde indisponible ici');
     }, 600);
     return () => clearTimeout(timer.current);
-  }, [form, blocks, rowOv, locked, seq, loading]);
+  }, [form, blocks, rowOv, laid, seq, stock, stockSeq, loading]);
 }

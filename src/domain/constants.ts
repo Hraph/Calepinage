@@ -12,7 +12,7 @@ export const SNAP = 10;
 export const MIN_BOUT = 300;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
-export const SNAPSHOT_VERSION = 3;
+export const SNAPSHOT_VERSION = 4;
 
 // Cut-quality thresholds (parquet). A fragment breaching any of these is flagged
 // red on the plan and counted by the optimizer. Tune here if norms differ.

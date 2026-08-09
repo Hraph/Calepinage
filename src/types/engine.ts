@@ -145,6 +145,23 @@ export interface Row {
   name: string;
 }
 
+/**
+ * An uncovered strip on a laid (frozen) row: the current geometry (moved
+ * placard, out-of-square wall) exposes floor the frozen planks no longer cover.
+ */
+export interface VoidRect {
+  /** Name of the laid row this void belongs to. */
+  name: string;
+  /** Start offset along the row (mm). */
+  u: number;
+  /** Void length (mm). */
+  len: number;
+  /** Row start along V (mm). */
+  v0: number;
+  /** Row width (mm). */
+  w: number;
+}
+
 /** Full engine result: the input state enriched with the computation. */
 export interface LayoutResult extends EngineState {
   widths: number[];
@@ -166,6 +183,8 @@ export interface LayoutResult extends EngineState {
   cuts: Cut[];
   /** Off-cuts still in stock at end of laying. */
   stock: Cut[];
+  /** Uncovered strips on laid rows (moved placard / out-of-square wall). */
+  voids: VoidRect[];
   /** Representative ripped-row width (mm). */
   edge: number;
   /** Room surface excluding blocks (m²). */

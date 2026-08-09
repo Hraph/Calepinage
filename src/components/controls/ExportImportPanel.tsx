@@ -13,7 +13,7 @@ export function ExportImportPanel(): JSX.Element {
   const form = usePlanStore((s) => s.form);
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
   const seq = usePlanStore((s) => s.seq);
   const stock = usePlanStore((s) => s.stock);
   const stockSeq = usePlanStore((s) => s.stockSeq);
@@ -29,7 +29,7 @@ export function ExportImportPanel(): JSX.Element {
       blocks,
       rowOv,
       seq,
-      locked,
+      laid,
       new Date().toISOString(),
       stock,
       stockSeq,

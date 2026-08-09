@@ -11,7 +11,7 @@ export function OptimizePanel(): JSX.Element {
   const form = usePlanStore((s) => s.form);
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
 
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -24,7 +24,7 @@ export function OptimizePanel(): JSX.Element {
     setRunning(true);
     setProgress(0);
     setReport(null);
-    const rep = await optimize(form, blocks, rowOv, locked, setProgress);
+    const rep = await optimize(form, blocks, rowOv, laid, setProgress);
     if (rep.improved && rep.patch) usePlanStore.getState().applyOptimization(rep.patch);
     setReport(rep);
     setRunning(false);

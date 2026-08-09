@@ -1,8 +1,7 @@
 import { LayoutEngine } from '../services/LayoutEngine';
 import { analyzeCuts, type CutMetrics } from './cutQuality';
 import { toEngineState } from './engineState';
-import { keepLocked } from './overrides';
-import type { Block, RowOverrides } from '../types/engine';
+import type { Block, Row, RowOverrides } from '../types/engine';
 import type { PlanForm } from '../types/form';
 
 /**
@@ -35,9 +34,15 @@ export const better = (a: CutMetrics, b: CutMetrics): boolean =>
   problemCount(a) < problemCount(b) ||
   (problemCount(a) === problemCount(b) && a.lossPct < b.lossPct - 1e-6);
 
-/** Evaluate one candidate patch against the (locked-only) overrides basis. */
-function evaluate(form: PlanForm, patch: OptPatch, blocks: Block[], ov: RowOverrides): CutMetrics {
-  return analyzeCuts(engine.compute(toEngineState({ ...form, ...patch }), blocks, ov));
+/** Evaluate one candidate patch, keeping laid rows frozen. */
+function evaluate(
+  form: PlanForm,
+  patch: OptPatch,
+  blocks: Block[],
+  ov: RowOverrides,
+  laid: Record<string, Row>,
+): CutMetrics {
+  return analyzeCuts(engine.compute(toEngineState({ ...form, ...patch }), blocks, ov, [], laid));
 }
 
 /**
@@ -65,13 +70,13 @@ function candidates(form: PlanForm): OptPatch[] {
 export async function optimize(
   form: PlanForm,
   blocks: Block[],
-  rowOv: RowOverrides,
-  locked: Record<string, boolean>,
+  _rowOv: RowOverrides,
+  laid: Record<string, Row>,
   onProgress?: (fraction: number) => void,
 ): Promise<OptReport> {
-  // Respect pinned (laid) rows, but compare the free pattern only.
-  const ov = keepLocked(rowOv, locked);
-  const before = analyzeCuts(engine.compute(toEngineState(form), blocks, ov));
+  // Laid rows stay frozen (passed to the engine); slide the free pattern only.
+  const ov: RowOverrides = {};
+  const before = analyzeCuts(engine.compute(toEngineState(form), blocks, ov, [], laid));
 
   const cands = candidates(form);
   let best = before;
@@ -79,7 +84,7 @@ export async function optimize(
   const BATCH = 32;
 
   for (let i = 0; i < cands.length; i++) {
-    const m = evaluate(form, cands[i], blocks, ov);
+    const m = evaluate(form, cands[i], blocks, ov, laid);
     if (better(m, best)) {
       best = m;
       bestPatch = cands[i];

@@ -50,6 +50,7 @@ figure{margin:0;border:1px solid var(--rule);background:var(--panel);padding:10p
 svg{width:100%;height:auto;display:block}
 .blk{touch-action:none;cursor:move}
 .hdl{touch-action:none;cursor:nwse-resize}
+.hdl.nesw{cursor:nesw-resize}
 .ph{touch-action:none;cursor:ew-resize}
 .pk{cursor:pointer}
 .metre{margin-top:14px;border:1px solid var(--rule);background:var(--panel)}

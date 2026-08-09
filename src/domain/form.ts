@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from './constants';
-import type { Baie, Block, Mode, RowOverrides, Sens, StockCut } from '../types/engine';
+import type { Baie, Block, Mode, Row, RowOverrides, Sens, StockCut } from '../types/engine';
 import type { PlanForm, WallFlip } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
@@ -41,7 +41,7 @@ export function buildSnapshot(
   blocks: Block[],
   rowOv: RowOverrides,
   seq: number,
-  locked: Record<string, boolean>,
+  laid: Record<string, Row>,
   stock: StockCut[],
   stockSeq: number,
 ): Snapshot {
@@ -67,7 +67,7 @@ export function buildSnapshot(
     b: { sym: form.sym, lbls: form.lbls },
     blocks,
     rowOv,
-    locked,
+    laid,
     seq,
     stock,
     stockSeq,
@@ -79,7 +79,7 @@ export function readSnapshot(s: Snapshot): {
   form: PlanForm;
   blocks: Block[];
   rowOv: RowOverrides;
-  locked: Record<string, boolean>;
+  laid: Record<string, Row>;
   seq: number;
   stock: StockCut[];
   stockSeq: number;
@@ -111,7 +111,7 @@ export function readSnapshot(s: Snapshot): {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],
     rowOv: s.rowOv ?? {},
-    locked: s.locked ?? {},
+    laid: s.laid ?? {},
     seq: s.seq || DEFAULT_SEQ,
     stock: Array.isArray(s.stock) ? s.stock : DEFAULT_STOCK,
     stockSeq: s.stockSeq || DEFAULT_STOCK_SEQ,

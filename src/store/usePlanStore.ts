@@ -7,8 +7,7 @@ import {
   DEFAULT_STOCK_SEQ,
   readSnapshot,
 } from '../domain/form';
-import { keepLocked } from '../domain/overrides';
-import type { Block, RowOverrides, StockCut, StockEnd } from '../types/engine';
+import type { Block, Row, RowOverrides, StockCut, StockEnd } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
@@ -16,9 +15,9 @@ export interface PlanState {
   form: PlanForm;
   blocks: Block[];
   rowOv: RowOverrides;
-  /** Rows validated as laid ("posé"), keyed by trame key. */
-  locked: Record<string, boolean>;
-  /** Selected phase-handle key, or null. */
+  /** Frozen geometry of laid ("posé") rows, keyed by row name (e.g. "R08"). */
+  laid: Record<string, Row>;
+  /** Selected row name, or null. */
   sel: string | null;
   /** Next block id. */
   seq: number;
@@ -47,10 +46,10 @@ export interface PlanState {
   setRowOverride: (key: string, value: number) => void;
   clearOverride: (key: string) => void;
   resetOverrides: () => void;
-  /** Toggle a row's "laid" state; locking pins its current first-piece length. */
-  toggleLock: (key: string, f: number) => void;
+  /** Toggle a row's "laid" state, freezing (or releasing) its full geometry. */
+  toggleLock: (row: Row) => void;
   unlockAll: () => void;
-  setSel: (key: string | null) => void;
+  setSel: (name: string | null) => void;
   applySnapshot: (snapshot: Snapshot) => void;
   setLoading: (v: boolean) => void;
   setSaveStatus: (s: string) => void;
@@ -63,7 +62,7 @@ export interface PlanState {
 }
 
 /** The business-state slice tracked by the undo/redo history (same as persisted). */
-type Tracked = Pick<PlanState, 'form' | 'blocks' | 'rowOv' | 'locked' | 'seq' | 'stock' | 'stockSeq'>;
+type Tracked = Pick<PlanState, 'form' | 'blocks' | 'rowOv' | 'laid' | 'seq' | 'stock' | 'stockSeq'>;
 
 /** Changing these inputs must NOT reset manual row overrides. */
 const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
@@ -78,7 +77,7 @@ const snapshot = (s: PlanState): Tracked => ({
   form: s.form,
   blocks: s.blocks,
   rowOv: s.rowOv,
-  locked: s.locked,
+  laid: s.laid,
   seq: s.seq,
   stock: s.stock,
   stockSeq: s.stockSeq,
@@ -111,7 +110,7 @@ export const usePlanStore = create<PlanState>((set) => ({
   form: DEFAULT_FORM,
   blocks: DEFAULT_BLOCKS,
   rowOv: {},
-  locked: {},
+  laid: {},
   sel: null,
   seq: DEFAULT_SEQ,
   stock: DEFAULT_STOCK,
@@ -127,8 +126,9 @@ export const usePlanStore = create<PlanState>((set) => ({
         s,
         {
           form: { ...s.form, [key]: value },
-          // Keep pinned (locked) overrides; drop the auto-adjusted ones.
-          rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : keepLocked(s.rowOv, s.locked),
+          // Joint overrides only concern still-open rows; a layout-changing field
+          // re-flows them. Laid rows are frozen separately (`laid`), untouched.
+          rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : {},
         },
         `field:${key}`,
       ),
@@ -192,30 +192,27 @@ export const usePlanStore = create<PlanState>((set) => ({
       return commit(s, { rowOv });
     }),
 
-  resetOverrides: () => set((s) => commit(s, { rowOv: keepLocked(s.rowOv, s.locked) })),
+  resetOverrides: () => set((s) => commit(s, { rowOv: {} })),
 
-  toggleLock: (key, f) =>
+  toggleLock: (row) =>
     set((s) => {
-      const locked = { ...s.locked };
-      if (locked[key]) {
-        delete locked[key];
-        return commit(s, { locked });
-      }
-      locked[key] = true;
-      // Pin the current first-piece length so global changes leave it alone.
-      return commit(s, { locked, rowOv: { ...s.rowOv, [key]: f } });
+      const laid = { ...s.laid };
+      if (laid[row.name]) delete laid[row.name];
+      // Freeze the full computed geometry so nothing can resize a laid row.
+      else laid[row.name] = structuredClone(row);
+      return commit(s, { laid });
     }),
 
-  unlockAll: () => set((s) => commit(s, { locked: {} })),
+  unlockAll: () => set((s) => commit(s, { laid: {} })),
 
   setSel: (key) => set({ sel: key }),
 
   applySnapshot: (snapshot) =>
     set(() => {
-      const { form, blocks, rowOv, locked, seq, stock, stockSeq } = readSnapshot(snapshot);
+      const { form, blocks, rowOv, laid, seq, stock, stockSeq } = readSnapshot(snapshot);
       // Full replacement (load or import): start history fresh.
       runTag = null;
-      return { form, blocks, rowOv, locked, seq, stock, stockSeq, sel: null, past: [], future: [] };
+      return { form, blocks, rowOv, laid, seq, stock, stockSeq, sel: null, past: [], future: [] };
     }),
 
   setLoading: (v) => set({ loading: v }),
@@ -241,8 +238,8 @@ export const usePlanStore = create<PlanState>((set) => ({
     set((s) =>
       commit(s, {
         form: { ...s.form, ...patch },
-        // Same semantics as setField: drop auto-adjusted overrides, keep pinned.
-        rowOv: keepLocked(s.rowOv, s.locked),
+        // Same semantics as setField: the motif re-flows the still-open rows.
+        rowOv: {},
       }),
     ),
 }));

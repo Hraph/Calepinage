@@ -1,48 +1,41 @@
 import { fmt } from '../../utils/format';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { IvInfo, LayoutResult, Piece, Row } from '../../types/engine';
+import type { LayoutResult } from '../../types/engine';
 
 interface PlankEditorPopoverProps {
   d: LayoutResult;
+  /** Row name being edited (e.g. "R08"). */
   editKey: string;
   onClose: () => void;
 }
 
-/** Finds the row + interval carrying the given trame key. */
-function locate(d: LayoutResult, key: string): { row: Row; iv: IvInfo } | null {
-  for (const row of d.rows) {
-    const iv = row.ivs.find((o) => o.key === key && o.f !== null);
-    if (iv) return { row, iv };
-  }
-  return null;
-}
-
 /**
- * Inline editor for a run's cut boards. A run has a single degree of freedom:
- * for a fixed board count, `first + last = constant`. So editing either end
- * fixes the other (the middle boards stay full-length). Plus a "laid" (locked)
- * toggle for the whole row.
+ * Inline editor for a row. If the row is still open and has an adjustable joint,
+ * it exposes the run's single degree of freedom (first + last board length, the
+ * middle boards staying full-length). Always offers the Pose/Unlock toggle,
+ * which freezes (or releases) the row's full geometry.
  */
 export function PlankEditorPopover({ d, editKey, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const pas = usePlanStore((s) => s.form.pas);
-  const isLocked = usePlanStore((s) => !!s.locked[editKey]);
+  const isLaid = usePlanStore((s) => !!s.laid[editKey]);
   const setRowOverride = usePlanStore((s) => s.setRowOverride);
   const clearOverride = usePlanStore((s) => s.clearOverride);
   const toggleLock = usePlanStore((s) => s.toggleLock);
 
-  const hit = locate(d, editKey);
-  if (!hit) return null;
-  const { row, iv } = hit;
-  const ivx = Number(editKey.split(':')[1]);
-  const pcs: Piece[] = row.pieces.filter((p) => p.iv === ivx);
-  if (pcs.length < 2) return null;
+  const row = d.rows.find((r) => r.name === editKey);
+  if (!row) return null;
 
-  const f = iv.f as number;
-  const firstLen = pcs[0].len;
-  const lastLen = pcs[pcs.length - 1].len;
-  const midCount = pcs.length - 2;
+  const iv = row.ivs.find((o) => o.f !== null) ?? null;
+  const ivx = iv ? Number(iv.key.split(':')[1]) : -1;
+  const pcs = iv ? row.pieces.filter((p) => p.iv === ivx) : [];
+  const editable = !isLaid && iv !== null && pcs.length >= 2;
+  const ivKey = iv?.key ?? '';
+
+  const firstLen = editable ? pcs[0].len : 0;
+  const lastLen = editable ? pcs[pcs.length - 1].len : 0;
+  const midCount = editable ? pcs.length - 2 : 0;
   const sum = firstLen + lastLen; // invariant for a fixed board count
-  const cap = Math.min(d.L, iv.total);
+  const cap = iv ? Math.min(d.L, iv.total) : d.L;
 
   const field = (label: string, value: number, onSet: (v: number) => void, min: number, max: number): JSX.Element => (
     <label style={{ display: 'block', marginBottom: 6 }}>
@@ -55,7 +48,6 @@ export function PlankEditorPopover({ d, editKey, onClose }: PlankEditorPopoverPr
         step={pas}
         min={Math.round(min)}
         max={Math.round(max)}
-        disabled={isLocked}
         onChange={(e) => {
           const v = e.target.valueAsNumber;
           if (isFinite(v)) onSet(v);
@@ -82,24 +74,43 @@ export function PlankEditorPopover({ d, editKey, onClose }: PlankEditorPopoverPr
         </button>
       </div>
 
-      {field('taille 1ʳᵉ lame (mm)', firstLen, (v) => setRowOverride(editKey, v), d.MIN, cap)}
-      {midCount > 0 && (
-        <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
-          + {midCount} lame{midCount > 1 ? 's' : ''} pleine{midCount > 1 ? 's' : ''} de {fmt(d.L)}
+      {editable && (
+        <>
+          {field('taille 1ʳᵉ lame (mm)', firstLen, (v) => setRowOverride(ivKey, v), d.MIN, cap)}
+          {midCount > 0 && (
+            <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
+              + {midCount} lame{midCount > 1 ? 's' : ''} pleine{midCount > 1 ? 's' : ''} de {fmt(d.L)}
+            </div>
+          )}
+          {field(
+            'taille dernière lame (mm)',
+            lastLen,
+            (v) => setRowOverride(ivKey, sum - v),
+            Math.max(d.MIN, sum - cap),
+            Math.min(d.L, sum - d.MIN),
+          )}
+        </>
+      )}
+
+      {isLaid && (
+        <div style={{ fontSize: 11, color: 'var(--ok)', margin: '0 0 6px' }}>
+          Rang posé — géométrie figée. Déverrouille pour le rendre modifiable.
         </div>
       )}
-      {field('taille dernière lame (mm)', lastLen, (v) => setRowOverride(editKey, sum - v), Math.max(d.MIN, sum - cap), Math.min(d.L, sum - d.MIN))}
+      {!isLaid && !editable && (
+        <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
+          Rang sans joint réglable (lames entières ou coupé par un placard).
+        </div>
+      )}
 
       <div className="duo" style={{ marginTop: 3 }}>
         <button
-          onClick={() => toggleLock(editKey, f)}
-          style={isLocked ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
+          onClick={() => toggleLock(row)}
+          style={isLaid ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
         >
-          {isLocked ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
+          {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
         </button>
-        <button onClick={() => clearOverride(editKey)} disabled={isLocked}>
-          Auto
-        </button>
+        {editable && <button onClick={() => clearOverride(ivKey)}>Auto</button>}
       </div>
     </div>
   );

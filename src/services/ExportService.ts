@@ -1,6 +1,6 @@
 import { EPS } from '../domain/constants';
 import { buildSnapshot } from '../domain/form';
-import type { Block, LayoutResult, RowOverrides, StockCut } from '../types/engine';
+import type { Block, LayoutResult, Row, RowOverrides, StockCut } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { ExportDocument } from '../types/io';
 
@@ -15,7 +15,7 @@ export class ExportService {
     blocks: Block[],
     rowOv: RowOverrides,
     seq: number,
-    locked: Record<string, boolean>,
+    laid: Record<string, Row>,
     date: string,
     stock: StockCut[] = [],
     stockSeq = 1,
@@ -96,7 +96,7 @@ export class ExportService {
         rangDeRive: rnd(d.edge),
         controleSommeRangs: `${Math.round(S)} + ${2 * d.jeu} + ${SK2} = ${Math.round(S + 2 * d.jeu + SK2)}`,
       },
-      _etat: buildSnapshot(form, blocks, rowOv, seq, locked, stock, stockSeq),
+      _etat: buildSnapshot(form, blocks, rowOv, seq, laid, stock, stockSeq),
     };
   }
 }

@@ -8,6 +8,7 @@ describe('ExportImportPanel', () => {
   it('applies a pasted export document to the store', () => {
     render(<ExportImportPanel />);
     const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7, {}, [], 1);
+    // 5th arg is `laid` ({}); positional signature unchanged in shape.
     const doc = { format: 'calepinage-parquet', version: 1, _etat: snap };
 
     fireEvent.change(screen.getByPlaceholderText(/Le JSON exporté/), {

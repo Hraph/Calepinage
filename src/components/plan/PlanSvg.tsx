@@ -2,18 +2,18 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 import { EPS, SNAP } from '../../domain/constants';
 import { fmt } from '../../utils/format';
 import { pieceFlag } from '../../domain/cutQuality';
-import { trameKey } from '../../domain/rowKey';
 import { usePlanStore } from '../../store/usePlanStore';
 import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
 import { Plank } from './Plank';
-import { BlockShape } from './BlockShape';
+import { BlockShape, type Corner } from './BlockShape';
 import { PhaseHandle } from './PhaseHandle';
 import { Dimensions } from './Dimensions';
 import type { Baie, Block, LayoutResult } from '../../types/engine';
 
 type Drag =
   | { kind: 'handle'; key: string; a: number }
-  | { kind: 'move' | 'size'; id: number; p0: DOMPoint; o: Block };
+  | { kind: 'move'; id: number; p0: DOMPoint; o: Block }
+  | { kind: 'size'; id: number; corner: Corner; p0: DOMPoint; o: Block };
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
@@ -27,7 +27,7 @@ interface PlanSvgProps {
 export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const sel = usePlanStore((s) => s.sel);
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
   const showLabels = usePlanStore((s) => s.form.lbls);
   const setSel = usePlanStore((s) => s.setSel);
 
@@ -68,10 +68,21 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           y: clamp(sn(o.y + dy), 0, pro - o.h),
         });
       } else {
-        store.updateBlock(drag.id, {
-          w: clamp(sn(o.w + dx), 100, lar - o.x),
-          h: clamp(sn(o.h + dy), 100, pro - o.y),
-        });
+        // Resize from the grabbed corner: the opposite corner stays put.
+        const min = 100;
+        const c = drag.corner;
+        let { x, y, w, h } = o;
+        if (c.includes('e')) w = clamp(sn(o.x + o.w + dx), o.x + min, lar) - o.x;
+        if (c.includes('w')) {
+          x = clamp(sn(o.x + dx), 0, o.x + o.w - min);
+          w = o.x + o.w - x;
+        }
+        if (c.includes('s')) h = clamp(sn(o.y + o.h + dy), o.y + min, pro) - o.y;
+        if (c.includes('n')) {
+          y = clamp(sn(o.y + dy), 0, o.y + o.h - min);
+          h = o.y + o.h - y;
+        }
+        store.updateBlock(drag.id, { x, y, w, h });
       }
     };
     const up = (): void => {
@@ -105,7 +116,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       const w = Math.abs(x2 - x1);
       const h = Math.abs(y2 - y1);
       const tone = ['var(--oak-a)', 'var(--oak-b)', 'var(--oak-c)'][(i * 2 + k) % 3];
-      const rk = trameKey(r) ?? '';
+      const rk = r.name;
       planks.push(
         <Plank
           key={`p${i}-${k}`}
@@ -116,15 +127,15 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           tone={tone}
           dataKey={rk}
           selected={!!sel && sel === rk}
-          laid={!!rk && !!locked[rk]}
+          laid={!!laid[rk]}
           ripped={r.ripped}
           reuse={p.src === 'chute'}
           stockReuse={!!p.fromStock}
           code={p.from}
           flag={pieceFlag(p, r.w)}
           showReuseSymbol={p.src === 'chute' && !showLabels}
-          onSelect={() => rk && setSel(rk)}
-          onEdit={(e) => rk && onEdit(rk, e.clientX, e.clientY)}
+          onSelect={() => setSel(rk)}
+          onEdit={(e) => onEdit(rk, e.clientX, e.clientY)}
         />,
       );
       if (showLabels) {
@@ -172,25 +183,48 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
     e.preventDefault();
     dragRef.current = { kind: 'move', id: b.id, p0: toMM(e), o: { ...b } };
   };
-  const startSize = (e: ReactPointerEvent, b: Block): void => {
+  const startSize = (e: ReactPointerEvent, b: Block, corner: Corner): void => {
     e.preventDefault();
-    dragRef.current = { kind: 'size', id: b.id, p0: toMM(e), o: { ...b } };
+    dragRef.current = { kind: 'size', id: b.id, corner, p0: toMM(e), o: { ...b } };
   };
 
+  // Void strips exposed on laid rows (moved placard / out-of-square wall).
+  const voidEls: JSX.Element[] = [];
+  d.voids.forEach((z, i) => {
+    const [x1, y1] = px(z.u, z.v0);
+    const [x2, y2] = px(z.u + z.len, z.v0 + z.w);
+    const x = Math.min(x1, x2);
+    const y = Math.min(y1, y2);
+    const w = Math.abs(x2 - x1);
+    const h = Math.abs(y2 - y1);
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    voidEls.push(
+      <g key={`v${i}`} pointerEvents="none">
+        <rect x={x} y={y} width={w} height={h} fill="url(#void)" stroke="var(--flag)" strokeWidth={SC * 2} />
+        <text
+          x={cx}
+          y={cy + 26}
+          transform={d.uHoriz ? undefined : `rotate(-90 ${cx} ${cy})`}
+          fontSize={70}
+          fontWeight="bold"
+          textAnchor="middle"
+          fill="var(--flag)"
+        >
+          ∅{fmt(z.len)}
+        </text>
+      </g>,
+    );
+  });
+
   const handles: JSX.Element[] = [];
-  d.rows.forEach((r) =>
+  d.rows.forEach((r) => {
+    if (laid[r.name]) return; // laid rows are frozen — no joint handles
     r.ivs.forEach((iv) => {
       if (iv.f === null) return;
       const [hx1, hy1] = px(iv.a + iv.f, r.v0);
       const [hx2, hy2] = px(iv.a + iv.f, r.v0 + r.w);
-      const isLocked = !!locked[iv.key];
-      const color = isLocked
-        ? 'var(--ok)'
-        : sel === iv.key
-          ? '#EAF2F6'
-          : iv.manual
-            ? 'var(--flag)'
-            : 'var(--cote)';
+      const color = sel === r.name ? '#EAF2F6' : iv.manual ? 'var(--flag)' : 'var(--cote)';
       handles.push(
         <PhaseHandle
           key={iv.key}
@@ -204,12 +238,12 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           hitH={d.uHoriz ? Math.abs(hy2 - hy1) : 140}
           dataKey={iv.key}
           color={color}
-          locked={isLocked}
+          locked={false}
           onStart={(e) => startHandle(e, iv.key, iv.a)}
         />,
       );
-    }),
-  );
+    });
+  });
 
   return (
     <svg id="plan" ref={svgRef} role="img" aria-label="Plan de pose des lames" viewBox={viewBox(d)}>
@@ -223,16 +257,21 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
         <pattern id="reuse" width={120} height={120} patternUnits="userSpaceOnUse">
           <circle cx={30} cy={30} r={13} fill="var(--ok)" opacity={0.55} />
         </pattern>
+        <pattern id="void" width={70} height={70} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect x={0} y={0} width={70} height={70} fill="var(--ground)" />
+          <line x1={0} y1={0} x2={0} y2={70} stroke="var(--flag)" strokeWidth={14} opacity={0.5} />
+        </pattern>
         <marker id="ar" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={5} markerHeight={5} orient="auto">
           <path d="M0 0 L10 5 L0 10 z" fill="#0F1A21" />
         </marker>
       </defs>
       <g clipPath="url(#floor)">{planks}</g>
+      <g clipPath="url(#floor)">{voidEls}</g>
       {labels}
       <path d={outline} fill="none" stroke="var(--chalk)" strokeWidth={SC * 3} />
       <line x1={bw[0]} y1={bw[1]} x2={bw[2]} y2={bw[3]} stroke="var(--cote)" strokeWidth={SC * 7} />
       {blocks.map((b) => (
-        <BlockShape key={b.id} block={b} onMoveStart={(e) => startMove(e, b)} onSizeStart={(e) => startSize(e, b)} />
+        <BlockShape key={b.id} block={b} onMoveStart={(e) => startMove(e, b)} onSizeStart={(e, corner) => startSize(e, b, corner)} />
       ))}
       {handles}
       <Dimensions d={d} px={px} />

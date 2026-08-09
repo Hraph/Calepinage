@@ -4,9 +4,9 @@ import type { LayoutResult } from '../../types/engine';
 
 /** Running "laid vs remaining" tally, fed by validated (green) rows. */
 export function Progress({ d }: { d: LayoutResult }): JSX.Element {
-  const locked = usePlanStore((s) => s.locked);
+  const laid = usePlanStore((s) => s.laid);
   const unlockAll = usePlanStore((s) => s.unlockAll);
-  const p = computeProgress(d, locked);
+  const p = computeProgress(d, laid);
 
   const restRows = p.totalRows - p.posedRows;
   const restArea = Math.max(0, p.totalArea - p.laidArea);
