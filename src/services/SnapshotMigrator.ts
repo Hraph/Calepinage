@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from '../domain/constants';
-import type { Block, RowOverrides } from '../types/engine';
+import type { Block, RowOverrides, StockCut } from '../types/engine';
 import type { Snapshot } from '../types/snapshot';
 
 type RawSnapshot = Record<string, unknown>;
@@ -16,6 +16,8 @@ export class SnapshotMigrator {
   private readonly steps: Record<number, (raw: RawSnapshot) => RawSnapshot> = {
     // v1 → v2: introduce the "locked" (laid rows) map.
     1: (d) => ({ ...d, v: 2, locked: {} }),
+    // v2 → v3: introduce the physical off-cut stock.
+    2: (d) => ({ ...d, v: 3, stock: [], stockSeq: 1 }),
   };
 
   /**
@@ -40,6 +42,8 @@ export class SnapshotMigrator {
       rowOv: (doc.rowOv as RowOverrides) ?? {},
       locked: (doc.locked as Record<string, boolean>) ?? {},
       seq: typeof doc.seq === 'number' ? doc.seq : 1,
+      stock: Array.isArray(doc.stock) ? (doc.stock as StockCut[]) : [],
+      stockSeq: typeof doc.stockSeq === 'number' ? doc.stockSeq : 1,
     };
   }
 }

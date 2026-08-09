@@ -15,13 +15,25 @@ export function ExportImportPanel(): JSX.Element {
   const rowOv = usePlanStore((s) => s.rowOv);
   const locked = usePlanStore((s) => s.locked);
   const seq = usePlanStore((s) => s.seq);
+  const stock = usePlanStore((s) => s.stock);
+  const stockSeq = usePlanStore((s) => s.stockSeq);
   const applySnapshot = usePlanStore((s) => s.applySnapshot);
 
   const [jio, setJio] = useState('');
   const [status, setStatus] = useState('—');
 
   const buildJson = (): { doc: ReturnType<ExportService['build']>; text: string } => {
-    const doc = exporter.build(form, d, blocks, rowOv, seq, locked, new Date().toISOString());
+    const doc = exporter.build(
+      form,
+      d,
+      blocks,
+      rowOv,
+      seq,
+      locked,
+      new Date().toISOString(),
+      stock,
+      stockSeq,
+    );
     return { doc, text: JSON.stringify(doc, null, 2) };
   };
 

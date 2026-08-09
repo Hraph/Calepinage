@@ -14,6 +14,10 @@ export interface PlankProps {
   laid: boolean;
   ripped: boolean;
   reuse: boolean;
+  /** Cut from a user-supplied physical stock off-cut — distinct tint + code. */
+  stockReuse: boolean;
+  /** Off-cut code shown for a stock reuse (e.g. "S02"). */
+  code?: string | null;
   /** Show the ↻ glyph in the centre (reuse without per-plank labels). */
   showReuseSymbol: boolean;
   /** Quality breach (small/narrow cut) — tinted red when set. */
@@ -24,7 +28,7 @@ export interface PlankProps {
 
 /** A single plank segment: base rect + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, showReuseSymbol, flag, onSelect, onEdit } = props;
+  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, stockReuse, code, showReuseSymbol, flag, onSelect, onEdit } = props;
   const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : selected ? 'var(--cote)' : '#0F1A21';
   return (
     <>
@@ -51,15 +55,21 @@ export function Plank(props: PlankProps): JSX.Element {
           width={w - SC * 3}
           height={h - SC * 3}
           fill="url(#reuse)"
-          stroke="var(--ok)"
+          stroke={stockReuse ? 'var(--cote)' : 'var(--ok)'}
           strokeWidth={SC * 2.2}
           pointerEvents="none"
         />
       )}
-      {showReuseSymbol && (
-        <text x={x + w / 2} y={y + h / 2 + 38} fontSize={105} textAnchor="middle" fill="#0B2C1E" pointerEvents="none">
-          ↻
+      {stockReuse ? (
+        <text x={x + w / 2} y={y + h / 2 + 26} fontSize={72} fontWeight="bold" textAnchor="middle" fill="#0A2733" pointerEvents="none">
+          ↻{code}
         </text>
+      ) : (
+        showReuseSymbol && (
+          <text x={x + w / 2} y={y + h / 2 + 38} fontSize={105} textAnchor="middle" fill="#0B2C1E" pointerEvents="none">
+            ↻
+          </text>
+        )
       )}
     </>
   );

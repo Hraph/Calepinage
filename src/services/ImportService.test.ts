@@ -15,6 +15,8 @@ const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   rowOv: { '0:0': 900 },
   locked: { '0:0': true },
   seq: 4,
+  stock: [{ id: 1, code: 'S01', len: 800, end: 'male' }],
+  stockSeq: 2,
   ...over,
 });
 
@@ -48,6 +50,13 @@ describe('SnapshotMigrator', () => {
     const s = migrator.migrate({ v: 1, f: { lar: '3000' }, blocks: [], rowOv: {}, seq: 3 });
     expect(s!.v).toBe(SNAPSHOT_VERSION);
     expect(s!.locked).toEqual({});
+  });
+
+  it('migrates a v2 snapshot (no stock) by seeding an empty stock', () => {
+    const s = migrator.migrate({ v: 2, f: { lar: '3000' }, blocks: [], rowOv: {}, locked: {}, seq: 3 });
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.stock).toEqual([]);
+    expect(s!.stockSeq).toBe(1);
   });
 
   it('rejects a payload without a field map', () => {

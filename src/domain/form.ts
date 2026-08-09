@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from './constants';
-import type { Baie, Block, Mode, RowOverrides, Sens } from '../types/engine';
+import type { Baie, Block, Mode, RowOverrides, Sens, StockCut } from '../types/engine';
 import type { PlanForm, WallFlip } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
@@ -31,6 +31,10 @@ export const DEFAULT_BLOCKS: Block[] = [
 ];
 export const DEFAULT_SEQ = 3;
 
+/** No physical stock by default; codes start at S01. */
+export const DEFAULT_STOCK: StockCut[] = [];
+export const DEFAULT_STOCK_SEQ = 1;
+
 /** Build a persistable snapshot from the typed form + store collections. */
 export function buildSnapshot(
   form: PlanForm,
@@ -38,6 +42,8 @@ export function buildSnapshot(
   rowOv: RowOverrides,
   seq: number,
   locked: Record<string, boolean>,
+  stock: StockCut[],
+  stockSeq: number,
 ): Snapshot {
   return {
     v: SNAPSHOT_VERSION,
@@ -63,6 +69,8 @@ export function buildSnapshot(
     rowOv,
     locked,
     seq,
+    stock,
+    stockSeq,
   };
 }
 
@@ -73,6 +81,8 @@ export function readSnapshot(s: Snapshot): {
   rowOv: RowOverrides;
   locked: Record<string, boolean>;
   seq: number;
+  stock: StockCut[];
+  stockSeq: number;
 } {
   const f = s.f ?? {};
   const b = s.b ?? {};
@@ -103,5 +113,7 @@ export function readSnapshot(s: Snapshot): {
     rowOv: s.rowOv ?? {},
     locked: s.locked ?? {},
     seq: s.seq || DEFAULT_SEQ,
+    stock: Array.isArray(s.stock) ? s.stock : DEFAULT_STOCK,
+    stockSeq: s.stockSeq || DEFAULT_STOCK_SEQ,
   };
 }

@@ -7,6 +7,7 @@ import { PieceControls } from '../components/controls/PieceControls';
 import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
 import { OptimizePanel } from '../components/controls/OptimizePanel';
+import { StockPanel } from '../components/controls/StockPanel';
 import { BlocksPanel } from '../components/controls/BlocksPanel';
 import { ExportImportPanel } from '../components/controls/ExportImportPanel';
 import { SavePanel } from '../components/controls/SavePanel';
@@ -15,6 +16,7 @@ import { Progress } from '../components/metre/Progress';
 import { MetreTable } from '../components/metre/MetreTable';
 import { Notes } from '../components/metre/Notes';
 import { BenchTable } from '../components/metre/BenchTable';
+import { StockReuseTable } from '../components/metre/StockReuseTable';
 import { CutList } from '../components/metre/CutList';
 
 /** The single simulator page: controls sidebar + plan & metré column. */
@@ -40,6 +42,7 @@ export function SimulatorPage(): JSX.Element {
           <LameControls />
           <PoseControls />
           <OptimizePanel />
+          <StockPanel />
           <BlocksPanel />
           <ExportImportPanel />
           <SavePanel />
@@ -60,6 +63,7 @@ export function SimulatorPage(): JSX.Element {
           <div className="metre">
             <BenchTable d={d} />
           </div>
+          <StockReuseTable d={d} />
           {showLabels && <CutList d={d} />}
         </div>
       </div>

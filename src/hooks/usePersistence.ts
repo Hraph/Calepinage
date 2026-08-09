@@ -15,6 +15,8 @@ export function usePersistence(): void {
   const rowOv = usePlanStore((s) => s.rowOv);
   const locked = usePlanStore((s) => s.locked);
   const seq = usePlanStore((s) => s.seq);
+  const stock = usePlanStore((s) => s.stock);
+  const stockSeq = usePlanStore((s) => s.stockSeq);
   const loading = usePlanStore((s) => s.loading);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -45,7 +47,9 @@ export function usePersistence(): void {
     if (loading) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const where = await storage.save(buildSnapshot(form, blocks, rowOv, seq, locked));
+      const where = await storage.save(
+        buildSnapshot(form, blocks, rowOv, seq, locked, stock, stockSeq),
+      );
       const h = new Date().toLocaleTimeString('fr-FR', {
         hour: '2-digit',
         minute: '2-digit',

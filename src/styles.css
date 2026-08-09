@@ -80,3 +80,23 @@ svg{width:100%;height:auto;display:block}
 textarea{width:100%;height:110px;background:var(--panel2);color:var(--chalk);border:1px solid var(--rule);
   font-family:var(--mono);font-size:11px;padding:8px;margin:9px 0;resize:vertical;border-radius:0}
 textarea:focus{outline:2px solid var(--cote);outline-offset:1px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(6,12,16,.62);display:flex;
+  align-items:flex-start;justify-content:center;padding:32px 16px;z-index:100;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--cote);box-shadow:0 12px 40px rgba(0,0,0,.5);
+  width:100%;max-width:540px;padding:16px 18px}
+.modal .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal .hd h2{font-family:var(--cond);text-transform:uppercase;letter-spacing:.14em;
+  font-size:14px;color:var(--cote);margin:0}
+.modal .hd button{border-color:var(--rule);color:var(--dim);padding:4px 9px}
+.sc .top{align-items:flex-start}
+.sc .st{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.sc .grid{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start;margin-top:8px}
+.sc .grid > div > span{display:block;font-size:10px;letter-spacing:.08em;color:var(--dim);
+  text-transform:uppercase;margin-bottom:4px}
+.sc .types{display:flex;gap:6px}
+.sc .types button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:6px 4px;background:var(--panel2);border:1px solid var(--rule);color:var(--dim)}
+.sc .types button:hover{background:var(--panel2);border-color:var(--cote);color:var(--cote)}
+.sc .types button.sel{border-color:var(--cote);color:var(--cote);background:rgba(107,168,190,.14)}
+.sc .types button span{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.sc svg.schema{width:100%;height:30px;display:block}

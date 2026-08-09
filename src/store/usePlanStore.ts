@@ -1,7 +1,14 @@
 import { create } from 'zustand';
-import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, readSnapshot } from '../domain/form';
+import {
+  DEFAULT_BLOCKS,
+  DEFAULT_FORM,
+  DEFAULT_SEQ,
+  DEFAULT_STOCK,
+  DEFAULT_STOCK_SEQ,
+  readSnapshot,
+} from '../domain/form';
 import { keepLocked } from '../domain/overrides';
-import type { Block, RowOverrides } from '../types/engine';
+import type { Block, RowOverrides, StockCut, StockEnd } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
@@ -15,6 +22,10 @@ export interface PlanState {
   sel: string | null;
   /** Next block id. */
   seq: number;
+  /** Physical off-cuts the user owns, reused first in unlocked rows. */
+  stock: StockCut[];
+  /** Next stock code counter (monotone, for stable codes). */
+  stockSeq: number;
   /** True while restoring from storage (suppresses auto-save). */
   loading: boolean;
   /** Human label of the last save/restore event. */
@@ -28,6 +39,11 @@ export interface PlanState {
   addBlock: () => void;
   updateBlock: (id: number, patch: Partial<Block>) => void;
   removeBlock: (id: number) => void;
+  /** Add a physical stock off-cut with the next auto code (S01, S02, …). */
+  addStock: (patch?: { len?: number; end?: StockEnd }) => void;
+  updateStock: (id: number, patch: Partial<Pick<StockCut, 'len' | 'end'>>) => void;
+  removeStock: (id: number) => void;
+  clearStock: () => void;
   setRowOverride: (key: string, value: number) => void;
   clearOverride: (key: string) => void;
   resetOverrides: () => void;
@@ -47,7 +63,7 @@ export interface PlanState {
 }
 
 /** The business-state slice tracked by the undo/redo history (same as persisted). */
-type Tracked = Pick<PlanState, 'form' | 'blocks' | 'rowOv' | 'locked' | 'seq'>;
+type Tracked = Pick<PlanState, 'form' | 'blocks' | 'rowOv' | 'locked' | 'seq' | 'stock' | 'stockSeq'>;
 
 /** Changing these inputs must NOT reset manual row overrides. */
 const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
@@ -64,6 +80,8 @@ const snapshot = (s: PlanState): Tracked => ({
   rowOv: s.rowOv,
   locked: s.locked,
   seq: s.seq,
+  stock: s.stock,
+  stockSeq: s.stockSeq,
 });
 
 // Gesture coalescing: consecutive commits sharing a tag within COALESCE_MS
@@ -96,6 +114,8 @@ export const usePlanStore = create<PlanState>((set) => ({
   locked: {},
   sel: null,
   seq: DEFAULT_SEQ,
+  stock: DEFAULT_STOCK,
+  stockSeq: DEFAULT_STOCK_SEQ,
   loading: true,
   saveStatus: '—',
   past: [],
@@ -133,6 +153,35 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   removeBlock: (id) => set((s) => commit(s, { blocks: s.blocks.filter((b) => b.id !== id) })),
 
+  addStock: (patch) =>
+    set((s) =>
+      commit(s, {
+        stock: [
+          ...s.stock,
+          {
+            id: s.stockSeq,
+            code: 'S' + String(s.stockSeq).padStart(2, '0'),
+            len: patch?.len ?? 800,
+            end: patch?.end ?? 'male',
+          },
+        ],
+        stockSeq: s.stockSeq + 1,
+      }),
+    ),
+
+  updateStock: (id, patch) =>
+    set((s) =>
+      commit(
+        s,
+        { stock: s.stock.map((c) => (c.id === id ? { ...c, ...patch } : c)) },
+        `stock:${id}`,
+      ),
+    ),
+
+  removeStock: (id) => set((s) => commit(s, { stock: s.stock.filter((c) => c.id !== id) })),
+
+  clearStock: () => set((s) => commit(s, { stock: [] })),
+
   setRowOverride: (key, value) =>
     set((s) => commit(s, { rowOv: { ...s.rowOv, [key]: value } }, `row:${key}`)),
 
@@ -163,10 +212,10 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   applySnapshot: (snapshot) =>
     set(() => {
-      const { form, blocks, rowOv, locked, seq } = readSnapshot(snapshot);
+      const { form, blocks, rowOv, locked, seq, stock, stockSeq } = readSnapshot(snapshot);
       // Full replacement (load or import): start history fresh.
       runTag = null;
-      return { form, blocks, rowOv, locked, seq, sel: null, past: [], future: [] };
+      return { form, blocks, rowOv, locked, seq, stock, stockSeq, sel: null, past: [], future: [] };
     }),
 
   setLoading: (v) => set({ loading: v }),

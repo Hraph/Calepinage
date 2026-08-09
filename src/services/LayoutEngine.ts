@@ -22,8 +22,17 @@ export class LayoutEngine {
    * @param s      room and laying state
    * @param blocks placards and setbacks
    * @param OV     manual trame overrides, keyed by "row:interval"
+   * @param seed   physical off-cuts owned by the user; reused first and only in
+   *               rows that are not locked (already laid)
+   * @param locked laid rows, keyed by "row:interval" (same keys as `OV`)
    */
-  compute(s: EngineState, blocks: Block[], OV: RowOverrides = {}): LayoutResult {
+  compute(
+    s: EngineState,
+    blocks: Block[],
+    OV: RowOverrides = {},
+    seed: Cut[] = [],
+    locked: Record<string, boolean> = {},
+  ): LayoutResult {
     const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN } = s;
     const gapMin = 2 * W;
     const SK = s.skew || 0;
@@ -73,7 +82,9 @@ export class LayoutEngine {
 
     // Off-cuts: a single machined end. 'R' = intact downstream tongue (starts a
     // row), 'L' = intact upstream groove (finishes a row), 'X' = two raw ends.
-    const cuts: Cut[] = []; // off-cut log
+    // Seeded with the user's physical stock (copied defensively — `compute`
+    // stays pure and never mutates the caller's objects between recomputes).
+    const cuts: Cut[] = seed.map((c) => ({ ...c })); // off-cut log
 
     // Accumulators (declared before `pick`, which writes `lost` via closure).
     let fresh = 0;
@@ -90,15 +101,29 @@ export class LayoutEngine {
       types: CutType[],
       need: number,
       row: string,
+      allowStock: boolean,
     ): { o: Cut; made: Cut | null } | null => {
-      let bi = -1;
-      let best = Infinity;
+      // Two tiers: consume the user's physical stock first (only in unlocked
+      // rows), else fall back to generated off-cuts. Smallest fit wins within
+      // each tier to minimise loss.
+      let si = -1;
+      let sBest = Infinity;
+      let gi = -1;
+      let gBest = Infinity;
       cuts.forEach((o, i) => {
-        if (o.usedBy === null && types.includes(o.type) && o.len >= need - EPS && o.len - need < best) {
-          best = o.len - need;
-          bi = i;
+        if (o.usedBy !== null || !types.includes(o.type) || o.len < need - EPS) return;
+        const slack = o.len - need;
+        if (o.stock) {
+          if (allowStock && slack < sBest) {
+            sBest = slack;
+            si = i;
+          }
+        } else if (slack < gBest) {
+          gBest = slack;
+          gi = i;
         }
       });
+      const bi = si >= 0 ? si : gi;
       if (bi < 0) return null;
       const o = cuts[bi];
       o.usedBy = row;
@@ -141,6 +166,8 @@ export class LayoutEngine {
         }
       });
       if (part) notched++;
+      // A locked (already-laid) row may not consume the user's physical stock.
+      const rowLocked = ivs.some((_, ivx) => !!locked[i + ':' + ivx]);
       const target =
         mode === 'bal'
           ? MIN + ((i * 0.6180339887) % 1) * (L - MIN)
@@ -189,6 +216,7 @@ export class LayoutEngine {
           posed += p * w;
           let src: Piece['src'] = 'neuve';
           let from: string | null = null;
+          let fromStock = false;
           let prod: Cut | null = null;
           if (p >= L - EPS) fresh++;
           else {
@@ -203,13 +231,14 @@ export class LayoutEngine {
               }
             };
             let g0: { o: Cut; made: Cut | null } | null = null;
-            if (first && last) g0 = pick(['X', 'R', 'L'], p, RN);
-            else if (first) g0 = pick(['R'], p, RN);
-            else if (last) g0 = pick(['L'], p, RN);
+            if (first && last) g0 = pick(['X', 'R', 'L'], p, RN, !rowLocked);
+            else if (first) g0 = pick(['R'], p, RN, !rowLocked);
+            else if (last) g0 = pick(['L'], p, RN, !rowLocked);
             const o = g0 && g0.o;
             if (o) {
               src = 'chute';
               from = o.fromRow ?? null;
+              fromStock = !!o.stock;
               reused++;
               prod = g0!.made;
             } else {
@@ -218,7 +247,7 @@ export class LayoutEngine {
             }
             if (total >= MIN - EPS) minBout = Math.min(minBout, p);
           }
-          pieces.push({ u: cut[k], len: p, src, from, first, last, segs, prod, iv: ivx });
+          pieces.push({ u: cut[k], len: p, src, from, fromStock, first, last, segs, prod, iv: ivx });
           if (!first) mine.push(cut[k]);
         }
       });

@@ -119,6 +119,8 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           laid={!!rk && !!locked[rk]}
           ripped={r.ripped}
           reuse={p.src === 'chute'}
+          stockReuse={!!p.fromStock}
+          code={p.from}
           flag={pieceFlag(p, r.w)}
           showReuseSymbol={p.src === 'chute' && !showLabels}
           onSelect={() => rk && setSel(rk)}

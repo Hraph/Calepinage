@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LayoutEngine } from './LayoutEngine';
 import { toEngineState } from '../domain/engineState';
 import { DEFAULT_FORM } from '../domain/form';
-import type { Block, EngineState, LayoutResult } from '../types/engine';
+import { seedCuts } from '../domain/stock';
+import type { Block, EngineState, LayoutResult, StockCut } from '../types/engine';
 
 const engine = new LayoutEngine();
 
@@ -94,6 +95,46 @@ describe('LayoutEngine — off-cut reuse', () => {
     expect(d.reused).toBe(0);
     expect(d.planks).toBe(40);
     expect(d.minGap).toBeCloseTo(1060, 3);
+  });
+});
+
+describe('LayoutEngine — physical stock reuse', () => {
+  const anyFromStock = (d: LayoutResult): boolean =>
+    d.rows.some((r) => r.pieces.some((p) => p.fromStock));
+  const lockedAll = (rows: LayoutResult['rows']): Record<string, boolean> =>
+    Object.fromEntries(trameKeys(rows).map((k) => [k, true]));
+
+  it('consumes a stock off-cut in an unlocked row and tags the piece', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    const seed = seedCuts([{ id: 1, code: 'S01', len: 2000, end: 'male' }]);
+    const d = engine.compute(st(), defaultBlocks(), {}, seed);
+    expect(anyFromStock(d)).toBe(true);
+    expect(d.cuts.find((c) => c.code === 'S01')?.usedBy).toBeTruthy();
+    expect(d.reused).toBeGreaterThanOrEqual(base.reused);
+    expect(d.planks).toBeLessThanOrEqual(base.planks);
+  });
+
+  it('never touches stock when the candidate rows are locked', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    const seed = seedCuts([{ id: 1, code: 'S01', len: 2000, end: 'male' }]);
+    const d = engine.compute(st(), defaultBlocks(), {}, seed, lockedAll(base.rows));
+    expect(anyFromStock(d)).toBe(false);
+    expect(d.cuts.find((c) => c.code === 'S01')?.usedBy).toBeNull();
+  });
+
+  it('prefers physical stock over generated off-cuts when both fit', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    // Abundant stock of every end type, each a full plank length: every reuse
+    // need can be met from stock, so stock priority must claim them all.
+    const stock: StockCut[] = [];
+    let id = 0;
+    for (const end of ['male', 'femelle', 'rien'] as const)
+      for (let k = 0; k < 30; k++) stock.push({ id: ++id, code: `S${id}`, len: 2200, end });
+    const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(stock));
+    const reusedPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.src === 'chute');
+    expect(reusedPieces.length).toBeGreaterThan(0);
+    expect(reusedPieces.every((p) => p.fromStock)).toBe(true);
+    expect(d.planks).toBeLessThanOrEqual(base.planks);
   });
 });
 

@@ -15,6 +15,24 @@ export type Mode = 'bal' | 'const';
  */
 export type CutType = 'R' | 'L' | 'X';
 
+/**
+ * Intact end of a user-supplied physical off-cut, mapped onto `CutType`:
+ * `male → R` (starts a row), `femelle → L` (finishes a row), `rien → X`.
+ */
+export type StockEnd = 'male' | 'femelle' | 'rien';
+
+/** A physical off-cut the user already owns, entered by hand and reused first. */
+export interface StockCut {
+  /** Stable internal id. */
+  id: number;
+  /** Human code shown everywhere (e.g. "S01"), stable across edits. */
+  code: string;
+  /** Length (mm). */
+  len: number;
+  /** Intact end — mapped onto a `CutType`. */
+  end: StockEnd;
+}
+
 /** Placard or setback on the plan (dimensions in mm, room frame). */
 export interface Block {
   id: number;
@@ -80,6 +98,10 @@ export interface Cut {
   reCut?: boolean;
   /** Off-cut too short, lost. */
   lostBit?: boolean;
+  /** Physical off-cut supplied by the user (not produced by the computation). */
+  stock?: boolean;
+  /** Code of the originating stock off-cut (e.g. "S02"). */
+  code?: string;
 }
 
 /** A piece (plank segment) laid within a row. */
@@ -89,8 +111,10 @@ export interface Piece {
   /** Piece length (mm). */
   len: number;
   src: 'neuve' | 'chute';
-  /** Origin row if taken from an off-cut. */
+  /** Origin row if taken from an off-cut, or stock code if from user stock. */
   from: string | null;
+  /** Piece cut from a user-supplied stock off-cut. */
+  fromStock?: boolean;
   first: boolean;
   last: boolean;
   segs: number;

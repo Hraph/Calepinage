@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlanStore } from './usePlanStore';
-import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ } from '../domain/form';
+import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, DEFAULT_STOCK_SEQ } from '../domain/form';
 
 const reset = (): void =>
   usePlanStore.setState({
@@ -10,6 +10,8 @@ const reset = (): void =>
     locked: {},
     sel: null,
     seq: DEFAULT_SEQ,
+    stock: [],
+    stockSeq: DEFAULT_STOCK_SEQ,
     past: [],
     future: [],
   });
@@ -127,15 +129,54 @@ describe('usePlanStore — undo/redo', () => {
   it('applySnapshot resets the history', () => {
     usePlanStore.getState().setField('lar', 4000);
     usePlanStore.getState().applySnapshot({
-      v: 2,
+      v: 3,
       f: {},
       b: {},
       blocks: [],
       rowOv: {},
       locked: {},
       seq: DEFAULT_SEQ,
+      stock: [],
+      stockSeq: DEFAULT_STOCK_SEQ,
     });
     expect(usePlanStore.getState().past).toHaveLength(0);
     expect(usePlanStore.getState().future).toHaveLength(0);
+  });
+});
+
+describe('usePlanStore — physical stock', () => {
+  beforeEach(reset);
+
+  it('adds stock with sequential, stable codes', () => {
+    const s = usePlanStore.getState();
+    s.addStock({ len: 800, end: 'male' });
+    s.addStock({ len: 500, end: 'femelle' });
+    const stock = usePlanStore.getState().stock;
+    expect(stock.map((c) => c.code)).toEqual(['S01', 'S02']);
+    expect(stock[0]).toMatchObject({ len: 800, end: 'male' });
+    expect(usePlanStore.getState().stockSeq).toBe(DEFAULT_STOCK_SEQ + 2);
+  });
+
+  it('updates and removes a stock entry by id', () => {
+    usePlanStore.getState().addStock({ len: 800, end: 'male' });
+    const { id } = usePlanStore.getState().stock[0];
+    usePlanStore.getState().updateStock(id, { len: 950, end: 'rien' });
+    expect(usePlanStore.getState().stock[0]).toMatchObject({ len: 950, end: 'rien' });
+    usePlanStore.getState().removeStock(id);
+    expect(usePlanStore.getState().stock).toHaveLength(0);
+  });
+
+  it('does not reuse a removed code (monotone counter)', () => {
+    usePlanStore.getState().addStock();
+    usePlanStore.getState().removeStock(usePlanStore.getState().stock[0].id);
+    usePlanStore.getState().addStock();
+    expect(usePlanStore.getState().stock[0].code).toBe('S02');
+  });
+
+  it('undoes an add as a single step', () => {
+    usePlanStore.getState().addStock();
+    expect(usePlanStore.getState().stock).toHaveLength(1);
+    usePlanStore.getState().undo();
+    expect(usePlanStore.getState().stock).toHaveLength(0);
   });
 });
