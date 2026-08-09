@@ -24,17 +24,29 @@ function StockSchema({ end }: { end: StockEnd }): JSX.Element {
     <svg className="schema" viewBox="0 0 120 38" role="img" aria-label={END_LABELS[end]}>
       {/* raw left end: hatched */}
       <rect x={6} y={9} width={6} height={20} fill="var(--rule)" />
-      {/* board body */}
-      <rect x={12} y={9} width={92} height={20} fill="var(--oak-a)" stroke="var(--rule)" />
+      {end === 'rien' && (
+        // two raw saw cuts: plain body + hatched right end
+        <>
+          <rect x={12} y={9} width={92} height={20} fill="var(--oak-a)" stroke="var(--rule)" />
+          <rect x={100} y={9} width={4} height={20} fill="var(--rule)" />
+        </>
+      )}
       {end === 'male' && (
-        // tongue sticking out on the right
-        <rect x={104} y={15} width={11} height={8} fill="var(--oak-c)" stroke="var(--rule)" />
+        // stepped click profile: top half protrudes (the tongue), bottom half recedes
+        <polygon
+          points="12,9 114,9 114,19 98,19 98,29 12,29"
+          fill="var(--oak-a)"
+          stroke="var(--rule)"
+        />
       )}
       {end === 'femelle' && (
-        // groove cut into the right end
-        <rect x={97} y={15} width={9} height={8} fill="var(--panel)" stroke="var(--rule)" />
+        // inverse profile: top half recedes (the groove), bottom half protrudes
+        <polygon
+          points="12,9 98,9 98,19 114,19 114,29 12,29"
+          fill="var(--oak-a)"
+          stroke="var(--rule)"
+        />
       )}
-      {end === 'rien' && <rect x={100} y={9} width={4} height={20} fill="var(--rule)" />}
     </svg>
   );
 }
