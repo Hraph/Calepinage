@@ -12,7 +12,7 @@ const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   f: { lar: '3350', pro: '3530', baie: 'E', lameL: '2200', lameW: '180' },
   b: { sym: true, lbls: false },
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
-  rowOv: { '0:0': 900 },
+  rowOv: { '0:0': [{ len: 900, touched: true }, { len: 1300, touched: false }] },
   laid: {},
   seq: 4,
   stock: [{ id: 1, code: 'S01', len: 800, end: 'male' }],
@@ -26,8 +26,23 @@ describe('SnapshotMigrator', () => {
     expect(s).not.toBeNull();
     expect(s!.v).toBe(SNAPSHOT_VERSION);
     expect(s!.blocks).toHaveLength(1);
-    expect(s!.rowOv).toEqual({ '0:0': 900 });
+    expect(s!.rowOv).toEqual({ '0:0': [{ len: 900, touched: true }, { len: 1300, touched: false }] });
     expect(s!.seq).toBe(4);
+  });
+
+  it('drops pre-v6 numeric row overrides (per-plank model can’t re-expand them)', () => {
+    const s = migrator.migrate({
+      v: 5,
+      f: { lar: '3000' },
+      blocks: [],
+      rowOv: { '0:0': 900, '1:0': 700 },
+      laid: {},
+      seq: 1,
+      stock: [],
+      stockSeq: 1,
+    });
+    expect(s!.v).toBe(SNAPSHOT_VERSION);
+    expect(s!.rowOv).toEqual({});
   });
 
   it('is lenient with a newer version: keeps known fields', () => {

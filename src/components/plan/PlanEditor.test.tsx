@@ -20,9 +20,9 @@ describe('PlanEditor', () => {
     const plank = container.querySelector(`rect.pk[data-key="${name}"]`)!;
     fireEvent.doubleClick(plank);
 
-    // popover appeared
-    expect(screen.getByText(/1ʳᵉ lame \(mm\)/)).toBeInTheDocument();
-    expect(screen.getByText(/dernière lame \(mm\)/)).toBeInTheDocument();
+    // popover appeared with the per-plank editor
+    expect(screen.getByText(/taille des lames \(mm\)/)).toBeInTheDocument();
+    expect(screen.getByText(/lame 1/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Poser le rang ✓'));
     // the row's full geometry is frozen under its name
@@ -30,17 +30,21 @@ describe('PlanEditor', () => {
     expect(usePlanStore.getState().laid[name].pieces).toHaveLength(d.rows[0].pieces.length);
   });
 
-  it('links first & last: editing the last board back-solves the first', () => {
+  it('editing the last plank stores a per-piece override and an untouched sibling reflows', () => {
     const d = layout();
     const name = d.rows[0].name;
     const tKey = trameKey(d.rows[0])!;
-    const pcs = d.rows[0].pieces;
-    const sum = pcs[0].len + pcs[pcs.length - 1].len;
+    const total = d.rows[0].ivs.find((o) => o.key === tKey)!.total;
     const { container } = render(<PlanEditor d={d} />);
     fireEvent.doubleClick(container.querySelector(`rect.pk[data-key="${name}"]`)!);
     const inputs = container.querySelectorAll('input[type="number"]');
     fireEvent.change(inputs[inputs.length - 1], { target: { value: '900' } });
-    expect(usePlanStore.getState().rowOv[tKey]).toBeCloseTo(sum - 900, 6);
+
+    const stored = usePlanStore.getState().rowOv[tKey];
+    expect(Array.isArray(stored)).toBe(true);
+    expect(stored[stored.length - 1]).toEqual({ len: 900, touched: true });
+    // an untouched sibling absorbed the change, so the interval still fills
+    expect(stored.reduce((a, p) => a + p.len, 0)).toBeCloseTo(total, 6);
   });
 
   it('does not let the rip/reuse overlays swallow pointer events', () => {

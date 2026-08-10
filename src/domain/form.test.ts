@@ -10,7 +10,7 @@ describe('snapshot geometry round-trip', () => {
     const geom = rectGeometry(4000, 2500);
     geom.vertices[2] = { id: 3, x: 3200, y: 2500 }; // make it non-rectangular
     const snap = buildSnapshot(DEFAULT_FORM, [], {}, 3, {}, [], 1, geom);
-    expect(snap.v).toBe(5);
+    expect(snap.v).toBe(6);
     expect(readSnapshot(snap).geometry.vertices).toEqual(geom.vertices);
   });
 
@@ -27,7 +27,7 @@ describe('snapshot geometry round-trip', () => {
       stockSeq: 1,
     };
     const migrated = migrator.migrate(legacy) as Snapshot;
-    expect(migrated.v).toBe(5);
+    expect(migrated.v).toBe(6);
     expect(migrated.geo).toBeUndefined();
     const { geometry } = readSnapshot(migrated);
     expect(geometry).toEqual(rectGeometry(3000, 2000, 40));

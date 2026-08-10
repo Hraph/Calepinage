@@ -11,6 +11,7 @@ import {
   rectGeometry,
   type StoredGeometry,
 } from '../domain/form';
+import { materialize, resetPiece as resetPieceOv, setPiece as setPieceOv } from '../domain/ivOverride';
 import type { Block, Row, RowOverrides, StockCut, StockEnd } from '../types/engine';
 import type { PlanForm } from '../types/form';
 import type { Opening, OpeningKind } from '../types/geometry';
@@ -73,8 +74,23 @@ export interface PlanState {
   updateStock: (id: number, patch: Partial<Pick<StockCut, 'len' | 'end'>>) => void;
   removeStock: (id: number) => void;
   clearStock: () => void;
-  setRowOverride: (key: string, value: number) => void;
-  clearOverride: (key: string) => void;
+  /**
+   * Set plank `index` of interval `ivKey` to `len` (mm), materialising the
+   * interval from `baselineLens` on first touch. An untouched sibling reflows to
+   * keep filling; a shortfall shows as a red void, an excess overflows the wall.
+   */
+  setPieceLength: (
+    ivKey: string,
+    index: number,
+    len: number,
+    baselineLens: number[],
+    total: number,
+    min: number,
+  ) => void;
+  /** Return plank `index` of `ivKey` to auto (untouched); drop the override when all-auto. */
+  resetPiece: (ivKey: string, index: number, baselineLens: number[], total: number, min: number) => void;
+  /** Drop a whole interval's override, back to the computed trame. */
+  resetInterval: (ivKey: string) => void;
   resetOverrides: () => void;
   /** Toggle a row's "laid" state, freezing (or releasing) its full geometry. */
   toggleLock: (row: Row) => void;
@@ -290,13 +306,28 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   clearStock: () => set((s) => commit(s, { stock: [] })),
 
-  setRowOverride: (key, value) =>
-    set((s) => commit(s, { rowOv: { ...s.rowOv, [key]: value } }, `row:${key}`)),
+  setPieceLength: (ivKey, index, len, baselineLens, total, min) =>
+    set((s) => {
+      const cur = s.rowOv[ivKey] ?? materialize(baselineLens);
+      const next = setPieceOv(cur, index, len, total, min);
+      // Tag per piece so typing/dragging one plank coalesces into a single undo.
+      return commit(s, { rowOv: { ...s.rowOv, [ivKey]: next } }, `iv:${ivKey}:${index}`);
+    }),
 
-  clearOverride: (key) =>
+  resetPiece: (ivKey, index, baselineLens, total, min) =>
+    set((s) => {
+      const cur = s.rowOv[ivKey] ?? materialize(baselineLens);
+      const next = resetPieceOv(cur, index, total, min);
+      const rowOv = { ...s.rowOv };
+      if (next.every((p) => !p.touched)) delete rowOv[ivKey];
+      else rowOv[ivKey] = next;
+      return commit(s, { rowOv });
+    }),
+
+  resetInterval: (ivKey) =>
     set((s) => {
       const rowOv = { ...s.rowOv };
-      delete rowOv[key];
+      delete rowOv[ivKey];
       return commit(s, { rowOv });
     }),
 

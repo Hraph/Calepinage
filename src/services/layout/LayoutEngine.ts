@@ -1,5 +1,6 @@
 import { EPS, MIN_TRIM } from '../../domain/constants';
 import { bandIntervals } from '../../domain/geometry';
+import { evaluate } from '../../domain/ivOverride';
 import { resolveReuse } from './reuseResolver';
 import type {
   Block,
@@ -82,19 +83,6 @@ export class LayoutEngine {
         if (e < EPS || (e >= MIN && worthCutting(e))) o.push(f);
       }
       return o;
-    };
-
-    // Snap an arbitrary phase onto the nearest valid phase, to the mm.
-    const fFix = (f: number, total: number): number => {
-      f = Math.max(MIN, Math.min(Math.min(L, total), f));
-      const e = (total - f) % L;
-      if (e < EPS || e >= MIN) return f;
-      const down = f - (MIN - e); // e -> MIN
-      const up = f + e; //           e -> 0 (last piece full)
-      const okD = down >= MIN;
-      const okU = up <= Math.min(L, total);
-      if (okD && okU) return f - down <= up - f ? down : up;
-      return okD ? down : okU ? up : f;
     };
 
     // Off-cuts come in two kinds. EXISTING pieces physically exist from the
@@ -203,17 +191,24 @@ export class LayoutEngine {
         const total = c - a;
         const key = i + ':' + ivx;
         if (total < MIN - EPS) forced++;
-        let cut: number[];
+        // Per-plank lengths for the interval. An override lays explicit lengths
+        // verbatim; otherwise the auto trame picks a first joint and full planks.
+        let lens: number[];
+        let touched: boolean[];
         let f: number | null = null;
         let manual = false;
-        if (total <= L + EPS) {
-          cut = [a, c];
+        const ovPieces = OV[key];
+        if (ovPieces && ovPieces.length) {
+          lens = ovPieces.map((p) => p.len);
+          touched = ovPieces.map((p) => p.touched);
+          manual = true;
+          f = lens[0];
+        } else if (total <= L + EPS) {
+          lens = [total];
+          touched = [false];
         } else {
           const cand = phases(total);
-          if (OV[key] != null) {
-            f = fFix(OV[key], total);
-            manual = true;
-          } else if (cand.length) {
+          if (cand.length) {
             let bs2 = Infinity;
             cand.forEach((x) => {
               const js: number[] = [];
@@ -227,17 +222,30 @@ export class LayoutEngine {
               }
             });
           } else f = Math.max(MIN, Math.min(L, target));
-          cut = [a];
-          for (let j = a + (f as number); j < c - EPS; j += L) cut.push(j);
-          cut.push(c);
+          const auto = [a];
+          for (let j = a + (f as number); j < c - EPS; j += L) auto.push(j);
+          auto.push(c);
+          lens = auto.slice(1).map((x, idx) => x - auto[idx]);
+          touched = lens.map(() => false);
         }
-        ivInfo.push({ a, c, total, f, key, manual });
+
+        // Cumulative offsets from `a`. The last offset may fall short of `c`
+        // (under-fill → red void) or run past it (over-fill → overflow), both
+        // only reachable via an override.
+        const cut = [a];
+        for (const len of lens) cut.push(cut[cut.length - 1] + len);
+        const { gap, overflow } = evaluate(lens, total);
+        if (gap > EPS) voids.push({ name: RN, u: cut[cut.length - 1], len: gap, v0, w });
+
+        ivInfo.push({ a, c, total, f, key, manual, lens, touched, gap, overflow });
         const segs = cut.length - 1;
         for (let k = 0; k < segs; k++) {
-          const p = cut[k + 1] - cut[k];
+          const p = lens[k];
           const first = k === 0;
           const last = k === segs - 1;
-          posed += p * w;
+          // Count only floor actually covered — an overflow piece past the wall
+          // must not inflate `posed`/`surf`.
+          posed += Math.max(0, Math.min(cut[k + 1], c) - cut[k]) * w;
           // Geometry only here; the reuse source (fresh / off-cut) is resolved
           // in phase 2 once the whole layout — and every reuse slot — is known.
           const piece: Piece = {

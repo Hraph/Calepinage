@@ -7,10 +7,18 @@ import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
 import { Plank } from './Plank';
 import { PhaseHandle } from './PhaseHandle';
 import { Dimensions } from './Dimensions';
-import type { Baie, LayoutResult, Piece } from '../../types/engine';
+import type { Baie, IvInfo, LayoutResult, Piece } from '../../types/engine';
 
 /** Only the trame joint handle is draggable here; pillars are edited in "mode plan". */
-type Drag = { kind: 'handle'; key: string; a: number };
+type Drag = {
+  kind: 'handle';
+  key: string;
+  a: number;
+  /** Interval baseline lengths + fill inputs, captured at drag start. */
+  baselineLens: number[];
+  total: number;
+  min: number;
+};
 
 interface PlanSvgProps {
   d: LayoutResult;
@@ -49,7 +57,9 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       const store = usePlanStore.getState();
       const pt = toMM(e);
       const q = e.shiftKey ? 1 : store.form.pas || 5;
-      store.setRowOverride(drag.key, Math.round((uFromMM(pt, dd) - drag.a) / q) * q);
+      // Dragging the first joint = resizing plank 0 of the interval.
+      const newLen = Math.round((uFromMM(pt, dd) - drag.a) / q) * q;
+      store.setPieceLength(drag.key, 0, newLen, drag.baselineLens, drag.total, drag.min);
     };
     const up = (): void => {
       dragRef.current = null;
@@ -154,9 +164,9 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
     } as Record<Baie, number[]>
   )[d.baie];
 
-  const startHandle = (e: ReactPointerEvent, key: string, a: number): void => {
+  const startHandle = (e: ReactPointerEvent, iv: IvInfo): void => {
     e.preventDefault();
-    dragRef.current = { kind: 'handle', key, a };
+    dragRef.current = { kind: 'handle', key: iv.key, a: iv.a, baselineLens: iv.lens, total: iv.total, min: d.MIN };
   };
 
   // Void strips exposed on laid rows (moved placard / out-of-square wall).
@@ -210,7 +220,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           dataKey={iv.key}
           color={color}
           locked={false}
-          onStart={(e) => startHandle(e, iv.key, iv.a)}
+          onStart={(e) => startHandle(e, iv)}
         />,
       );
     });

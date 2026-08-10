@@ -212,43 +212,19 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
 export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const pas = usePlanStore((s) => s.form.pas);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
-  const setRowOverride = usePlanStore((s) => s.setRowOverride);
-  const clearOverride = usePlanStore((s) => s.clearOverride);
+  const setPieceLength = usePlanStore((s) => s.setPieceLength);
+  const resetPiece = usePlanStore((s) => s.resetPiece);
+  const resetInterval = usePlanStore((s) => s.resetInterval);
   const toggleLock = usePlanStore((s) => s.toggleLock);
 
   const row = d.rows.find((r) => r.name === editKey);
   if (!row) return null;
 
-  const iv = row.ivs.find((o) => o.f !== null) ?? null;
-  const ivx = iv ? Number(iv.key.split(':')[1]) : -1;
-  const pcs = iv ? row.pieces.filter((p) => p.iv === ivx) : [];
-  const editable = !isLaid && iv !== null && pcs.length >= 2;
-  const ivKey = iv?.key ?? '';
-
-  const firstLen = editable ? pcs[0].len : 0;
-  const lastLen = editable ? pcs[pcs.length - 1].len : 0;
-  const midCount = editable ? pcs.length - 2 : 0;
-  const sum = firstLen + lastLen; // invariant for a fixed board count
-  const cap = iv ? Math.min(d.L, iv.total) : d.L;
-
-  const field = (label: string, value: number, onSet: (v: number) => void, min: number, max: number): JSX.Element => (
-    <label style={{ display: 'block', marginBottom: 6 }}>
-      <span className="lbl" style={{ margin: '0 0 3px' }}>
-        {label}
-      </span>
-      <input
-        type="number"
-        value={Math.round(value)}
-        step={pas}
-        min={Math.round(min)}
-        max={Math.round(max)}
-        onChange={(e) => {
-          const v = e.target.valueAsNumber;
-          if (isFinite(v)) onSet(v);
-        }}
-      />
-    </label>
-  );
+  // Edit the interval the double-clicked plank belongs to.
+  const ivx = piece.iv;
+  const iv = row.ivs.find((o) => Number(o.key.split(':')[1]) === ivx) ?? null;
+  const pcs = row.pieces.filter((p) => p.iv === ivx);
+  const editable = !isLaid && iv !== null && pcs.length >= 1;
 
   return (
     <div
@@ -272,22 +248,54 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       <PieceInfo piece={piece} L={d.L} />
       <CutDiagram piece={piece} d={d} row={row} />
 
-      {editable && (
-        <>
-          {field('taille 1ʳᵉ lame (mm)', firstLen, (v) => setRowOverride(ivKey, v), d.MIN, cap)}
-          {midCount > 0 && (
-            <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
-              + {midCount} lame{midCount > 1 ? 's' : ''} pleine{midCount > 1 ? 's' : ''} de {fmt(d.L)}
+      {editable && iv && (
+        <div style={{ margin: '0 0 8px' }}>
+          <span className="lbl" style={{ margin: '0 0 4px', display: 'block' }}>
+            taille des lames (mm)
+          </span>
+          {pcs.map((p, k) => {
+            const isTouched = iv.touched[k] ?? false;
+            const end = k === 0 ? ' · 1ʳᵉ' : k === pcs.length - 1 ? ' · dernière' : '';
+            return (
+              <div key={k} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, marginBottom: 5 }}>
+                <label style={{ flex: 1, display: 'block' }}>
+                  <span style={{ fontSize: 10, color: isTouched ? 'var(--cote)' : 'var(--dim)' }}>
+                    lame {k + 1}
+                    {end} · {isTouched ? '✎ modifiée' : 'auto'}
+                  </span>
+                  <input
+                    type="number"
+                    value={Math.round(p.len)}
+                    step={pas}
+                    min={Math.round(d.MIN)}
+                    onChange={(e) => {
+                      const v = e.target.valueAsNumber;
+                      if (isFinite(v)) setPieceLength(iv.key, k, v, iv.lens, iv.total, d.MIN);
+                    }}
+                  />
+                </label>
+                <button
+                  onClick={() => resetPiece(iv.key, k, iv.lens, iv.total, d.MIN)}
+                  disabled={!isTouched}
+                  title="Revenir en auto"
+                  style={{ padding: '4px 7px', borderColor: 'var(--rule)', color: isTouched ? 'var(--cote)' : 'var(--dim)' }}
+                >
+                  Auto
+                </button>
+              </div>
+            );
+          })}
+          {iv.gap > 0 && (
+            <div style={{ fontSize: 11, color: 'var(--flag)', marginTop: 2 }}>
+              Zone vide ∅{fmt(iv.gap)} mm (les lames ne remplissent pas le rang)
             </div>
           )}
-          {field(
-            'taille dernière lame (mm)',
-            lastLen,
-            (v) => setRowOverride(ivKey, sum - v),
-            Math.max(d.MIN, sum - cap),
-            Math.min(d.L, sum - d.MIN),
+          {iv.overflow > 0 && (
+            <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2 }}>
+              Débord +{fmt(iv.overflow)} mm au-delà du mur (autorisé)
+            </div>
           )}
-        </>
+        </div>
       )}
 
       {isLaid && (
@@ -308,7 +316,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         >
           {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
         </button>
-        {editable && <button onClick={() => clearOverride(ivKey)}>Auto</button>}
+        {editable && iv && <button onClick={() => resetInterval(iv.key)}>Réinitialiser</button>}
       </div>
     </div>
   );

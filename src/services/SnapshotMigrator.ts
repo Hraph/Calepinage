@@ -25,6 +25,10 @@ export class SnapshotMigrator {
     // v4 → v5: introduce the free-form room polygon (`geo`). Left absent here and
     // derived from the rectangular form (`f.lar/pro/skew`) by `readSnapshot`.
     4: (d) => ({ ...d, v: 5 }),
+    // v5 → v6: row overrides went from a single first-joint number per interval
+    // to a full per-plank length list. The old number can't be faithfully
+    // re-expanded, so drop overrides (ephemeral tweaks; laid rows are unaffected).
+    5: (d) => ({ ...d, v: 6, rowOv: {} }),
   };
 
   /**

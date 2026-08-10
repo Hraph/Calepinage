@@ -43,8 +43,24 @@ export interface Block {
   nm: string;
 }
 
+/** One user-edited plank inside an interval override. */
+export interface PieceOverride {
+  /** User-set length (mm). */
+  len: number;
+  /** Manually set by the user (`true`) vs auto-filled flex piece (`false`). */
+  touched: boolean;
+}
+
+/**
+ * Manual per-interval override: the ordered pieces of one "row:interval". When
+ * present, the engine lays these lengths verbatim instead of computing the trame
+ * from a single first-joint position. A trailing shortfall shows as a red void;
+ * an excess overflows past the wall.
+ */
+export type IvOverride = PieceOverride[];
+
 /** Manual per-row trame overrides, keyed by "row:interval". */
-export type RowOverrides = Record<string, number>;
+export type RowOverrides = Record<string, IvOverride>;
 
 /**
  * Engine input state, derived from the form.
@@ -170,6 +186,14 @@ export interface IvInfo {
   f: number | null;
   key: string;
   manual: boolean;
+  /** Actual per-piece lengths as laid (mm), in order. */
+  lens: number[];
+  /** Whether each piece was manually set by the user (parallel to `lens`). */
+  touched: boolean[];
+  /** Trailing under-fill length shown as a red void (mm); 0 if none. */
+  gap: number;
+  /** Amount the pieces overflow past the wall `c` (mm); 0 if none. */
+  overflow: number;
 }
 
 /** A row of planks. */

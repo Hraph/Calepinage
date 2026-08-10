@@ -36,23 +36,45 @@ describe('usePlanStore — laying (lock)', () => {
     expect(usePlanStore.getState().laid.R01).toBeUndefined();
   });
 
+  const ov = (len: number): { len: number; touched: boolean }[] => [{ len, touched: true }];
+
   it('drops joint overrides when a layout field changes (laid rows are separate)', () => {
-    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 } });
+    usePlanStore.setState({ rowOv: { '0:0': ov(640), '1:0': ov(700) } });
     usePlanStore.getState().setField('lar', 4000);
     expect(usePlanStore.getState().form.lar).toBe(4000);
     expect(usePlanStore.getState().rowOv).toEqual({});
   });
 
   it('keeps joint overrides for a non-layout field (pas)', () => {
-    usePlanStore.setState({ rowOv: { '0:0': 640 } });
+    usePlanStore.setState({ rowOv: { '0:0': ov(640) } });
     usePlanStore.getState().setField('pas', 10);
-    expect(usePlanStore.getState().rowOv).toEqual({ '0:0': 640 });
+    expect(usePlanStore.getState().rowOv).toEqual({ '0:0': ov(640) });
   });
 
   it('resetOverrides clears every joint override', () => {
-    usePlanStore.setState({ rowOv: { '0:0': 640, '1:0': 700 } });
+    usePlanStore.setState({ rowOv: { '0:0': ov(640), '1:0': ov(700) } });
     usePlanStore.getState().resetOverrides();
     expect(usePlanStore.getState().rowOv).toEqual({});
+  });
+
+  it('setPieceLength materialises the interval and reflows the untouched sibling', () => {
+    usePlanStore.getState().setPieceLength('0:0', 0, 900, [700, 1300], 2000, 300);
+    expect(usePlanStore.getState().rowOv['0:0']).toEqual([
+      { len: 900, touched: true },
+      { len: 1100, touched: false }, // 2000 - 900
+    ]);
+  });
+
+  it('resetPiece drops the override once every plank is auto again', () => {
+    usePlanStore.getState().setPieceLength('0:0', 0, 900, [700, 1300], 2000, 300);
+    usePlanStore.getState().resetPiece('0:0', 0, [700, 1300], 2000, 300);
+    expect(usePlanStore.getState().rowOv['0:0']).toBeUndefined();
+  });
+
+  it('resetInterval removes the override key', () => {
+    usePlanStore.setState({ rowOv: { '0:0': ov(640) } });
+    usePlanStore.getState().resetInterval('0:0');
+    expect(usePlanStore.getState().rowOv['0:0']).toBeUndefined();
   });
 
   it('unlockAll clears every laid row', () => {

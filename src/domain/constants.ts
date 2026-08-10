@@ -43,7 +43,7 @@ export const PLANK_END = { downstream: 'L', upstream: 'R' } as const;
 export const MIN_TRIM = 50;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
-export const SNAPSHOT_VERSION = 5;
+export const SNAPSHOT_VERSION = 6;
 
 // Cut-quality thresholds (parquet). A fragment breaching any of these is flagged
 // red on the plan and counted by the optimizer. Tune here if norms differ.

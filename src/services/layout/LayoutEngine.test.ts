@@ -209,23 +209,60 @@ describe('LayoutEngine — laid rows frozen', () => {
   });
 });
 
-describe('LayoutEngine — manual overrides', () => {
-  it('snaps an override onto a valid phase and marks the row manual', () => {
+describe('LayoutEngine — per-plank overrides', () => {
+  /** First trame interval carrying an adjustable joint: its key, row name, geometry. */
+  const pickIv = (d: LayoutResult): { key: string; name: string; ivx: number; c: number; total: number } => {
+    const key = trameKeys(d.rows)[0];
+    const row = d.rows.find((r) => r.ivs.some((o) => o.key === key))!;
+    const iv = row.ivs.find((o) => o.key === key)!;
+    return { key, name: row.name, ivx: Number(key.split(':')[1]), c: iv.c, total: iv.total };
+  };
+
+  it('lays explicit per-plank lengths verbatim and marks the interval manual', () => {
     const base = engine.compute(st(), defaultBlocks(), {});
-    const key = trameKeys(base.rows)[0];
-    const d = engine.compute(st(), defaultBlocks(), { [key]: 900 });
-    const iv = d.rows.map((r) => r.ivs.find((o) => o.key === key)).find(Boolean);
-    expect(iv?.manual).toBe(true);
-    expect(iv?.f).toBe(900);
+    const { key, name, ivx, total } = pickIv(base);
+    const d = engine.compute(st(), defaultBlocks(), {
+      [key]: [
+        { len: 800, touched: true },
+        { len: total - 800, touched: false },
+      ],
+    });
+    const drow = d.rows.find((r) => r.name === name)!;
+    const pcs = drow.pieces.filter((p) => p.iv === ivx);
+    expect(pcs.map((p) => Math.round(p.len))).toEqual([800, Math.round(total - 800)]);
+    expect(drow.ivs.find((o) => o.key === key)?.manual).toBe(true);
   });
 
-  it('clamps an out-of-range override back into [MIN, min(L,total)]', () => {
+  it('under-filled pieces expose a trailing red void of the shortfall', () => {
     const base = engine.compute(st(), defaultBlocks(), {});
-    const key = trameKeys(base.rows)[0];
-    const d = engine.compute(st(), defaultBlocks(), { [key]: 999999 });
-    const iv = d.rows.map((r) => r.ivs.find((o) => o.key === key)).find(Boolean);
-    expect(iv?.f).not.toBeNull();
-    expect(iv!.f!).toBeGreaterThanOrEqual(d.MIN);
-    expect(iv!.f!).toBeLessThanOrEqual(Math.min(d.L, iv!.total));
+    const { key, name, total } = pickIv(base);
+    const d = engine.compute(st(), defaultBlocks(), {
+      [key]: [
+        { len: 300, touched: true },
+        { len: 300, touched: true },
+      ],
+    });
+    expect(d.voids.some((z) => z.name === name && Math.abs(z.len - (total - 600)) < 1)).toBe(true);
+  });
+
+  it('over-filled pieces overflow past the wall without inflating posed area', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    const { key, name, ivx, c, total } = pickIv(base);
+    const d = engine.compute(st(), defaultBlocks(), {
+      [key]: [
+        { len: total, touched: true },
+        { len: total, touched: true },
+      ],
+    });
+    const pcs = d.rows.find((r) => r.name === name)!.pieces.filter((p) => p.iv === ivx);
+    expect(pcs.some((p) => p.u + p.len > c + 1)).toBe(true); // extends past the wall
+    expect(d.posed).toBeLessThanOrEqual(base.posed + 1e-6); // overflow not counted as floor
+  });
+
+  it('a shortened single-plank override exposes a red void', () => {
+    const base = engine.compute(st(), defaultBlocks(), {});
+    const { key, name } = pickIv(base);
+    const d = engine.compute(st(), defaultBlocks(), { [key]: [{ len: 500, touched: true }] });
+    expect(d.voids.some((z) => z.name === name && z.len > 0)).toBe(true);
   });
 });
