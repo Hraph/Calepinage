@@ -468,12 +468,24 @@ describe('usePlanStore — locked angles hold', () => {
     expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(3500, 0); // new length applied
   });
 
-  it('rejects editing a length-locked wall directly', () => {
+  it('editing a length-locked wall updates the lock in place', () => {
     usePlanStore.getState().toggleWallLock(0); // lock wall id1→id2 at 3000
-    const before = usePlanStore.getState().geometry.vertices;
-    usePlanStore.getState().setWallLength(0, 2000); // its own length is locked
-    expect(usePlanStore.getState().planError).toBeTruthy();
-    expect(usePlanStore.getState().geometry.vertices).toEqual(before);
+    usePlanStore.getState().setWallLength(0, 2000); // edit the locked length directly
+    expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[0].lenLock).toBe(2000); // lock followed the new value
+    const a = vs.find((v) => v.id === 1)!;
+    const b = vs.find((v) => v.id === 2)!;
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(2000, 0);
+  });
+
+  it('editing a locked angle updates the lock in place', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock corner id2 at 90°
+    usePlanStore.getState().setVertexAngle(2, 100); // edit the locked angle directly
+    expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[1].angleLock).toBe(100); // lock followed the new value
+    expect(interiorAngle(vs[0], vs[1], vs[2], signedArea(vs) > 0)).toBeCloseTo(100, 0);
   });
 
   it('releases a split wall length lock when a vertex is inserted on it', () => {

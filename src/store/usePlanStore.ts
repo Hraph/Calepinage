@@ -499,10 +499,14 @@ export const usePlanStore = create<PlanState>((set) => ({
   setWallLength: (wallIndex, len) =>
     set((s) => {
       const vs = s.geometry.vertices;
-      const fromId = vs[wallIndex % vs.length].id;
+      const idx = wallIndex % vs.length;
+      const fromId = vs[idx].id;
+      // Editing a wall's own locked length updates the lock in place (no need to
+      // unlock → change → relock); the other locks still constrain the linkage.
+      const base = vs.map((v, i) => (i === idx && v.lenLock != null ? { ...v, lenLock: len } : v));
       // Anchor the wall's start and drive its length; the linkage flexes the free
       // corners to keep the other locks. Over-constrained → commitVerts rejects.
-      const { vertices } = solveConstraints(vs, [{ kind: 'length', fromId, len }], { iterations: 64 });
+      const { vertices } = solveConstraints(base, [{ kind: 'length', fromId, len }], { iterations: 64 });
       return commitVerts(s, vertices, `wall:${wallIndex}`, true);
     }),
 
