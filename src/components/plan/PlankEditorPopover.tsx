@@ -267,7 +267,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
                     type="number"
                     value={Math.round(p.len)}
                     step={pas}
-                    min={Math.round(d.MIN)}
+                    min={0}
                     onChange={(e) => {
                       const v = e.target.valueAsNumber;
                       if (isFinite(v)) setPieceLength(iv.key, k, v, iv.lens, iv.total, d.MIN);
