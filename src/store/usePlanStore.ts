@@ -557,7 +557,7 @@ export const usePlanStore = create<PlanState>((set) => ({
       const angleLock =
         vs[idx].angleLock != null
           ? null
-          : Math.round(interiorAngle(vs[(idx - 1 + nn) % nn], vs[idx], vs[(idx + 1) % nn], ccw));
+          : Math.round(interiorAngle(vs[(idx - 1 + nn) % nn], vs[idx], vs[(idx + 1) % nn], ccw) * 10) / 10;
       const vertices = vs.map((v) => (v.id === id ? { ...v, angleLock } : v));
       return { ...commit(s, { geometry: { ...s.geometry, vertices } }), planError: null };
     }),
