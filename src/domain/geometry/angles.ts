@@ -93,6 +93,8 @@ function nearest(pts: Pt[], target: Pt): Pt | null {
 }
 
 /**
+ * Single-vertex projector — the no-lock fast path for `moveVertex` (when the
+ * polygon has any lock, the whole-linkage `solveConstraints` runs instead).
  * Constrain a dragged vertex against its locked neighbours. Only the moved
  * vertex ever changes position (so the polygon can never come apart). Each
  * locked-angle neighbour contributes a constraint LINE (the corner's ray), each

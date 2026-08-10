@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { constrainDrag, interiorAngle, locksSatisfied, signedArea } from '../domain/geometry';
+import { constrainDrag, interiorAngle, locksSatisfied, signedArea, solveConstraints } from '../domain/geometry';
 import {
   DEFAULT_BLOCKS,
   DEFAULT_FORM,
@@ -196,6 +196,30 @@ const commit = (s: PlanState, partial: Partial<PlanState>, tag?: string): Partia
     past: sameRun ? s.past : [...s.past, snapshot(s)].slice(-HISTORY_LIMIT),
     future: [],
   };
+};
+
+/**
+ * Release locks made stale by removing `removedIds`: a surviving vertex whose
+ * next neighbour is removed had its edge extended (its `lenLock` no longer
+ * matches), and one whose prev/next neighbour is removed had its corner geometry
+ * changed (its `angleLock` no longer matches). Returns the survivors.
+ */
+const releaseAdjacentLocks = (
+  vertices: PlanState['geometry']['vertices'],
+  removedIds: ReadonlySet<number>,
+): PlanState['geometry']['vertices'] => {
+  const n = vertices.length;
+  return vertices
+    .map((v, i) => {
+      if (removedIds.has(v.id)) return v;
+      const nextGone = removedIds.has(vertices[(i + 1) % n].id);
+      const prevGone = removedIds.has(vertices[(i - 1 + n) % n].id);
+      let nv = v;
+      if (nextGone && v.lenLock != null) nv = { ...nv, lenLock: null };
+      if ((nextGone || prevGone) && v.angleLock != null) nv = { ...nv, angleLock: null };
+      return nv;
+    })
+    .filter((v) => !removedIds.has(v.id));
 };
 
 /** Commit a validated vertex set; reject (error or silent) if a lock is broken. */
@@ -404,10 +428,20 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   moveVertex: (id, x, y) =>
     set((s) => {
-      // Only the dragged vertex moves; a locked neighbour makes it slide along a
-      // constraint (never fly off), two locked neighbours pin it (no move).
-      const p = constrainDrag(s.geometry.vertices, id, x, y);
-      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, x: p.x, y: p.y } : v));
+      const vs = s.geometry.vertices;
+      let vertices: typeof vs;
+      if (vs.some((v) => v.angleLock != null || v.lenLock != null)) {
+        // Locks present: solve the whole linkage. The dragged vertex is pinned;
+        // free corners flex to keep every lock. Always accept a drag frame, but
+        // never persist one that broke a lock (keep the last valid pose instead).
+        const r = solveConstraints(vs, [{ kind: 'pin', id, x, y }], { iterations: 16 });
+        if (!r.ok && !locksSatisfied(r.vertices)) return {};
+        vertices = r.vertices;
+      } else {
+        // No-lock fast path: only the dragged vertex moves (pixel-identical).
+        const p = constrainDrag(vs, id, x, y);
+        vertices = vs.map((v) => (v.id === id ? { ...v, x: p.x, y: p.y } : v));
+      }
       return {
         ...commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, `vertex:${id}`),
         planError: null,
@@ -418,17 +452,19 @@ export const usePlanStore = create<PlanState>((set) => ({
     set((s) => {
       const vs = s.geometry.vertices;
       const id = vs.reduce((m, v) => Math.max(m, v.id), 0) + 1;
-      const vertices = [...vs.slice(0, wallIndex + 1), { id, x, y }, ...vs.slice(wallIndex + 1)];
+      // Splitting a length-locked wall makes its lock stale (it now spans only the
+      // first sub-edge) → release it so the solver doesn't enforce a wrong length.
+      const split = wallIndex % vs.length;
+      const base = vs.map((v, i) => (i === split && v.lenLock != null ? { ...v, lenLock: null } : v));
+      const vertices = [...base.slice(0, wallIndex + 1), { id, x, y }, ...base.slice(wallIndex + 1)];
       return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} });
     }),
 
   removeVertex: (id) =>
     set((s) => {
       if (s.geometry.vertices.length <= 3) return {};
-      return commit(s, {
-        geometry: { ...s.geometry, vertices: s.geometry.vertices.filter((v) => v.id !== id) },
-        rowOv: {},
-      });
+      const vertices = releaseAdjacentLocks(s.geometry.vertices, new Set([id]));
+      return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} });
     }),
 
   setStartWall: (wallIndex) =>
@@ -463,39 +499,21 @@ export const usePlanStore = create<PlanState>((set) => ({
   setWallLength: (wallIndex, len) =>
     set((s) => {
       const vs = s.geometry.vertices;
-      const nn = vs.length;
-      const aIdx = wallIndex % nn;
-      const bIdx = (wallIndex + 1) % nn;
-      const a = vs[aIdx];
-      const b = vs[bIdx];
-      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const ux = (b.x - a.x) / L;
-      const uy = (b.y - a.y) / L;
-      // Prefer moving the end vertex (start stays anchored).
-      const moveEnd = vs.map((v, i) =>
-        i === bIdx ? { ...b, x: Math.round(a.x + ux * len), y: Math.round(a.y + uy * len) } : v,
-      );
-      if (locksSatisfied(moveEnd)) return commitVerts(s, moveEnd, `wall:${wallIndex}`, true);
-      // The end corner is angle-locked: slide the start anchor along the wall
-      // instead, so the length changes without breaking the locked angle.
-      const moveStart = vs.map((v, i) =>
-        i === aIdx ? { ...a, x: Math.round(b.x - ux * len), y: Math.round(b.y - uy * len) } : v,
-      );
-      // A wall length must not silently break a locked angle: report on failure.
-      return commitVerts(s, moveStart, `wall:${wallIndex}`, true);
+      const fromId = vs[wallIndex % vs.length].id;
+      // Anchor the wall's start and drive its length; the linkage flexes the free
+      // corners to keep the other locks. Over-constrained → commitVerts rejects.
+      const { vertices } = solveConstraints(vs, [{ kind: 'length', fromId, len }], { iterations: 64 });
+      return commitVerts(s, vertices, `wall:${wallIndex}`, true);
     }),
 
   setVertexAngle: (id, deg) =>
     set((s) => {
       const vs = s.geometry.vertices;
-      const idx = vs.findIndex((v) => v.id === id);
-      if (idx < 0) return {};
-      const nextIdx = (idx + 1) % vs.length;
-      const nextId = vs[nextIdx].id;
-      // Lock the value, then slide the next vertex to realise it.
+      if (vs.findIndex((v) => v.id === id) < 0) return {};
+      // Lock the value, then let the solver swing the arms (and flex the free
+      // corners) to realise it while keeping every other lock.
       const locked = vs.map((v) => (v.id === id ? { ...v, angleLock: deg } : v));
-      const p = constrainDrag(locked, nextId, locked[nextIdx].x, locked[nextIdx].y);
-      const vertices = locked.map((v) => (v.id === nextId ? { ...v, x: p.x, y: p.y } : v));
+      const { vertices } = solveConstraints(locked, [{ kind: 'angle', id, deg }], { iterations: 64 });
       return commitVerts(s, vertices, `angle:${id}`, true);
     }),
 
@@ -548,7 +566,7 @@ export const usePlanStore = create<PlanState>((set) => ({
   deleteSelected: () =>
     set((s) => {
       if (!s.selectedVertices.length) return {};
-      const keep = s.geometry.vertices.filter((v) => !s.selectedVertices.includes(v.id));
+      const keep = releaseAdjacentLocks(s.geometry.vertices, new Set(s.selectedVertices));
       if (keep.length < 3) return {};
       return {
         ...commit(s, { geometry: { ...s.geometry, vertices: keep }, rowOv: {} }),
@@ -559,15 +577,26 @@ export const usePlanStore = create<PlanState>((set) => ({
   moveSelectedBy: (dx, dy) =>
     set((s) => {
       const sel = s.selectedVertices;
+      const vs = s.geometry.vertices;
       const all = sel.length === 0;
-      const vertices = s.geometry.vertices.map((v) =>
-        all || sel.includes(v.id)
-          ? { ...v, x: Math.round(v.x + dx), y: Math.round(v.y + dy) }
-          : v,
-      );
-      // A full-polygon move is rigid (angles unchanged); a subset move that would
-      // break a locked corner is rejected silently.
-      return commitVerts(s, vertices, 'group', false);
+      const hasLocks = vs.some((v) => v.angleLock != null || v.lenLock != null);
+      // Whole-polygon move (rigid — locks trivially preserved) or a lock-free
+      // subset → plain translation. A subset that breaks a lock is silent-rejected.
+      if (all || !hasLocks) {
+        const vertices = vs.map((v) =>
+          all || sel.includes(v.id) ? { ...v, x: Math.round(v.x + dx), y: Math.round(v.y + dy) } : v,
+        );
+        return commitVerts(s, vertices, 'group', false);
+      }
+      // Locked subset: pin the selected vertices at their translated positions and
+      // let the free corners flex to keep every lock (same linkage as moveVertex).
+      const drivers = sel
+        .map((id) => vs.find((v) => v.id === id))
+        .filter((v): v is (typeof vs)[number] => v != null)
+        .map((v) => ({ kind: 'pin' as const, id: v.id, x: Math.round(v.x + dx), y: Math.round(v.y + dy) }));
+      const { vertices, ok } = solveConstraints(vs, drivers, { iterations: 16 });
+      if (!ok && !locksSatisfied(vertices)) return {};
+      return { ...commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, 'group'), planError: null };
     }),
 
   clearAll: () =>

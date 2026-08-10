@@ -57,9 +57,9 @@ describe('ivOverride — setPiece', () => {
     expect(evaluate(lens(ov), total).overflow).toBeCloseTo(MIN, 6);
   });
 
-  it('never lets a directly-edited piece drop below MIN', () => {
+  it('takes a directly-edited length verbatim, even below MIN (real short board → red void)', () => {
     const ov = setPiece(materialize([700, 2200, 1500]), 0, 50, total, MIN);
-    expect(ov[0].len).toBe(MIN);
+    expect(ov[0]).toEqual({ len: 50, touched: true });
   });
 });
 

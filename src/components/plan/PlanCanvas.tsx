@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Arc, Circle, Group, Layer, Line, Path, Rect, Stage, Text } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import { bbox, constrainDrag, interiorAngle, signedArea, snap } from '../../domain/geometry';
+import { bbox, interiorAngle, signedArea, snap } from '../../domain/geometry';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { Block } from '../../types/engine';
 import type { Pt } from '../../types/geometry';
@@ -385,9 +385,10 @@ export function PlanCanvas(): JSX.Element {
           setPos((q) => ({ x: q.x + dx, y: q.y + dy }));
         }
       } else if (tool === 'select' && d.hit.kind === 'vertex' && d.moved && p) {
+        // Pass the raw (snapped) cursor to the store; moveVertex runs the linkage
+        // solver so locks flex the free corners instead of pinning the drag.
         const s = snapPt(p, d.hit.id);
-        const c = constrainDrag(verts, d.hit.id, Math.round(s.x), Math.round(s.y));
-        moveVertex(d.hit.id, c.x, c.y);
+        moveVertex(d.hit.id, Math.round(s.x), Math.round(s.y));
       } else if (d.hit.kind === 'pillar' && d.moved && p) {
         const id = d.hit.id;
         const b = blocks.find((bl) => bl.id === id);

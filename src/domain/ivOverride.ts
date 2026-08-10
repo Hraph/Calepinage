@@ -41,10 +41,14 @@ function reflow(ov: IvOverride, edited: number, total: number, MIN: number): IvO
   return next;
 }
 
-/** Set piece `index` to `len` (marks it touched) and reflow the flex piece. */
+/**
+ * Set piece `index` to `len` (marks it touched) and reflow the flex piece. The
+ * edited length is taken verbatim (only floored at 0) — a plank shorter than
+ * `MIN` is the user's real board and simply leaves a red void, never blocked.
+ */
 export function setPiece(ov: IvOverride, index: number, len: number, total: number, MIN: number): IvOverride {
   const next = ov.map((p) => ({ ...p }));
-  next[index] = { len: Math.max(MIN, len), touched: true };
+  next[index] = { len: Math.max(0, len), touched: true };
   return reflow(next, index, total, MIN);
 }
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlanStore } from './usePlanStore';
 import { DEFAULT_BLOCKS, DEFAULT_FORM, DEFAULT_SEQ, DEFAULT_STOCK_SEQ } from '../domain/form';
 import type { Row } from '../types/engine';
-import { interiorAngle, signedArea } from '../domain/geometry';
+import { interiorAngle, locksSatisfied, signedArea } from '../domain/geometry';
 
 const reset = (): void =>
   usePlanStore.setState({
@@ -289,11 +289,13 @@ describe('usePlanStore — angles & wall length', () => {
     expect(usePlanStore.getState().geometry.vertices[1].angleLock).toBeNull();
   });
 
-  it('keeps a locked 90° corner square while a neighbour is dragged', () => {
-    usePlanStore.getState().toggleAngleLock(2); // lock corner (3000,0)
-    usePlanStore.getState().moveVertex(3, 2500, 2000); // drag its neighbour inward
-    // Reprojected to keep the wall 2→3 vertical, so x stays 3000.
-    expect(usePlanStore.getState().geometry.vertices[2].x).toBe(3000);
+  it('keeps a locked 90° corner while a neighbour is dragged (linkage flexes)', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock corner id2 (3000,0)
+    usePlanStore.getState().moveVertex(3, 2500, 2000); // drag its neighbour id3
+    const vs = usePlanStore.getState().geometry.vertices;
+    // The dragged vertex reaches the cursor; the free corners flex to hold the lock.
+    expect(vs[2]).toMatchObject({ id: 3, x: 2500, y: 2000 });
+    expect(interiorAngle(vs[0], vs[1], vs[2], signedArea(vs) > 0)).toBeCloseTo(90, 0);
   });
 });
 
@@ -348,6 +350,16 @@ describe('usePlanStore — multi-point selection', () => {
     expect(vs[2]).toMatchObject({ x: 3010, y: 2020 });
   });
 
+  it('moveSelectedBy flexes the linkage so a selected group moves despite a lock', () => {
+    usePlanStore.getState().toggleWallLock(1); // lock wall id2→id3 length
+    usePlanStore.setState({ selectedVertices: [3, 4] });
+    usePlanStore.getState().moveSelectedBy(0, -200); // drag the far wall up
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs.find((v) => v.id === 3)).toMatchObject({ x: 3000, y: 1800 }); // pinned at target
+    expect(vs.find((v) => v.id === 4)).toMatchObject({ x: 0, y: 1800 });
+    expect(locksSatisfied(vs)).toBe(true); // the locked wall still holds (id2 flexed)
+  });
+
   it('deleteSelected removes points but keeps at least 3', () => {
     usePlanStore.setState({ selectedVertices: [1] });
     usePlanStore.getState().deleteSelected();
@@ -375,13 +387,13 @@ describe('usePlanStore — locked angles hold', () => {
     usePlanStore.setState({ geometry: square(), planError: null });
   });
 
-  it('a dragged vertex slides to keep a locked neighbour angle', () => {
+  it('a dragged vertex reaches the cursor while the linkage keeps the locked angle', () => {
     usePlanStore.getState().toggleAngleLock(2); // lock corner id2 (3000,0) at 90°
     usePlanStore.getState().moveVertex(3, 2500, 2000); // drag its neighbour id3
     const vs = usePlanStore.getState().geometry.vertices;
-    expect(vs[2].x).toBe(3000); // reprojected onto id2's 90° ray
+    expect(vs[2]).toMatchObject({ id: 3, x: 2500, y: 2000 }); // pinned at the cursor
     const ang = interiorAngle(vs[0], vs[1], vs[2], signedArea(vs) > 0);
-    expect(ang).toBeCloseTo(90, 0);
+    expect(ang).toBeCloseTo(90, 0); // free corner flexed to hold the lock
   });
 
   it('changing a non-adjacent wall keeps a locked angle (no error)', () => {
@@ -395,28 +407,37 @@ describe('usePlanStore — locked angles hold', () => {
     expect(ang).toBeCloseTo(90, 0);
   });
 
-  it('a locked end angle slides the start anchor to keep the length change', () => {
+  it('applies a new wall length while a locked end angle is preserved', () => {
     usePlanStore.getState().toggleAngleLock(2); // lock the wall's end corner id2
-    usePlanStore.getState().setWallLength(0, 2000); // wall 1→2: end is locked, move start
+    usePlanStore.getState().setWallLength(0, 2000); // wall 1→2, end angle locked
     expect(usePlanStore.getState().planError).toBeNull();
     const vs = usePlanStore.getState().geometry.vertices;
     const a = vs.find((v) => v.id === 1)!;
     const b = vs.find((v) => v.id === 2)!;
     expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(2000, 0); // new length applied
-    expect(a).toMatchObject({ x: 1000, y: 0 }); // start anchor slid along the wall
     const i = vs.findIndex((v) => v.id === 2);
     const nn = vs.length;
     const ang = interiorAngle(vs[(i - 1 + nn) % nn], vs[i], vs[(i + 1) % nn], signedArea(vs) > 0);
     expect(ang).toBeCloseTo(90, 0); // locked corner preserved
   });
 
-  it('rejects a wall length when both endpoints are angle-locked', () => {
+  it('flexes a wall length when both endpoints are angle-locked (linkage)', () => {
     usePlanStore.getState().toggleAngleLock(1); // lock the wall's start corner id1
     usePlanStore.getState().toggleAngleLock(2); // and its end corner id2
-    const before = usePlanStore.getState().geometry.vertices;
-    usePlanStore.getState().setWallLength(0, 2000); // neither end can move without breaking a lock
-    expect(usePlanStore.getState().planError).toBeTruthy();
-    expect(usePlanStore.getState().geometry.vertices).toEqual(before);
+    usePlanStore.getState().setWallLength(0, 2000); // free corners absorb the change
+    expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    const a = vs.find((v) => v.id === 1)!;
+    const b = vs.find((v) => v.id === 2)!;
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(2000, 0); // new length applied
+    const ccw = signedArea(vs) > 0;
+    const at = (id: number): number => {
+      const i = vs.findIndex((v) => v.id === id);
+      const nn = vs.length;
+      return interiorAngle(vs[(i - 1 + nn) % nn], vs[i], vs[(i + 1) % nn], ccw);
+    };
+    expect(at(1)).toBeCloseTo(90, 0);
+    expect(at(2)).toBeCloseTo(90, 0);
   });
 
   it('toggleWallLock captures the wall length then releases', () => {
@@ -435,12 +456,42 @@ describe('usePlanStore — locked angles hold', () => {
     expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(3000, 0); // length preserved
   });
 
+  it('lengthens a free wall while other locks are held (linkage flex)', () => {
+    usePlanStore.getState().toggleWallLock(1); // lock wall id2→id3 length
+    usePlanStore.getState().toggleAngleLock(3); // lock corner id3 at 90°
+    usePlanStore.getState().setWallLength(0, 3500); // stretch the free départ wall id1→id2
+    expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(locksSatisfied(vs)).toBe(true); // the locked wall + angle still hold
+    const a = vs.find((v) => v.id === 1)!;
+    const b = vs.find((v) => v.id === 2)!;
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(3500, 0); // new length applied
+  });
+
   it('rejects editing a length-locked wall directly', () => {
     usePlanStore.getState().toggleWallLock(0); // lock wall id1→id2 at 3000
     const before = usePlanStore.getState().geometry.vertices;
     usePlanStore.getState().setWallLength(0, 2000); // its own length is locked
     expect(usePlanStore.getState().planError).toBeTruthy();
     expect(usePlanStore.getState().geometry.vertices).toEqual(before);
+  });
+
+  it('releases a split wall length lock when a vertex is inserted on it', () => {
+    usePlanStore.getState().toggleWallLock(0); // lock wall id1→id2
+    usePlanStore.getState().insertVertex(0, 1500, 0); // add a point on that wall
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs).toHaveLength(5);
+    expect(vs[0].lenLock).toBeNull(); // stale lock released, not enforcing a wrong length
+  });
+
+  it('releases stale locks around a removed vertex', () => {
+    usePlanStore.getState().toggleWallLock(0); // lenLock on id1 (edge id1→id2)
+    usePlanStore.getState().toggleAngleLock(3); // angleLock on id3 (neighbour of id2)
+    usePlanStore.getState().removeVertex(2); // remove id2: merges id1→id3
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs).toHaveLength(3);
+    expect(vs.find((v) => v.id === 1)!.lenLock).toBeNull(); // predecessor's edge extended
+    expect(vs.find((v) => v.id === 3)!.angleLock).toBeNull(); // neighbour's corner changed
   });
 
   it('rejects an impossible locked angle with an error, leaving the shape intact', () => {
