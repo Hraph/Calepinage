@@ -373,10 +373,50 @@ describe('usePlanStore — locked angles hold', () => {
     expect(ang).toBeCloseTo(90, 0);
   });
 
-  it('rejects a wall length that would break an adjacent locked angle', () => {
-    usePlanStore.getState().toggleAngleLock(2); // lock id2
+  it('a locked end angle slides the start anchor to keep the length change', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock the wall's end corner id2
+    usePlanStore.getState().setWallLength(0, 2000); // wall 1→2: end is locked, move start
+    expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    const a = vs.find((v) => v.id === 1)!;
+    const b = vs.find((v) => v.id === 2)!;
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(2000, 0); // new length applied
+    expect(a).toMatchObject({ x: 1000, y: 0 }); // start anchor slid along the wall
+    const i = vs.findIndex((v) => v.id === 2);
+    const nn = vs.length;
+    const ang = interiorAngle(vs[(i - 1 + nn) % nn], vs[i], vs[(i + 1) % nn], signedArea(vs) > 0);
+    expect(ang).toBeCloseTo(90, 0); // locked corner preserved
+  });
+
+  it('rejects a wall length when both endpoints are angle-locked', () => {
+    usePlanStore.getState().toggleAngleLock(1); // lock the wall's start corner id1
+    usePlanStore.getState().toggleAngleLock(2); // and its end corner id2
     const before = usePlanStore.getState().geometry.vertices;
-    usePlanStore.getState().setWallLength(0, 2000); // moves id2 → breaks its 90°
+    usePlanStore.getState().setWallLength(0, 2000); // neither end can move without breaking a lock
+    expect(usePlanStore.getState().planError).toBeTruthy();
+    expect(usePlanStore.getState().geometry.vertices).toEqual(before);
+  });
+
+  it('toggleWallLock captures the wall length then releases', () => {
+    usePlanStore.getState().toggleWallLock(0); // wall id1→id2, length 3000
+    expect(usePlanStore.getState().geometry.vertices[0].lenLock).toBe(3000);
+    usePlanStore.getState().toggleWallLock(0);
+    expect(usePlanStore.getState().geometry.vertices[0].lenLock).toBeNull();
+  });
+
+  it('a locked wall length holds its distance while an endpoint is dragged', () => {
+    usePlanStore.getState().toggleWallLock(0); // lock wall id1→id2 at 3000
+    usePlanStore.getState().moveVertex(2, 2500, 400); // drag its end id2 inward
+    const vs = usePlanStore.getState().geometry.vertices;
+    const a = vs.find((v) => v.id === 1)!;
+    const b = vs.find((v) => v.id === 2)!;
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(3000, 0); // length preserved
+  });
+
+  it('rejects editing a length-locked wall directly', () => {
+    usePlanStore.getState().toggleWallLock(0); // lock wall id1→id2 at 3000
+    const before = usePlanStore.getState().geometry.vertices;
+    usePlanStore.getState().setWallLength(0, 2000); // its own length is locked
     expect(usePlanStore.getState().planError).toBeTruthy();
     expect(usePlanStore.getState().geometry.vertices).toEqual(before);
   });

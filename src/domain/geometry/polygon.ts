@@ -134,37 +134,18 @@ function clipSpans(spans: Span[], lo: number, hi: number): Span[] {
   return out;
 }
 
-/** Merge a list of spans into sorted, non-overlapping spans (their union). */
-function unionSpans(spans: Span[]): Span[] {
-  if (spans.length === 0) return [];
-  const s = spans.map((x) => [x[0], x[1]] as Span).sort((a, b) => a[0] - b[0]);
-  const out: Span[] = [s[0]];
-  for (let i = 1; i < s.length; i++) {
-    const last = out[out.length - 1];
-    if (s[i][0] <= last[1] + EPS) last[1] = Math.max(last[1], s[i][1]);
-    else out.push(s[i]);
-  }
-  return out;
-}
-
 /**
- * The u-intervals of a row band `[v0, v1]`, taken as the UNION of the polygon's
- * coverage over the band (its ends + any vertex inside it). A plank is laid
- * wherever any part of the row is inside the polygon and then cut (clipped) to
- * the exact outline — so slanted walls are fully covered with cut planks and no
- * triangular gap remains. A gap that spans the whole band (a real notch) stays
- * uncovered. Rectangle → `[[0, U]]`. Result is clipped to `[0, U]`.
+ * The u-intervals of a row band `[v0, v1]`, taken at the band's CENTRELINE. A
+ * plank runs to the wall at mid-row and is cut (clipped) to the exact outline,
+ * so slanted walls are covered without leaving a big triangular gap — and
+ * without the extra slivers that a full-band union produces near concave corners
+ * and pillars. Rectangle → `[[0, U]]`; a notch on the centreline → several
+ * intervals. Result is clipped to `[0, U]`.
  */
 export function bandIntervals(poly: Pt[], v0: number, v1: number, U: number): Span[] {
   const { minY, maxY } = bbox(poly);
-  const lo = Math.min(v0, v1);
-  const hi = Math.max(v0, v1);
-  const clamp = (v: number): number => Math.max(minY, Math.min(v, maxY - 1e-6));
-  const sampleVs = new Set<number>([clamp(lo), clamp(hi)]);
-  for (const p of poly) if (p.y > lo + EPS && p.y < hi - EPS) sampleVs.add(clamp(p.y));
-  let all: Span[] = [];
-  for (const v of sampleVs) all = all.concat(clipSpans(spansAt(poly, v), 0, U));
-  return unionSpans(all).filter(([a, b]) => b - a > EPS);
+  const vmid = Math.max(minY, Math.min((v0 + v1) / 2, maxY - 1e-6));
+  return clipSpans(spansAt(poly, vmid), 0, U).filter(([a, b]) => b - a > EPS);
 }
 
 /** Axis-aligned rectangle polygon [0,0]→[w,0]→[w,h]→[0,h] (CCW). */

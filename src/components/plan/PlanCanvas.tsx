@@ -69,6 +69,7 @@ type Hit =
   | { kind: 'vertex'; id: number }
   | { kind: 'angle'; id: number }
   | { kind: 'lock'; id: number }
+  | { kind: 'wallLock'; wall: number }
   | { kind: 'pillarHandle'; id: number; corner: Corner }
   | { kind: 'pillar'; id: number }
   | { kind: 'opening'; id: number }
@@ -103,6 +104,7 @@ export function PlanCanvas(): JSX.Element {
   const setWallLength = usePlanStore((s) => s.setWallLength);
   const setVertexAngle = usePlanStore((s) => s.setVertexAngle);
   const toggleAngleLock = usePlanStore((s) => s.toggleAngleLock);
+  const toggleWallLock = usePlanStore((s) => s.toggleWallLock);
   const multi = usePlanStore((s) => s.multi);
   const selectedVertices = usePlanStore((s) => s.selectedVertices);
   const toggleVertexSelection = usePlanStore((s) => s.toggleVertexSelection);
@@ -238,6 +240,24 @@ export function PlanCanvas(): JSX.Element {
     return { ax, ay, lx: ax + font * 1.8, ly: ay };
   };
 
+  /** Screen position of a wall's length lock glyph (mirrors the render). */
+  const wallLockPos = (i: number): { lx: number; ly: number } => {
+    const a = verts[i];
+    const b = verts[(i + 1) % n];
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const len = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+    const label = `${(len / 10).toFixed(1)} cm`;
+    let nx = -(b.y - a.y);
+    let ny = b.x - a.x;
+    const nl = Math.hypot(nx, ny) || 1;
+    nx = (nx / nl) * (ccw ? 1 : -1);
+    ny = (ny / nl) * (ccw ? 1 : -1);
+    return {
+      lx: mid.x + nx * font * 1.2 + label.length * font * 0.27 + font,
+      ly: mid.y + ny * font * 1.2,
+    };
+  };
+
   /** Endpoints + direction of an opening's segment on its wall. */
   const openingSeg = (
     o: { wallIndex: number; offset: number; width: number },
@@ -276,6 +296,8 @@ export function PlanCanvas(): JSX.Element {
       const { ax, ay, lx, ly } = angleCtrl(i);
       if (Math.hypot(p.x - lx, p.y - ly) < font * 1.2) return { kind: 'lock', id: verts[i].id };
       if (Math.hypot(p.x - ax, p.y - ay) < font * 1.6) return { kind: 'angle', id: verts[i].id };
+      const wl = wallLockPos(i);
+      if (Math.hypot(p.x - wl.lx, p.y - wl.ly) < font * 1.2) return { kind: 'wallLock', wall: i };
     }
     for (const b of blocks)
       if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { kind: 'pillar', id: b.id };
@@ -299,6 +321,8 @@ export function PlanCanvas(): JSX.Element {
         return `ang:${h.id}`;
       case 'lock':
         return `lock:${h.id}`;
+      case 'wallLock':
+        return `wlock:${h.wall}`;
       case 'wall':
         return `wall:${h.wall}`;
       case 'pillar':
@@ -314,7 +338,7 @@ export function PlanCanvas(): JSX.Element {
     if (tool === 'move') return 'grab';
     if (tool === 'door' || tool === 'window') return h.kind === 'wall' || h.kind === 'opening' ? 'copy' : 'default';
     if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';
-    if (h.kind === 'lock') return 'pointer';
+    if (h.kind === 'lock' || h.kind === 'wallLock') return 'pointer';
     if (h.kind === 'angle') return 'text';
     if (h.kind === 'pillarHandle') return h.corner === 'nw' || h.corner === 'se' ? 'nwse-resize' : 'nesw-resize';
     if (h.kind === 'pillar') return 'move';
@@ -458,6 +482,8 @@ export function PlanCanvas(): JSX.Element {
     }
     if (h.kind === 'lock') {
       toggleAngleLock(h.id);
+    } else if (h.kind === 'wallLock') {
+      toggleWallLock(h.wall);
     } else if (h.kind === 'angle') {
       const i = verts.findIndex((v) => v.id === h.id);
       const deg = Math.round(interiorAngle(verts[(i - 1 + n) % n], verts[i], verts[(i + 1) % n], ccw));
@@ -518,6 +544,7 @@ export function PlanCanvas(): JSX.Element {
             ny = (ny / nl) * (ccw ? 1 : -1);
             const isStart = geometry.lay.startWall % n === i;
             const hovered = hover === `wall:${i}`;
+            const lenLocked = a.lenLock != null;
             const label = `${(len / 10).toFixed(1)} cm`;
             return (
               <Group key={`wall${i}`}>
@@ -533,11 +560,17 @@ export function PlanCanvas(): JSX.Element {
                   y={mid.y + ny * font * 1.2}
                   text={label}
                   fontSize={font}
-                  fill={hovered ? '#fff' : C.chalk}
-                  fontStyle={hovered ? 'bold' : 'normal'}
+                  fill={hovered ? '#fff' : lenLocked ? C.flag : C.chalk}
+                  fontStyle={hovered || lenLocked ? 'bold' : 'normal'}
                   offsetX={label.length * font * 0.27}
                   offsetY={font / 2}
                   listening={false}
+                />
+                <LockGlyph
+                  cx={mid.x + nx * font * 1.2 + label.length * font * 0.27 + font}
+                  cy={mid.y + ny * font * 1.2}
+                  size={font * (hover === `wlock:${i}` ? 1.35 : 1.1)}
+                  locked={lenLocked}
                 />
                 {isStart && (
                   <Text

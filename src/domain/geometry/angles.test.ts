@@ -45,6 +45,18 @@ describe('constrainDrag', () => {
     const free = square.map((v) => ({ ...v, angleLock: undefined }));
     expect(constrainDrag(free, 3, 60, 90)).toEqual({ x: 60, y: 90 });
   });
+
+  it('keeps a dragged vertex on the circle of a locked wall length', () => {
+    // Wall 3→4 (id3→id4) is length-locked at 100; dragging id3 keeps |id3-id4| = 100.
+    const locked: Vertex[] = [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: 100, y: 0 },
+      { id: 3, x: 100, y: 80, lenLock: 100 }, // locks wall id3→id4 (length 100)
+      { id: 4, x: 0, y: 80 },
+    ];
+    const p = constrainDrag(locked, 3, 130, 10); // drag id3 far off
+    expect(Math.hypot(p.x - locked[3].x, p.y - locked[3].y)).toBeCloseTo(100, 0);
+  });
 });
 
 describe('locksSatisfied', () => {
@@ -56,5 +68,17 @@ describe('locksSatisfied', () => {
       { id: 4, x: 0, y: 80 },
     ];
     expect(locksSatisfied(bad)).toBe(false);
+  });
+
+  it('detects a broken locked wall length', () => {
+    const bad: Vertex[] = [
+      { id: 1, x: 0, y: 0, lenLock: 100 }, // wall id1→id2 should be 100…
+      { id: 2, x: 130, y: 0 }, // …but is 130
+      { id: 3, x: 130, y: 80 },
+      { id: 4, x: 0, y: 80 },
+    ];
+    expect(locksSatisfied(bad)).toBe(false);
+    bad[1].x = 100; // restore the locked length
+    expect(locksSatisfied(bad)).toBe(true);
   });
 });

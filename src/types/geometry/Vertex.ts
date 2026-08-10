@@ -10,4 +10,10 @@ export interface Vertex {
    * dragged. `null`/absent = free corner.
    */
   angleLock?: number | null;
+  /**
+   * Locked length (mm) of the wall that starts at this vertex (edge
+   * vertices[i] → vertices[i+1]), kept while adjacent vertices are dragged.
+   * `null`/absent = free wall.
+   */
+  lenLock?: number | null;
 }

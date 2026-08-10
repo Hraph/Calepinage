@@ -115,6 +115,8 @@ export interface PlanState {
   setVertexAngle: (id: number, deg: number) => void;
   /** Toggle a vertex's angle lock (captures the current angle when locking). */
   toggleAngleLock: (id: number) => void;
+  /** Toggle a wall's length lock (captures the current length when locking). */
+  toggleWallLock: (wallIndex: number) => void;
   /** Toggle multi-point mode (turns on → select mode, empty selection). */
   toggleMulti: () => void;
   /** Add/remove a vertex from the multi-point selection. */
@@ -188,7 +190,7 @@ const commitVerts = (
   reportError: boolean,
 ): Partial<PlanState> => {
   if (!locksSatisfied(vertices)) {
-    return reportError ? { planError: 'Angle verrouillé : modification impossible.' } : {};
+    return reportError ? { planError: 'Verrou actif : modification impossible.' } : {};
   }
   return {
     ...commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, tag),
@@ -431,18 +433,25 @@ export const usePlanStore = create<PlanState>((set) => ({
     set((s) => {
       const vs = s.geometry.vertices;
       const nn = vs.length;
-      const a = vs[wallIndex % nn];
+      const aIdx = wallIndex % nn;
       const bIdx = (wallIndex + 1) % nn;
+      const a = vs[aIdx];
       const b = vs[bIdx];
       const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const nb = {
-        ...b,
-        x: Math.round(a.x + ((b.x - a.x) / L) * len),
-        y: Math.round(a.y + ((b.y - a.y) / L) * len),
-      };
-      const vertices = vs.map((v, i) => (i === bIdx ? nb : v));
+      const ux = (b.x - a.x) / L;
+      const uy = (b.y - a.y) / L;
+      // Prefer moving the end vertex (start stays anchored).
+      const moveEnd = vs.map((v, i) =>
+        i === bIdx ? { ...b, x: Math.round(a.x + ux * len), y: Math.round(a.y + uy * len) } : v,
+      );
+      if (locksSatisfied(moveEnd)) return commitVerts(s, moveEnd, `wall:${wallIndex}`, true);
+      // The end corner is angle-locked: slide the start anchor along the wall
+      // instead, so the length changes without breaking the locked angle.
+      const moveStart = vs.map((v, i) =>
+        i === aIdx ? { ...a, x: Math.round(b.x - ux * len), y: Math.round(b.y - uy * len) } : v,
+      );
       // A wall length must not silently break a locked angle: report on failure.
-      return commitVerts(s, vertices, `wall:${wallIndex}`, true);
+      return commitVerts(s, moveStart, `wall:${wallIndex}`, true);
     }),
 
   setVertexAngle: (id, deg) =>
@@ -471,6 +480,18 @@ export const usePlanStore = create<PlanState>((set) => ({
           ? null
           : Math.round(interiorAngle(vs[(idx - 1 + nn) % nn], vs[idx], vs[(idx + 1) % nn], ccw));
       const vertices = vs.map((v) => (v.id === id ? { ...v, angleLock } : v));
+      return { ...commit(s, { geometry: { ...s.geometry, vertices } }), planError: null };
+    }),
+
+  toggleWallLock: (wallIndex) =>
+    set((s) => {
+      const vs = s.geometry.vertices;
+      const nn = vs.length;
+      const aIdx = wallIndex % nn;
+      const a = vs[aIdx];
+      const b = vs[(wallIndex + 1) % nn];
+      const lenLock = a.lenLock != null ? null : Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+      const vertices = vs.map((v, i) => (i === aIdx ? { ...v, lenLock } : v));
       return { ...commit(s, { geometry: { ...s.geometry, vertices } }), planError: null };
     }),
 
