@@ -49,10 +49,12 @@ function endShape(face: Face, ex: number, dir: -1 | 1): JSX.Element {
   return <rect x={dir === 1 ? ex - 13 : ex} y={42} width={13} height={16} fill="var(--panel)" stroke="var(--rule)" />;
 }
 
-function PlankFaces({ piece, d }: { piece: Piece; d: LayoutResult }): JSX.Element {
-  const full = piece.len >= d.L - EPS;
-  const left: Face = piece.first && !full ? 'coupe' : 'mâle'; //     short end, donneur (toward départ)
-  const right: Face = piece.last && !full ? 'coupe' : 'femelle'; //  short end, receveur (toward next)
+function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
+  // The outer ends of an interval butt a wall or placard, so they are raw cuts —
+  // only the interior ends carry a real mâle/femelle joint. (`wall ends are raw
+  // cuts`, see PLANK_END in domain/constants.)
+  const left: Face = piece.first ? 'coupe' : 'mâle'; //     short end, toward départ / obstacle
+  const right: Face = piece.last ? 'coupe' : 'femelle'; //  short end, toward next / obstacle
   const word = (f: Face): string => (f === 'coupe' ? 'coupe' : f);
   const bodyL = 60;
   const bodyR = 180;
@@ -244,7 +246,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         </button>
       </div>
 
-      <PlankFaces piece={piece} d={d} />
+      <PlankFaces piece={piece} />
       <PieceInfo piece={piece} L={d.L} />
       <CutDiagram piece={piece} d={d} row={row} />
 
