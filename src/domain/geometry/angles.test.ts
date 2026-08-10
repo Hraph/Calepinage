@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { interiorAngle, solveAngleLock } from './angles';
-import type { Pt } from '../../types/geometry';
+import { constrainDrag, interiorAngle, locksSatisfied } from './angles';
+import type { Pt, Vertex } from '../../types/geometry';
 
 describe('interiorAngle', () => {
   const rect: Pt[] = [
@@ -28,12 +28,33 @@ describe('interiorAngle', () => {
   });
 });
 
-describe('solveAngleLock', () => {
-  it('keeps a 90° corner when the neighbour is dragged', () => {
-    const prev = { x: 0, y: 0 };
-    const apex = { x: 100, y: 0 };
-    // Neighbour dragged somewhere off-axis; must be reprojected to keep 90°.
-    const solved = solveAngleLock(prev, apex, { x: 130, y: 250 }, 90);
-    expect(interiorAngle(prev, apex, solved)).toBeCloseTo(90, 6);
+describe('constrainDrag', () => {
+  const square: Vertex[] = [
+    { id: 1, x: 0, y: 0 },
+    { id: 2, x: 100, y: 0, angleLock: 90 },
+    { id: 3, x: 100, y: 80 },
+    { id: 4, x: 0, y: 80 },
+  ];
+
+  it('slides a vertex along a locked neighbour constraint (stays on its line)', () => {
+    const p = constrainDrag(square, 3, 60, 90); // dragged left; must keep x = 100
+    expect(p.x).toBe(100);
+  });
+
+  it('leaves a vertex free when no neighbour is locked', () => {
+    const free = square.map((v) => ({ ...v, angleLock: undefined }));
+    expect(constrainDrag(free, 3, 60, 90)).toEqual({ x: 60, y: 90 });
+  });
+});
+
+describe('locksSatisfied', () => {
+  it('detects a broken locked angle', () => {
+    const bad: Vertex[] = [
+      { id: 1, x: 0, y: 0 },
+      { id: 2, x: 100, y: 0, angleLock: 90 },
+      { id: 3, x: 130, y: 80 }, // not perpendicular → angle ≠ 90°
+      { id: 4, x: 0, y: 80 },
+    ];
+    expect(locksSatisfied(bad)).toBe(false);
   });
 });

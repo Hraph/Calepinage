@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import { bbox, interiorAngle, signedArea, snap } from '../../domain/geometry';
+import { bbox, constrainDrag, interiorAngle, signedArea, snap } from '../../domain/geometry';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { Pt } from '../../types/geometry';
 
@@ -33,6 +33,24 @@ function projectOnEdge(p: Pt, a: Pt, b: Pt): Pt {
 
 type Edit = { kind: 'wall' | 'angle'; ref: number; wx: number; wy: number };
 
+/** What lies under the pointer, from our own geometric hit-test. */
+type Hit =
+  | { kind: 'vertex'; id: number }
+  | { kind: 'angle'; id: number }
+  | { kind: 'lock'; id: number }
+  | { kind: 'wall'; wall: number; foot: Pt }
+  | { kind: 'empty' };
+
+/** Down-press state, used to distinguish a click from a drag. */
+interface Down {
+  hit: Hit;
+  wx: number;
+  wy: number;
+  sx: number;
+  sy: number;
+  moved: boolean;
+}
+
 /**
  * The "mode plan" editor, rendered with react-konva. An infinite pan/zoom canvas
  * with an editable room polygon: draggable vertices, multi-point selection and
@@ -61,12 +79,13 @@ export function PlanCanvas(): JSX.Element {
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
-  const groupRef = useRef<Pt | null>(null);
+  const downRef = useRef<Down | null>(null);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   const [scale, setScale] = useState(0.1);
   const [pos, setPos] = useState<Pt>({ x: 0, y: 0 });
   const [edit, setEdit] = useState<Edit | null>(null);
   const [val, setVal] = useState('');
+  const [hover, setHover] = useState<string | null>(null);
   const fitted = useRef(false);
 
   const verts = geometry.vertices;
@@ -142,27 +161,69 @@ export function PlanCanvas(): JSX.Element {
     setPos({ x: size.w / 2 - cx * ns, y: size.h / 2 - cy * ns });
   };
 
-  const panning = tool === 'move' && selectedVertices.length === 0;
+  const font = wpx(13);
+  const dotR = wpx(6);
+  const sw = wpx(1.5);
 
-  const onStageMouseDown = (): void => {
-    if (tool === 'move' && selectedVertices.length) {
-      const w = world();
-      if (w) groupRef.current = w;
+  const setCursorStyle = (c: string): void => {
+    const st = stageRef.current;
+    if (st) st.container().style.cursor = c;
+  };
+
+  /** Screen positions of a vertex's angle label + lock (mirrors the render). */
+  const angleCtrl = (i: number): { ax: number; ay: number; lx: number; ly: number } => {
+    const cur = verts[i];
+    const prev = verts[(i - 1 + n) % n];
+    const next = verts[(i + 1) % n];
+    let bx = prev.x - cur.x + (next.x - cur.x);
+    let by = prev.y - cur.y + (next.y - cur.y);
+    const bl = Math.hypot(bx, by) || 1;
+    bx /= bl;
+    by /= bl;
+    const ax = cur.x + bx * font * 2.7;
+    const ay = cur.y + by * font * 2.7;
+    return { ax, ay, lx: ax + font * 1.8, ly: ay };
+  };
+
+  /** Our own geometric hit-test — deterministic, no Konva hit-graph quirks. */
+  const hitTest = (p: Pt): Hit => {
+    for (const v of verts) if (Math.hypot(p.x - v.x, p.y - v.y) < dotR * 3.5) return { kind: 'vertex', id: v.id };
+    for (let i = 0; i < n; i++) {
+      const { ax, ay, lx, ly } = angleCtrl(i);
+      if (Math.hypot(p.x - lx, p.y - ly) < font * 1.2) return { kind: 'lock', id: verts[i].id };
+      if (Math.hypot(p.x - ax, p.y - ay) < font * 1.6) return { kind: 'angle', id: verts[i].id };
+    }
+    for (let i = 0; i < n; i++) {
+      const foot = projectOnEdge(p, verts[i], verts[(i + 1) % n]);
+      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6) return { kind: 'wall', wall: i, foot };
+    }
+    return { kind: 'empty' };
+  };
+
+  const hoverKey = (h: Hit): string | null => {
+    switch (h.kind) {
+      case 'vertex':
+        return `v:${h.id}`;
+      case 'angle':
+        return `ang:${h.id}`;
+      case 'lock':
+        return `lock:${h.id}`;
+      case 'wall':
+        return `wall:${h.wall}`;
+      default:
+        return null;
     }
   };
-  const onStageMouseMove = (): void => {
-    if (!groupRef.current) return;
-    const w = world();
-    if (!w) return;
-    moveSelectedBy(w.x - groupRef.current.x, w.y - groupRef.current.y);
-    groupRef.current = w;
-  };
-  const endGroup = (): void => {
-    groupRef.current = null;
+  const cursorFor = (h: Hit): string => {
+    if (tool === 'move') return 'grab';
+    if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';
+    if (h.kind === 'lock') return 'pointer';
+    if (h.kind === 'angle') return 'text';
+    if (h.kind === 'wall') return tool === 'walls' ? 'copy' : tool === 'start' ? 'pointer' : 'text';
+    return 'default';
   };
 
   const openEdit = (ed: Edit, initial: string): void => {
-    if (tool === 'move' || multi) return;
     setVal(initial);
     setEdit(ed);
   };
@@ -176,9 +237,84 @@ export function PlanCanvas(): JSX.Element {
     setEdit(null);
   };
 
-  const font = wpx(13);
-  const dotR = wpx(6);
-  const sw = wpx(1.5);
+  // ── Pointer interaction — everything handled here; shapes are display-only ──
+  const onDown = (e: KonvaEventObject<MouseEvent>): void => {
+    const p = world();
+    if (!p) return;
+    downRef.current = { hit: hitTest(p), wx: p.x, wy: p.y, sx: e.evt.clientX, sy: e.evt.clientY, moved: false };
+  };
+  const onMove = (e: KonvaEventObject<MouseEvent>): void => {
+    const p = world();
+    const d = downRef.current;
+    if (d) {
+      if (p && !d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
+      if (tool === 'move') {
+        if (selectedVertices.length && p) {
+          moveSelectedBy(p.x - d.wx, p.y - d.wy);
+          d.wx = p.x;
+          d.wy = p.y;
+        } else {
+          const dx = e.evt.clientX - d.sx;
+          const dy = e.evt.clientY - d.sy;
+          d.sx = e.evt.clientX;
+          d.sy = e.evt.clientY;
+          setPos((q) => ({ x: q.x + dx, y: q.y + dy }));
+        }
+      } else if (tool === 'select' && d.hit.kind === 'vertex' && d.moved && p) {
+        const s = snapPt(p, d.hit.id);
+        const c = constrainDrag(verts, d.hit.id, Math.round(s.x), Math.round(s.y));
+        moveVertex(d.hit.id, c.x, c.y);
+      }
+      return;
+    }
+    if (!p) return;
+    const h = hitTest(p);
+    setHover(hoverKey(h));
+    setCursorStyle(cursorFor(h));
+  };
+  const onUp = (): void => {
+    const d = downRef.current;
+    downRef.current = null;
+    if (!d || d.moved || tool === 'move') return;
+    const p = world();
+    const h = d.hit;
+    if (tool === 'walls') {
+      if (h.kind === 'wall') {
+        const f = snapPt(h.foot);
+        insertVertex(h.wall, Math.round(f.x), Math.round(f.y));
+      }
+      return;
+    }
+    if (tool === 'start') {
+      if (h.kind === 'wall') setStartWall(h.wall);
+      return;
+    }
+    // Sélection
+    if (h.kind === 'vertex') {
+      if (multi) toggleVertexSelection(h.id);
+      else selectVertex(h.id);
+      return;
+    }
+    if (multi) {
+      if (h.kind === 'empty') clearSelection();
+      return;
+    }
+    if (h.kind === 'lock') {
+      toggleAngleLock(h.id);
+    } else if (h.kind === 'angle') {
+      const i = verts.findIndex((v) => v.id === h.id);
+      const deg = Math.round(interiorAngle(verts[(i - 1 + n) % n], verts[i], verts[(i + 1) % n], ccw));
+      const { ax, ay } = angleCtrl(i);
+      openEdit({ kind: 'angle', ref: h.id, wx: ax, wy: ay }, String(deg));
+    } else if (h.kind === 'wall') {
+      const a = verts[h.wall];
+      const b = verts[(h.wall + 1) % n];
+      const len = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+      openEdit({ kind: 'wall', ref: h.wall, wx: p?.x ?? h.foot.x, wy: p?.y ?? h.foot.y }, (len / 10).toFixed(1));
+    } else {
+      clearSelection();
+    }
+  };
 
   return (
     <div
@@ -189,7 +325,6 @@ export function PlanCanvas(): JSX.Element {
         background: C.panel2,
         borderRadius: 8,
         overflow: 'hidden',
-        cursor: panning ? 'grab' : 'default',
       }}
     >
       <Stage
@@ -200,68 +335,21 @@ export function PlanCanvas(): JSX.Element {
         y={pos.y}
         scaleX={scale}
         scaleY={scale}
-        draggable={panning}
         onWheel={onWheel}
-        onDragMove={(e) => {
-          if (e.target === stageRef.current) setPos({ x: e.target.x(), y: e.target.y() });
-        }}
-        onMouseDown={onStageMouseDown}
-        onMouseMove={onStageMouseMove}
-        onMouseUp={endGroup}
-        onClick={(e) => {
-          // A click on empty canvas clears the selection.
-          if (e.target === e.target.getStage()) clearSelection();
-        }}
-        style={{ background: C.panel2, cursor: panning ? 'grab' : 'default' }}
+        onMouseDown={onDown}
+        onMouseMove={onMove}
+        onMouseUp={onUp}
+        onMouseLeave={onUp}
+        style={{ background: C.panel2 }}
       >
         <Layer>
           {/* Grid */}
           {grid && <GridLines size={size} pos={pos} scale={scale} step={gridStep} sw={sw} />}
 
-          {/* Floor polygon */}
-          <Line
-            points={verts.flatMap((v) => [v.x, v.y])}
-            closed
-            fill="rgba(107,168,190,0.12)"
-            stroke={C.chalk}
-            strokeWidth={sw * 1.6}
-          />
+          {/* Floor polygon fill — not interactive (walls handle the clicks). */}
+          <Line points={verts.flatMap((v) => [v.x, v.y])} closed fill="rgba(107,168,190,0.10)" listening={false} />
 
-          {/* Départ wall highlight */}
-          {(() => {
-            const i = geometry.lay.startWall % n;
-            const a = verts[i];
-            const b = verts[(i + 1) % n];
-            return <Line points={[a.x, a.y, b.x, b.y]} stroke={C.flag} strokeWidth={sw * 3} lineCap="round" />;
-          })()}
-
-          {/* Edge hit lines (insert / start wall / pan) */}
-          {verts.map((a, i) => {
-            const b = verts[(i + 1) % n];
-            return (
-              <Line
-                key={`hit${i}`}
-                points={[a.x, a.y, b.x, b.y]}
-                stroke="rgba(0,0,0,0.001)"
-                strokeWidth={dotR * 2.2}
-                onMouseDown={(e) => {
-                  if (tool === 'move') return; // let the stage pan/group
-                  e.cancelBubble = true;
-                  if (tool === 'walls') {
-                    const w = world();
-                    if (w) {
-                      const foot = snapPt(projectOnEdge(w, a, b));
-                      insertVertex(i, Math.round(foot.x), Math.round(foot.y));
-                    }
-                  } else {
-                    setStartWall(i);
-                  }
-                }}
-              />
-            );
-          })}
-
-          {/* Wall length labels + DÉPART text */}
+          {/* Walls: one clickable line per edge + a display-only length label. */}
           {verts.map((a, i) => {
             const b = verts[(i + 1) % n];
             const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -272,22 +360,27 @@ export function PlanCanvas(): JSX.Element {
             nx = (nx / nl) * (ccw ? 1 : -1);
             ny = (ny / nl) * (ccw ? 1 : -1);
             const isStart = geometry.lay.startWall % n === i;
+            const hovered = hover === `wall:${i}`;
             const label = `${(len / 10).toFixed(1)} cm`;
             return (
-              <Group key={`lbl${i}`}>
+              <Group key={`wall${i}`}>
+                <Line
+                  points={[a.x, a.y, b.x, b.y]}
+                  stroke={isStart ? C.flag : hovered ? '#fff' : C.chalk}
+                  strokeWidth={isStart || hovered ? sw * 3 : sw * 1.6}
+                  lineCap="round"
+                  listening={false}
+                />
                 <Text
                   x={mid.x + nx * font * 1.2}
                   y={mid.y + ny * font * 1.2}
                   text={label}
                   fontSize={font}
-                  fill={C.chalk}
-                  align="center"
+                  fill={hovered ? '#fff' : C.chalk}
+                  fontStyle={hovered ? 'bold' : 'normal'}
                   offsetX={label.length * font * 0.27}
                   offsetY={font / 2}
-                  onClick={(e) => {
-                    e.cancelBubble = true;
-                    openEdit({ kind: 'wall', ref: i, wx: mid.x + nx * font * 1.2, wy: mid.y + ny * font * 1.2 }, (len / 10).toFixed(1));
-                  }}
+                  listening={false}
                 />
                 {isStart && (
                   <Text
@@ -317,39 +410,31 @@ export function PlanCanvas(): JSX.Element {
             const bl = Math.hypot(bx, by) || 1;
             bx /= bl;
             by /= bl;
-            const axp = cur.x + bx * font * 1.8;
-            const ayp = cur.y + by * font * 1.8;
+            const axp = cur.x + bx * font * 2.7;
+            const ayp = cur.y + by * font * 2.7;
             return (
-              <Group key={`ang${i}`}>
+              <Group key={`ang${i}`} listening={false}>
                 <Text
                   x={axp}
                   y={ayp}
                   text={`${deg}°`}
                   fontSize={font * 0.9}
-                  fontStyle={locked ? 'bold' : 'normal'}
-                  fill={locked ? C.flag : C.dim}
+                  fontStyle={locked || hover === `ang:${cur.id}` ? 'bold' : 'normal'}
+                  fill={hover === `ang:${cur.id}` ? '#fff' : locked ? C.flag : C.dim}
                   offsetX={font * 0.9}
                   offsetY={font / 2}
-                  onClick={(e) => {
-                    e.cancelBubble = true;
-                    openEdit({ kind: 'angle', ref: cur.id, wx: axp, wy: ayp }, String(deg));
-                  }}
                 />
                 <LockGlyph
-                  cx={axp + font * 1.6}
+                  cx={axp + font * 1.8}
                   cy={ayp}
-                  size={font * 1.25}
+                  size={font * (hover === `lock:${cur.id}` ? 1.55 : 1.3)}
                   locked={locked}
-                  onClick={(e) => {
-                    e.cancelBubble = true;
-                    toggleAngleLock(cur.id);
-                  }}
                 />
               </Group>
             );
           })}
 
-          {/* Vertices */}
+          {/* Vertices — display only; interaction is handled at the Stage. */}
           {verts.map((v) => {
             const selected = selectedVertices.includes(v.id);
             return (
@@ -357,22 +442,11 @@ export function PlanCanvas(): JSX.Element {
                 key={`v${v.id}`}
                 x={v.x}
                 y={v.y}
-                radius={selected ? dotR * 1.7 : dotR}
+                radius={(selected ? dotR * 1.7 : dotR) * (hover === `v:${v.id}` ? 1.4 : 1)}
                 fill={selected ? C.sel : C.cote}
-                stroke={selected ? '#fff' : C.chalk}
-                strokeWidth={selected ? sw * 1.5 : sw}
-                draggable={tool === 'select' && !multi}
-                onDragMove={(e) => {
-                  const sp = snapPt({ x: e.target.x(), y: e.target.y() }, v.id);
-                  e.target.position(sp);
-                  moveVertex(v.id, Math.round(sp.x), Math.round(sp.y));
-                }}
-                onClick={(e) => {
-                  if (tool === 'move') return; // stage pans / group-moves
-                  e.cancelBubble = true;
-                  if (multi) toggleVertexSelection(v.id);
-                  else selectVertex(v.id);
-                }}
+                stroke={selected || hover === `v:${v.id}` ? '#fff' : C.chalk}
+                strokeWidth={selected || hover === `v:${v.id}` ? sw * 1.5 : sw}
+                listening={false}
               />
             );
           })}
@@ -434,19 +508,16 @@ function LockGlyph({
   cy,
   size,
   locked,
-  onClick,
 }: {
   cx: number;
   cy: number;
   size: number;
   locked: boolean;
-  onClick: (e: KonvaEventObject<MouseEvent>) => void;
 }): JSX.Element {
   const s = size / 22;
   const color = locked ? C.flag : C.dim;
   return (
-    <Group x={cx} y={cy} scaleX={s} scaleY={s} offsetX={11} offsetY={11} onClick={onClick}>
-      <Rect x={-3} y={-3} width={28} height={28} fill="rgba(0,0,0,0.001)" />
+    <Group x={cx} y={cy} scaleX={s} scaleY={s} offsetX={11} offsetY={11} listening={false}>
       <Rect x={3} y={10} width={16} height={11} cornerRadius={2} fill={color} listening={false} />
       <Path
         data={locked ? 'M6 10 V7 a5 5 0 0 1 10 0 V10' : 'M6 10 V7 a5 5 0 0 1 10 0'}

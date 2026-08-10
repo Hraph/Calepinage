@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { enforceLocks, interiorAngle, signedArea } from '../domain/geometry';
+import { constrainDrag, interiorAngle, locksSatisfied, signedArea } from '../domain/geometry';
 import {
   DEFAULT_BLOCKS,
   DEFAULT_FORM,
@@ -16,7 +16,7 @@ import type { PlanForm } from '../types/form';
 import type { Snapshot } from '../types/snapshot';
 
 /** Active tool in the plan editor. */
-export type PlanTool = 'select' | 'walls' | 'piece' | 'pillar' | 'door' | 'window' | 'move';
+export type PlanTool = 'select' | 'walls' | 'start' | 'piece' | 'pillar' | 'door' | 'window' | 'move';
 /** Which surface the canvas shows. */
 export type PlanMode = 'plan' | 'calepinage';
 
@@ -175,21 +175,18 @@ const commit = (s: PlanState, partial: Partial<PlanState>, tag?: string): Partia
   };
 };
 
-/**
- * Commit a new vertex set after enforcing every locked angle. When the locks
- * can't be satisfied, the edit is rejected: silently (drags) or with an error
- * message (discrete edits like a wall length or an angle value).
- */
-const withLocks = (
+/** Commit a validated vertex set; reject (error or silent) if a lock is broken. */
+const commitVerts = (
   s: PlanState,
   vertices: PlanState['geometry']['vertices'],
   tag: string | undefined,
   reportError: boolean,
 ): Partial<PlanState> => {
-  const fixed = enforceLocks(vertices);
-  if (!fixed) return reportError ? { planError: 'Angle verrouillé : modification impossible.' } : {};
+  if (!locksSatisfied(vertices)) {
+    return reportError ? { planError: 'Angle verrouillé : modification impossible.' } : {};
+  }
   return {
-    ...commit(s, { geometry: { ...s.geometry, vertices: fixed }, rowOv: {} }, tag),
+    ...commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, tag),
     planError: null,
   };
 };
@@ -366,9 +363,14 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   moveVertex: (id, x, y) =>
     set((s) => {
-      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, x, y } : v));
-      // Locked angles are held (drag slides along the constraint); silent on fail.
-      return withLocks(s, vertices, `vertex:${id}`, false);
+      // Only the dragged vertex moves; a locked neighbour makes it slide along a
+      // constraint (never fly off), two locked neighbours pin it (no move).
+      const p = constrainDrag(s.geometry.vertices, id, x, y);
+      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, x: p.x, y: p.y } : v));
+      return {
+        ...commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, `vertex:${id}`),
+        planError: null,
+      };
     }),
 
   insertVertex: (wallIndex, x, y) =>
@@ -411,14 +413,21 @@ export const usePlanStore = create<PlanState>((set) => ({
       };
       const vertices = vs.map((v, i) => (i === bIdx ? nb : v));
       // A wall length must not silently break a locked angle: report on failure.
-      return withLocks(s, vertices, `wall:${wallIndex}`, true);
+      return commitVerts(s, vertices, `wall:${wallIndex}`, true);
     }),
 
   setVertexAngle: (id, deg) =>
     set((s) => {
-      // Set the lock; enforceLocks reprojects to satisfy it (and every other lock).
-      const vertices = s.geometry.vertices.map((v) => (v.id === id ? { ...v, angleLock: deg } : v));
-      return withLocks(s, vertices, `angle:${id}`, true);
+      const vs = s.geometry.vertices;
+      const idx = vs.findIndex((v) => v.id === id);
+      if (idx < 0) return {};
+      const nextIdx = (idx + 1) % vs.length;
+      const nextId = vs[nextIdx].id;
+      // Lock the value, then slide the next vertex to realise it.
+      const locked = vs.map((v) => (v.id === id ? { ...v, angleLock: deg } : v));
+      const p = constrainDrag(locked, nextId, locked[nextIdx].x, locked[nextIdx].y);
+      const vertices = locked.map((v) => (v.id === nextId ? { ...v, x: p.x, y: p.y } : v));
+      return commitVerts(s, vertices, `angle:${id}`, true);
     }),
 
   toggleAngleLock: (id) =>
@@ -475,9 +484,9 @@ export const usePlanStore = create<PlanState>((set) => ({
           ? { ...v, x: Math.round(v.x + dx), y: Math.round(v.y + dy) }
           : v,
       );
-      // A full-polygon move is rigid (angles unchanged); a subset move keeps
-      // locked corners fixed via the constraint pass.
-      return withLocks(s, vertices, 'group', false);
+      // A full-polygon move is rigid (angles unchanged); a subset move that would
+      // break a locked corner is rejected silently.
+      return commitVerts(s, vertices, 'group', false);
     }),
 
   clearAll: () =>

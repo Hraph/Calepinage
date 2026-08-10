@@ -6,6 +6,8 @@ import type { Pt, Vertex } from '../types/geometry';
 /** Free-form room shape fed to `toEngineState` (when editing a polygon). */
 export interface GeometryInput {
   vertices: Vertex[];
+  /** Laying frame — only the départ wall index is used here. */
+  lay?: { startWall: number };
 }
 
 /**
@@ -29,7 +31,10 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
   const L = form.lameL;
   const W = form.lameW;
   const { jeu, baie, sens } = form;
-  const uHoriz = sens === 'perp' ? baie === 'E' || baie === 'W' : !(baie === 'E' || baie === 'W');
+
+  let uHoriz = sens === 'perp' ? baie === 'E' || baie === 'W' : !(baie === 'E' || baie === 'W');
+  let flipU = form.wCol === '1';
+  let flipV = form.wRow === '1';
 
   let lar: number;
   let pro: number;
@@ -38,6 +43,16 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
 
   if (geometry && geometry.vertices.length >= 3) {
     const verts = geometry.vertices.map((v) => ({ x: v.x, y: v.y }));
+    const nv = verts.length;
+    // Planks run parallel to the départ wall; no display flip so the calepinage
+    // keeps the same orientation as the plan editor.
+    const sw = ((geometry.lay?.startWall ?? 0) % nv + nv) % nv;
+    const a = verts[sw];
+    const b = verts[(sw + 1) % nv];
+    uHoriz = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+    flipU = false;
+    flipV = false;
+
     const bb = bbox(verts);
     lar = bb.w;
     pro = bb.h;
@@ -79,8 +94,8 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     uHoriz,
     mode: form.mode,
     MIN: Math.max(80, form.minL || 300),
-    flipV: form.wRow === '1',
-    flipU: form.wCol === '1',
+    flipV,
+    flipU,
     step: Math.round(L * form.dec),
     amorce: form.amo,
     sym: form.sym,

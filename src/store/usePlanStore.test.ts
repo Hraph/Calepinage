@@ -353,13 +353,32 @@ describe('usePlanStore — locked angles hold', () => {
     usePlanStore.setState({ geometry: square(), planError: null });
   });
 
-  it('keeps a locked angle when an adjacent wall length changes', () => {
-    usePlanStore.getState().toggleAngleLock(2); // lock corner (3000,0) at 90°
-    usePlanStore.getState().setWallLength(0, 2000); // shorten wall id1→id2
+  it('a dragged vertex slides to keep a locked neighbour angle', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock corner id2 (3000,0) at 90°
+    usePlanStore.getState().moveVertex(3, 2500, 2000); // drag its neighbour id3
     const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[2].x).toBe(3000); // reprojected onto id2's 90° ray
     const ang = interiorAngle(vs[0], vs[1], vs[2], signedArea(vs) > 0);
     expect(ang).toBeCloseTo(90, 0);
+  });
+
+  it('changing a non-adjacent wall keeps a locked angle (no error)', () => {
+    usePlanStore.getState().toggleAngleLock(4); // lock BL id4 (0,2000)
+    usePlanStore.getState().setWallLength(0, 2000); // moves id2 — does not touch id4
     expect(usePlanStore.getState().planError).toBeNull();
+    const vs = usePlanStore.getState().geometry.vertices;
+    const i = vs.findIndex((v) => v.id === 4);
+    const nn = vs.length;
+    const ang = interiorAngle(vs[(i - 1 + nn) % nn], vs[i], vs[(i + 1) % nn], signedArea(vs) > 0);
+    expect(ang).toBeCloseTo(90, 0);
+  });
+
+  it('rejects a wall length that would break an adjacent locked angle', () => {
+    usePlanStore.getState().toggleAngleLock(2); // lock id2
+    const before = usePlanStore.getState().geometry.vertices;
+    usePlanStore.getState().setWallLength(0, 2000); // moves id2 → breaks its 90°
+    expect(usePlanStore.getState().planError).toBeTruthy();
+    expect(usePlanStore.getState().geometry.vertices).toEqual(before);
   });
 
   it('rejects an impossible locked angle with an error, leaving the shape intact', () => {
