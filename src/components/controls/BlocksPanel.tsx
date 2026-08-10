@@ -8,7 +8,7 @@ const FIELDS: Array<[keyof Pick<Block, 'x' | 'y' | 'w' | 'h'>, string]> = [
   ['h', 'Profondeur'],
 ];
 
-/** Placards & setbacks: add, edit dimensions, remove. */
+/** Pillars (no-placement zones): add, edit dimensions, remove. */
 export function BlocksPanel(): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const addBlock = usePlanStore((s) => s.addBlock);
@@ -17,12 +17,12 @@ export function BlocksPanel(): JSX.Element {
 
   return (
     <fieldset>
-      <legend>Placards & retraits</legend>
-      <button onClick={() => addBlock()}>+ Ajouter un bloc</button>
+      <legend>Piliers & retraits</legend>
+      <button onClick={() => addBlock()}>+ Ajouter un pilier</button>
       <div>
         {blocks.length === 0 && (
           <p style={{ color: 'var(--dim)', fontSize: 12, margin: '9px 0 0' }}>
-            Aucun bloc — la pièce est un rectangle plein.
+            Aucun pilier — la pièce est un polygone plein.
           </p>
         )}
         {blocks.map((b) => (

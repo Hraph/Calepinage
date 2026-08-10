@@ -403,3 +403,42 @@ describe('usePlanStore — locked angles hold', () => {
     expect(usePlanStore.getState().geometry.vertices).toEqual(before); // unchanged
   });
 });
+
+describe('usePlanStore — pillars & openings', () => {
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 3000, y: 0 },
+          { id: 3, x: 3000, y: 2000 },
+          { id: 4, x: 0, y: 2000 },
+        ],
+        openings: [],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+      blocks: [],
+    });
+  });
+
+  it('addBlock places a named pillar at a position', () => {
+    usePlanStore.getState().addBlock({ x: 500, y: 600, w: 400, h: 400 });
+    const list = usePlanStore.getState().blocks;
+    const b = list[list.length - 1];
+    expect(b).toMatchObject({ x: 500, y: 600, w: 400, h: 400 });
+    expect(b.nm).toContain('Pilier');
+  });
+
+  it('adds, moves and removes an opening', () => {
+    usePlanStore.getState().addOpening('door', 0, 100, 830);
+    let ops = usePlanStore.getState().geometry.openings;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ kind: 'door', wallIndex: 0, offset: 100, width: 830 });
+    const id = ops[0].id;
+    usePlanStore.getState().updateOpening(id, { offset: 250 });
+    expect(usePlanStore.getState().geometry.openings[0].offset).toBe(250);
+    usePlanStore.getState().removeOpening(id);
+    expect(usePlanStore.getState().geometry.openings).toHaveLength(0);
+  });
+});

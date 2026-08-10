@@ -13,10 +13,11 @@ import {
 } from '../domain/form';
 import type { Block, Row, RowOverrides, StockCut, StockEnd } from '../types/engine';
 import type { PlanForm } from '../types/form';
+import type { Opening, OpeningKind } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
 
 /** Active tool in the plan editor. */
-export type PlanTool = 'select' | 'walls' | 'start' | 'piece' | 'pillar' | 'door' | 'window' | 'move';
+export type PlanTool = 'select' | 'walls' | 'start' | 'pillar' | 'door' | 'window' | 'move';
 /** Which surface the canvas shows. */
 export type PlanMode = 'plan' | 'calepinage';
 
@@ -64,7 +65,7 @@ export interface PlanState {
   future: Tracked[];
 
   setField: <K extends keyof PlanForm>(key: K, value: PlanForm[K]) => void;
-  addBlock: () => void;
+  addBlock: (patch?: Partial<Block>) => void;
   updateBlock: (id: number, patch: Partial<Block>) => void;
   removeBlock: (id: number) => void;
   /** Add a physical stock off-cut with the next auto code (S01, S02, …). */
@@ -104,6 +105,10 @@ export interface PlanState {
   removeVertex: (id: number) => void;
   /** Choose the départ wall (edge index) the first row starts against. */
   setStartWall: (wallIndex: number) => void;
+  /** Add a door/window on a wall (visual only — no effect on the layout). */
+  addOpening: (kind: OpeningKind, wallIndex: number, offset: number, width: number) => void;
+  updateOpening: (id: number, patch: Partial<Opening>) => void;
+  removeOpening: (id: number) => void;
   /** Set a wall's length by moving its end vertex along the wall direction. */
   setWallLength: (wallIndex: number, len: number) => void;
   /** Impose an interior angle at a vertex (reprojects the next vertex) and lock it. */
@@ -232,10 +237,13 @@ export const usePlanStore = create<PlanState>((set) => ({
       return commit(s, patch, `field:${key}`);
     }),
 
-  addBlock: () =>
+  addBlock: (patch) =>
     set((s) =>
       commit(s, {
-        blocks: [...s.blocks, { id: s.seq, x: 0, y: 0, w: 1800, h: 600, nm: 'Placard ' + s.seq }],
+        blocks: [
+          ...s.blocks,
+          { id: s.seq, x: 0, y: 0, w: 800, h: 800, nm: 'Pilier ' + s.seq, ...patch },
+        ],
         seq: s.seq + 1,
       }),
     ),
@@ -396,6 +404,27 @@ export const usePlanStore = create<PlanState>((set) => ({
         geometry: { ...s.geometry, lay: { ...s.geometry.lay, startWall: wallIndex } },
         rowOv: {},
       }),
+    ),
+
+  // Openings are visual only → they never reset the trame (`rowOv`).
+  addOpening: (kind, wallIndex, offset, width) =>
+    set((s) => {
+      const id = s.geometry.openings.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+      return commit(s, {
+        geometry: { ...s.geometry, openings: [...s.geometry.openings, { id, kind, wallIndex, offset, width }] },
+      });
+    }),
+  updateOpening: (id, patch) =>
+    set((s) =>
+      commit(
+        s,
+        { geometry: { ...s.geometry, openings: s.geometry.openings.map((o) => (o.id === id ? { ...o, ...patch } : o)) } },
+        `opening:${id}`,
+      ),
+    ),
+  removeOpening: (id) =>
+    set((s) =>
+      commit(s, { geometry: { ...s.geometry, openings: s.geometry.openings.filter((o) => o.id !== id) } }),
     ),
 
   setWallLength: (wallIndex, len) =>

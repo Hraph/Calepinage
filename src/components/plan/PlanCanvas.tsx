@@ -1,10 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from 'react-konva';
+import { Arc, Circle, Group, Layer, Line, Path, Rect, Stage, Text } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { bbox, constrainDrag, interiorAngle, signedArea, snap } from '../../domain/geometry';
 import { usePlanStore } from '../../store/usePlanStore';
+import type { Block } from '../../types/engine';
 import type { Pt } from '../../types/geometry';
+
+/** Resize a block by dragging `corner` to (mx, my); the opposite corner is fixed. */
+function resizeBlock(b: Block, corner: Corner, mx: number, my: number): Partial<Block> {
+  let x1 = b.x;
+  let y1 = b.y;
+  let x2 = b.x + b.w;
+  let y2 = b.y + b.h;
+  if (corner === 'nw') {
+    x1 = mx;
+    y1 = my;
+  } else if (corner === 'ne') {
+    x2 = mx;
+    y1 = my;
+  } else if (corner === 'se') {
+    x2 = mx;
+    y2 = my;
+  } else {
+    x1 = mx;
+    y2 = my;
+  }
+  return {
+    x: Math.round(Math.min(x1, x2)),
+    y: Math.round(Math.min(y1, y2)),
+    w: Math.round(Math.max(Math.abs(x2 - x1), 100)),
+    h: Math.round(Math.max(Math.abs(y2 - y1), 100)),
+  };
+}
 
 /** Theme colours (Konva draws on canvas, so CSS variables can't be used). */
 const C = {
@@ -14,6 +42,7 @@ const C = {
   cote: '#6BA8BE',
   flag: '#FF6B4F',
   sel: '#8B5CF6',
+  ok: '#7FC9A0',
   panel2: '#111D25',
 };
 
@@ -33,11 +62,16 @@ function projectOnEdge(p: Pt, a: Pt, b: Pt): Pt {
 
 type Edit = { kind: 'wall' | 'angle'; ref: number; wx: number; wy: number };
 
+type Corner = 'nw' | 'ne' | 'se' | 'sw';
+
 /** What lies under the pointer, from our own geometric hit-test. */
 type Hit =
   | { kind: 'vertex'; id: number }
   | { kind: 'angle'; id: number }
   | { kind: 'lock'; id: number }
+  | { kind: 'pillarHandle'; id: number; corner: Corner }
+  | { kind: 'pillar'; id: number }
+  | { kind: 'opening'; id: number }
   | { kind: 'wall'; wall: number; foot: Pt }
   | { kind: 'empty' };
 
@@ -76,6 +110,14 @@ export function PlanCanvas(): JSX.Element {
   const clearSelection = usePlanStore((s) => s.clearSelection);
   const deleteSelected = usePlanStore((s) => s.deleteSelected);
   const moveSelectedBy = usePlanStore((s) => s.moveSelectedBy);
+  const blocks = usePlanStore((s) => s.blocks);
+  const seq = usePlanStore((s) => s.seq);
+  const addBlock = usePlanStore((s) => s.addBlock);
+  const updateBlock = usePlanStore((s) => s.updateBlock);
+  const removeBlock = usePlanStore((s) => s.removeBlock);
+  const addOpening = usePlanStore((s) => s.addOpening);
+  const updateOpening = usePlanStore((s) => s.updateOpening);
+  const removeOpening = usePlanStore((s) => s.removeOpening);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -86,6 +128,8 @@ export function PlanCanvas(): JSX.Element {
   const [edit, setEdit] = useState<Edit | null>(null);
   const [val, setVal] = useState('');
   const [hover, setHover] = useState<string | null>(null);
+  const [selPillar, setSelPillar] = useState<number | null>(null);
+  const [selOpening, setSelOpening] = useState<number | null>(null);
   const fitted = useRef(false);
 
   const verts = geometry.vertices;
@@ -139,19 +183,28 @@ export function PlanCanvas(): JSX.Element {
     setPos({ x: pointer.x - mouseTo.x * ns, y: pointer.y - mouseTo.y * ns });
   };
 
-  // Delete / Backspace removes the selected vertices (never while typing).
+  // Delete / Backspace removes the selected pillar or vertices (not while typing).
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedVertices.length) {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (selOpening != null) {
+        e.preventDefault();
+        removeOpening(selOpening);
+        setSelOpening(null);
+      } else if (selPillar != null) {
+        e.preventDefault();
+        removeBlock(selPillar);
+        setSelPillar(null);
+      } else if (selectedVertices.length) {
         e.preventDefault();
         deleteSelected();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedVertices, deleteSelected]);
+  }, [selectedVertices, deleteSelected, selPillar, removeBlock, selOpening, removeOpening]);
 
   const zoom = (f: number): void => {
     const cx = (size.w / 2 - pos.x) / scale;
@@ -185,13 +238,51 @@ export function PlanCanvas(): JSX.Element {
     return { ax, ay, lx: ax + font * 1.8, ly: ay };
   };
 
+  /** Endpoints + direction of an opening's segment on its wall. */
+  const openingSeg = (
+    o: { wallIndex: number; offset: number; width: number },
+  ): { sx: number; sy: number; ex: number; ey: number; mx: number; my: number; ux: number; uy: number } => {
+    const a = verts[o.wallIndex % n];
+    const b = verts[(o.wallIndex + 1) % n];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / len;
+    const uy = (b.y - a.y) / len;
+    const off = Math.max(0, Math.min(o.offset, len - o.width));
+    const sx = a.x + ux * off;
+    const sy = a.y + uy * off;
+    const ex = a.x + ux * (off + o.width);
+    const ey = a.y + uy * (off + o.width);
+    return { sx, sy, ex, ey, mx: (sx + ex) / 2, my: (sy + ey) / 2, ux, uy };
+  };
+
   /** Our own geometric hit-test — deterministic, no Konva hit-graph quirks. */
   const hitTest = (p: Pt): Hit => {
     for (const v of verts) if (Math.hypot(p.x - v.x, p.y - v.y) < dotR * 3.5) return { kind: 'vertex', id: v.id };
+    // Resize handles of the selected pillar (corners).
+    if (selPillar != null) {
+      const b = blocks.find((bl) => bl.id === selPillar);
+      if (b) {
+        const corners: Array<[Corner, number, number]> = [
+          ['nw', b.x, b.y],
+          ['ne', b.x + b.w, b.y],
+          ['se', b.x + b.w, b.y + b.h],
+          ['sw', b.x, b.y + b.h],
+        ];
+        for (const [corner, cx, cy] of corners)
+          if (Math.hypot(p.x - cx, p.y - cy) < dotR * 2.6) return { kind: 'pillarHandle', id: b.id, corner };
+      }
+    }
     for (let i = 0; i < n; i++) {
       const { ax, ay, lx, ly } = angleCtrl(i);
       if (Math.hypot(p.x - lx, p.y - ly) < font * 1.2) return { kind: 'lock', id: verts[i].id };
       if (Math.hypot(p.x - ax, p.y - ay) < font * 1.6) return { kind: 'angle', id: verts[i].id };
+    }
+    for (const b of blocks)
+      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { kind: 'pillar', id: b.id };
+    for (const o of geometry.openings) {
+      const g = openingSeg(o);
+      const foot = projectOnEdge(p, { x: g.sx, y: g.sy }, { x: g.ex, y: g.ey });
+      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6) return { kind: 'opening', id: o.id };
     }
     for (let i = 0; i < n; i++) {
       const foot = projectOnEdge(p, verts[i], verts[(i + 1) % n]);
@@ -210,15 +301,24 @@ export function PlanCanvas(): JSX.Element {
         return `lock:${h.id}`;
       case 'wall':
         return `wall:${h.wall}`;
+      case 'pillar':
+      case 'pillarHandle':
+        return `pil:${h.id}`;
+      case 'opening':
+        return `op:${h.id}`;
       default:
         return null;
     }
   };
   const cursorFor = (h: Hit): string => {
     if (tool === 'move') return 'grab';
+    if (tool === 'door' || tool === 'window') return h.kind === 'wall' || h.kind === 'opening' ? 'copy' : 'default';
     if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';
     if (h.kind === 'lock') return 'pointer';
     if (h.kind === 'angle') return 'text';
+    if (h.kind === 'pillarHandle') return h.corner === 'nw' || h.corner === 'se' ? 'nwse-resize' : 'nesw-resize';
+    if (h.kind === 'pillar') return 'move';
+    if (h.kind === 'opening') return 'move';
     if (h.kind === 'wall') return tool === 'walls' ? 'copy' : tool === 'start' ? 'pointer' : 'text';
     return 'default';
   };
@@ -264,6 +364,31 @@ export function PlanCanvas(): JSX.Element {
         const s = snapPt(p, d.hit.id);
         const c = constrainDrag(verts, d.hit.id, Math.round(s.x), Math.round(s.y));
         moveVertex(d.hit.id, c.x, c.y);
+      } else if (d.hit.kind === 'pillar' && d.moved && p) {
+        const id = d.hit.id;
+        const b = blocks.find((bl) => bl.id === id);
+        if (b) {
+          updateBlock(id, { x: Math.round(b.x + (p.x - d.wx)), y: Math.round(b.y + (p.y - d.wy)) });
+          d.wx = p.x;
+          d.wy = p.y;
+        }
+      } else if (d.hit.kind === 'pillarHandle' && d.moved && p) {
+        const { id, corner } = d.hit;
+        const b = blocks.find((bl) => bl.id === id);
+        if (b) {
+          const s = snapPt(p);
+          updateBlock(id, resizeBlock(b, corner, s.x, s.y));
+        }
+      } else if (d.hit.kind === 'opening' && d.moved && p) {
+        const id = d.hit.id;
+        const o = geometry.openings.find((op) => op.id === id);
+        if (o) {
+          const a = verts[o.wallIndex % n];
+          const b = verts[(o.wallIndex + 1) % n];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len; // along the wall
+          updateOpening(id, { offset: Math.round(Math.max(0, Math.min(t - o.width / 2, len - o.width))) });
+        }
       }
       return;
     }
@@ -289,7 +414,39 @@ export function PlanCanvas(): JSX.Element {
       if (h.kind === 'wall') setStartWall(h.wall);
       return;
     }
+    if (tool === 'pillar') {
+      if (h.kind === 'pillar' || h.kind === 'pillarHandle') setSelPillar(h.id);
+      else if (p) {
+        addBlock({ x: Math.round(p.x - 400), y: Math.round(p.y - 400), w: 800, h: 800 });
+        setSelPillar(seq); // the new block uses the current seq as its id
+      }
+      return;
+    }
+    if (tool === 'door' || tool === 'window') {
+      if (h.kind === 'opening') setSelOpening(h.id);
+      else if (h.kind === 'wall' && p) {
+        const a = verts[h.wall];
+        const b = verts[(h.wall + 1) % n];
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len;
+        const width = tool === 'door' ? 830 : 1200;
+        addOpening(tool, h.wall, Math.round(Math.max(0, Math.min(t - width / 2, len - width))), width);
+      }
+      return;
+    }
     // Sélection
+    if (h.kind === 'pillar' || h.kind === 'pillarHandle') {
+      setSelPillar(h.id);
+      setSelOpening(null);
+      return;
+    }
+    if (h.kind === 'opening') {
+      setSelOpening(h.id);
+      setSelPillar(null);
+      return;
+    }
+    setSelPillar(null);
+    setSelOpening(null);
     if (h.kind === 'vertex') {
       if (multi) toggleVertexSelection(h.id);
       else selectVertex(h.id);
@@ -395,6 +552,107 @@ export function PlanCanvas(): JSX.Element {
                     listening={false}
                   />
                 )}
+              </Group>
+            );
+          })}
+
+          {/* Pillars (no-placement zones); selected one shows resize handles. */}
+          {blocks.map((b) => {
+            const sel = selPillar === b.id;
+            const hov = hover === `pil:${b.id}`;
+            const corners: Array<[Corner, number, number]> = [
+              ['nw', b.x, b.y],
+              ['ne', b.x + b.w, b.y],
+              ['se', b.x + b.w, b.y + b.h],
+              ['sw', b.x, b.y + b.h],
+            ];
+            return (
+              <Group key={`pil${b.id}`} listening={false}>
+                <Rect
+                  x={b.x}
+                  y={b.y}
+                  width={b.w}
+                  height={b.h}
+                  fill="rgba(255,107,79,0.10)"
+                  stroke={sel || hov ? C.flag : C.dim}
+                  strokeWidth={sel ? sw * 2.2 : sw * 1.3}
+                  dash={[dotR * 1.6, dotR * 1.2]}
+                />
+                <Text
+                  x={b.x + font * 0.4}
+                  y={b.y + font * 0.4}
+                  text={`${b.nm}\n${Math.round(b.w / 10)}×${Math.round(b.h / 10)} cm`}
+                  fontSize={font * 0.82}
+                  lineHeight={1.25}
+                  fill={C.chalk}
+                />
+                {sel &&
+                  corners.map(([c, cx, cy]) => (
+                    <Rect
+                      key={c}
+                      x={cx - dotR}
+                      y={cy - dotR}
+                      width={dotR * 2}
+                      height={dotR * 2}
+                      fill={C.flag}
+                      stroke="#fff"
+                      strokeWidth={sw}
+                    />
+                  ))}
+              </Group>
+            );
+          })}
+
+          {/* Openings (doors / windows) — visual only. */}
+          {geometry.openings.map((o) => {
+            const g = openingSeg(o);
+            const sel = selOpening === o.id;
+            const hov = hover === `op:${o.id}`;
+            const col = o.kind === 'door' ? C.ok : C.cote;
+            const nx = -g.uy * (ccw ? 1 : -1);
+            const ny = g.ux * (ccw ? 1 : -1);
+            return (
+              <Group key={`op${o.id}`} listening={false}>
+                {/* Cut the wall visually, then draw the opening span. */}
+                <Line points={[g.sx, g.sy, g.ex, g.ey]} stroke={C.panel2} strokeWidth={sw * 4.5} />
+                <Line
+                  points={[g.sx, g.sy, g.ex, g.ey]}
+                  stroke={sel ? '#fff' : col}
+                  strokeWidth={sel || hov ? sw * 3 : sw * 2}
+                />
+                {o.kind === 'door' ? (
+                  <Arc
+                    x={g.sx}
+                    y={g.sy}
+                    innerRadius={0}
+                    outerRadius={o.width}
+                    angle={90}
+                    rotation={(Math.atan2(g.uy, g.ux) * 180) / Math.PI}
+                    stroke={col}
+                    strokeWidth={sw}
+                  />
+                ) : (
+                  <Line
+                    points={[
+                      g.sx + nx * o.width * 0.16,
+                      g.sy + ny * o.width * 0.16,
+                      g.ex + nx * o.width * 0.16,
+                      g.ey + ny * o.width * 0.16,
+                    ]}
+                    stroke={col}
+                    strokeWidth={sw}
+                  />
+                )}
+                <Text
+                  x={g.mx + nx * font * 1.1}
+                  y={g.my + ny * font * 1.1}
+                  text={`${o.kind === 'door' ? 'Porte' : 'Fenêtre'} ${Math.round(o.width / 10)} cm`}
+                  fontSize={font * 0.72}
+                  fill={col}
+                  align="center"
+                  offsetX={font * 2.4}
+                  offsetY={font / 2}
+                />
               </Group>
             );
           })}
