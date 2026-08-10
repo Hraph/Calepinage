@@ -30,6 +30,9 @@ export class LayoutEngine {
    *               fit across all still-computed rows (not the frozen, laid ones)
    * @param laid   frozen geometry of laid ("posé") rows, keyed by row name; these
    *               rows are replayed as-is instead of recomputed
+   * @param validated  names of rows validated as laid by hand but stock-neutral:
+   *               computed & rendered (planks count as fresh), but they neither
+   *               consume the reuse pool nor feed their own off-cuts back into it
    */
   compute(
     s: EngineState,
@@ -37,6 +40,7 @@ export class LayoutEngine {
     OV: RowOverrides = {},
     seed: Cut[] = [],
     laid: Record<string, Row> = {},
+    validated: Set<string> = new Set(),
   ): LayoutResult {
     const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN, polyLay } = s;
     const { originX, originY } = s;
@@ -119,6 +123,9 @@ export class LayoutEngine {
       const v1 = v + w;
       const ripped = Math.abs(w - W) > EPS;
       const RN = 'R' + String(i + 1).padStart(2, '0');
+      // Stock-neutral validated row: its planks still count as fresh (below), but
+      // they create no reuse slot and produce no off-cut, so the pool is untouched.
+      const neutral = validated.has(RN);
       // Row coverage carved from the room polygon (a rectangle yields [[0, U]]),
       // then pillars carve their full-span footprint out of it.
       let ivs: Array<[number, number]> = bandIntervals(polyLay, v0, v1, U);
@@ -261,8 +268,11 @@ export class LayoutEngine {
             iv: ivx,
           };
           pieces.push(piece);
-          if (p >= L - EPS) {
-            fresh++; // a full plank is always fresh, no reuse slot
+          if (neutral || p >= L - EPS) {
+            // Full plank, or any plank of a validated (stock-neutral) row: fresh,
+            // no reuse slot. A neutral cut plank keeps `prod: null` — its off-cut
+            // is handled by hand, off the app's books.
+            fresh++;
           } else {
             const role = first && last ? 'single' : first ? 'first' : 'last';
             slots.push({ piece, row: RN, need: p, role, ivKey: key, ripped });

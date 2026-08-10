@@ -20,17 +20,24 @@ function rowArea(row: Row): number {
 }
 
 /**
- * Split the layout into laid vs remaining, a row counting as laid when its
- * geometry is frozen (present in `laid`, keyed by row name). Pure.
+ * Split the layout into laid vs remaining. A row counts as laid when its
+ * geometry is frozen (present in `laid`) OR it is validated by hand and
+ * stock-neutral (name in `validated`). The two states are mutually exclusive.
+ * Pure.
  */
-export function computeProgress(d: LayoutResult, laid: Record<string, Row>): Progress {
+export function computeProgress(
+  d: LayoutResult,
+  laid: Record<string, Row>,
+  validated: string[] = [],
+): Progress {
+  const validatedSet = new Set(validated);
   let posedRows = 0;
   let laidArea = 0;
   let laidBoards = 0;
   let totalBoards = 0;
   for (const row of d.rows) {
     totalBoards += row.pieces.length;
-    if (laid[row.name]) {
+    if (laid[row.name] || validatedSet.has(row.name)) {
       posedRows++;
       laidArea += rowArea(row);
       laidBoards += row.pieces.length;

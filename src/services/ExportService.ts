@@ -16,6 +16,7 @@ export class ExportService {
     rowOv: RowOverrides,
     seq: number,
     laid: Record<string, Row>,
+    validated: string[],
     date: string,
     stock: StockCut[] = [],
     stockSeq = 1,
@@ -96,7 +97,7 @@ export class ExportService {
         rangDeRive: rnd(d.edge),
         controleSommeRangs: `${Math.round(S)} + ${2 * d.jeu} + ${SK2} = ${Math.round(S + 2 * d.jeu + SK2)}`,
       },
-      _etat: buildSnapshot(form, blocks, rowOv, seq, laid, stock, stockSeq),
+      _etat: buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq),
     };
   }
 }

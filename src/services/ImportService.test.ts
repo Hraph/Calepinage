@@ -14,6 +14,7 @@ const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
   rowOv: { '0:0': [{ len: 900, touched: true }, { len: 1300, touched: false }] },
   laid: {},
+  validated: [],
   seq: 4,
   stock: [{ id: 1, code: 'S01', len: 800, end: 'male' }],
   stockSeq: 2,

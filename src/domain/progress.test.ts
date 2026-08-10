@@ -30,4 +30,17 @@ describe('computeProgress', () => {
     expect(p.laidArea).toBe(0);
     expect(p.laidBoards).toBe(0);
   });
+
+  it('counts stock-neutral validated rows as posed too', () => {
+    const d = engine.compute(toEngineState(DEFAULT_FORM), [], {});
+    const laid = { [d.rows[0].name]: d.rows[0] };
+    const validated = [d.rows[1].name];
+
+    const p = computeProgress(d, laid, validated);
+    const posedBoards = d.rows[0].pieces.length + d.rows[1].pieces.length;
+
+    expect(p.posedRows).toBe(2); // one laid + one validated
+    expect(p.laidBoards).toBe(posedBoards);
+    expect(p.laidArea).toBeGreaterThan(0);
+  });
 });

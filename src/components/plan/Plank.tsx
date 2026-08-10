@@ -12,6 +12,8 @@ export interface PlankProps {
   selected: boolean;
   /** Row validated as laid ("posé") — tinted green and pinned. */
   laid: boolean;
+  /** Row validated by hand but stock-neutral — tinted amber and pinned. */
+  validated: boolean;
   ripped: boolean;
   reuse: boolean;
   /** Cut from a user-supplied physical stock off-cut — distinct tint + code. */
@@ -28,8 +30,8 @@ export interface PlankProps {
 
 /** A single plank segment: base rect + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, laid, ripped, reuse, stockReuse, code, showReuseSymbol, flag, onSelect, onEdit } = props;
-  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : selected ? 'var(--cote)' : '#0F1A21';
+  const { x, y, w, h, tone, dataKey, selected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, onSelect, onEdit } = props;
+  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected ? 'var(--cote)' : '#0F1A21';
   return (
     <>
       <rect
@@ -41,13 +43,14 @@ export function Plank(props: PlankProps): JSX.Element {
         height={h}
         fill={tone}
         stroke={stroke}
-        strokeWidth={selected || laid || flag ? SC * 2.5 : SC}
+        strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
         onPointerDown={onSelect}
         onDoubleClick={onEdit}
       />
       {flag && <rect x={x} y={y} width={w} height={h} fill="var(--flag)" opacity={0.3} pointerEvents="none" />}
       {ripped && <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" pointerEvents="none" />}
       {laid && <rect x={x} y={y} width={w} height={h} fill="var(--ok)" opacity={0.22} pointerEvents="none" />}
+      {validated && <rect x={x} y={y} width={w} height={h} fill="var(--cote)" opacity={0.22} pointerEvents="none" />}
       {reuse && (
         <rect
           x={x + SC * 1.5}

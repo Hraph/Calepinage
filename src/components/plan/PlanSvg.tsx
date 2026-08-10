@@ -31,6 +31,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const sel = usePlanStore((s) => s.sel);
   const laid = usePlanStore((s) => s.laid);
+  const validated = usePlanStore((s) => s.validated);
   const showLabels = usePlanStore((s) => s.form.lbls);
   const rowNums = usePlanStore((s) => s.rowNums);
   const setSel = usePlanStore((s) => s.setSel);
@@ -107,6 +108,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           dataKey={rk}
           selected={!!sel && sel === rk}
           laid={!!laid[rk]}
+          validated={validated.includes(rk)}
           ripped={r.ripped}
           reuse={p.src === 'chute'}
           stockReuse={!!p.fromStock}
@@ -200,7 +202,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
 
   const handles: JSX.Element[] = [];
   d.rows.forEach((r) => {
-    if (laid[r.name]) return; // laid rows are frozen — no joint handles
+    if (laid[r.name] || validated.includes(r.name)) return; // frozen or validated rows: no joint handles
     r.ivs.forEach((iv) => {
       if (iv.f === null) return;
       const [hx1, hy1] = px(iv.a + iv.f, r.v0);

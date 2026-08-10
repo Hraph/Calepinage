@@ -7,8 +7,8 @@ import { DEFAULT_FORM, buildSnapshot } from '../../domain/form';
 describe('ExportImportPanel', () => {
   it('applies a pasted export document to the store', () => {
     render(<ExportImportPanel />);
-    const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7, {}, [], 1);
-    // 5th arg is `laid` ({}); positional signature unchanged in shape.
+    const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7, {}, [], [], 1);
+    // args: form, blocks, rowOv, seq, laid ({}), validated ([]), stock ([]), stockSeq.
     const doc = { format: 'calepinage-parquet', version: 1, _etat: snap };
 
     fireEvent.change(screen.getByPlaceholderText(/Le JSON exporté/), {

@@ -34,7 +34,7 @@ export const better = (a: CutMetrics, b: CutMetrics): boolean =>
   problemCount(a) < problemCount(b) ||
   (problemCount(a) === problemCount(b) && a.lossPct < b.lossPct - 1e-6);
 
-/** Evaluate one candidate patch, keeping laid rows frozen. */
+/** Evaluate one candidate patch, keeping laid rows frozen and validated rows neutral. */
 function evaluate(
   form: PlanForm,
   geometry: GeometryInput | undefined,
@@ -42,9 +42,10 @@ function evaluate(
   blocks: Block[],
   ov: RowOverrides,
   laid: Record<string, Row>,
+  validated: Set<string>,
 ): CutMetrics {
   return analyzeCuts(
-    engine.compute(toEngineState({ ...form, ...patch }, geometry), blocks, ov, [], laid),
+    engine.compute(toEngineState({ ...form, ...patch }, geometry), blocks, ov, [], laid, validated),
   );
 }
 
@@ -76,11 +77,13 @@ export async function optimize(
   blocks: Block[],
   _rowOv: RowOverrides,
   laid: Record<string, Row>,
+  validated: Set<string>,
   onProgress?: (fraction: number) => void,
 ): Promise<OptReport> {
-  // Laid rows stay frozen (passed to the engine); slide the free pattern only.
+  // Laid rows stay frozen and validated rows stay neutral (passed to the engine);
+  // slide the free pattern only.
   const ov: RowOverrides = {};
-  const before = analyzeCuts(engine.compute(toEngineState(form, geometry), blocks, ov, [], laid));
+  const before = analyzeCuts(engine.compute(toEngineState(form, geometry), blocks, ov, [], laid, validated));
 
   const cands = candidates(form);
   let best = before;
@@ -88,7 +91,7 @@ export async function optimize(
   const BATCH = 32;
 
   for (let i = 0; i < cands.length; i++) {
-    const m = evaluate(form, geometry, cands[i], blocks, ov, laid);
+    const m = evaluate(form, geometry, cands[i], blocks, ov, laid, validated);
     if (better(m, best)) {
       best = m;
       bestPatch = cands[i];

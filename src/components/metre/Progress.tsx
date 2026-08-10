@@ -5,8 +5,11 @@ import type { LayoutResult } from '../../types/engine';
 /** Running "laid vs remaining" tally, fed by validated (green) rows. */
 export function Progress({ d }: { d: LayoutResult }): JSX.Element {
   const laid = usePlanStore((s) => s.laid);
+  const validated = usePlanStore((s) => s.validated);
   const unlockAll = usePlanStore((s) => s.unlockAll);
-  const p = computeProgress(d, laid);
+  const p = computeProgress(d, laid, validated);
+  // Only count validated names that still map to an existing row.
+  const neutralCount = d.rows.filter((r) => validated.includes(r.name)).length;
 
   const restRows = p.totalRows - p.posedRows;
   const restArea = Math.max(0, p.totalArea - p.laidArea);
@@ -20,6 +23,7 @@ export function Progress({ d }: { d: LayoutResult }): JSX.Element {
         <span className="ok">
           {p.posedRows} rang{p.posedRows > 1 ? 's' : ''} · {p.laidArea.toFixed(2)} m² · {p.laidBoards} lame
           {p.laidBoards > 1 ? 's' : ''}
+          {neutralCount > 0 && ` (dont ${neutralCount} hors stock)`}
         </span>
       </div>
       <div className="row">

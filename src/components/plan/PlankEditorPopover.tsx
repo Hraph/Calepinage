@@ -214,10 +214,12 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
 export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const pas = usePlanStore((s) => s.form.pas);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
+  const isValidated = usePlanStore((s) => s.validated.includes(editKey));
   const setPieceLength = usePlanStore((s) => s.setPieceLength);
   const resetPiece = usePlanStore((s) => s.resetPiece);
   const resetInterval = usePlanStore((s) => s.resetInterval);
   const toggleLock = usePlanStore((s) => s.toggleLock);
+  const toggleValidated = usePlanStore((s) => s.toggleValidated);
 
   const row = d.rows.find((r) => r.name === editKey);
   if (!row) return null;
@@ -226,7 +228,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
   const ivx = piece.iv;
   const iv = row.ivs.find((o) => Number(o.key.split(':')[1]) === ivx) ?? null;
   const pcs = row.pieces.filter((p) => p.iv === ivx);
-  const editable = !isLaid && iv !== null && pcs.length >= 1;
+  const editable = !isLaid && !isValidated && iv !== null && pcs.length >= 1;
 
   return (
     <div
@@ -305,21 +307,35 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
           Rang posé — géométrie figée. Déverrouille pour le rendre modifiable.
         </div>
       )}
-      {!isLaid && !editable && (
+      {isValidated && (
+        <div style={{ fontSize: 11, color: 'var(--cote)', margin: '0 0 6px' }}>
+          Rang validé — posé à la main, neutre pour le stock (ni chute ni Sxx).
+        </div>
+      )}
+      {!isLaid && !isValidated && !editable && (
         <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
           Rang sans joint réglable (lames entières ou coupé par un placard).
         </div>
       )}
 
-      <div className="duo" style={{ marginTop: 3 }}>
-        <button
-          onClick={() => toggleLock(row)}
-          style={isLaid ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
-        >
-          {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
-        </button>
-        {editable && iv && <button onClick={() => resetInterval(iv.key)}>Réinitialiser</button>}
-      </div>
+      <label
+        style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 11, color: 'var(--cote)', margin: '0 0 6px', cursor: 'pointer' }}
+      >
+        <input type="checkbox" checked={isValidated} onChange={() => toggleValidated(row.name)} />
+        <span>Posé hors stock (chutes / Sxx ignorés)</span>
+      </label>
+
+      {!isValidated && (
+        <div className="duo" style={{ marginTop: 3 }}>
+          <button
+            onClick={() => toggleLock(row)}
+            style={isLaid ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
+          >
+            {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
+          </button>
+          {editable && iv && <button onClick={() => resetInterval(iv.key)}>Réinitialiser</button>}
+        </div>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@ export function usePersistence(): void {
   const geometry = usePlanStore((s) => s.geometry);
   const rowOv = usePlanStore((s) => s.rowOv);
   const laid = usePlanStore((s) => s.laid);
+  const validated = usePlanStore((s) => s.validated);
   const seq = usePlanStore((s) => s.seq);
   const stock = usePlanStore((s) => s.stock);
   const stockSeq = usePlanStore((s) => s.stockSeq);
@@ -49,7 +50,7 @@ export function usePersistence(): void {
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       const where = await storage.save(
-        buildSnapshot(form, blocks, rowOv, seq, laid, stock, stockSeq, geometry),
+        buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq, geometry),
       );
       const h = new Date().toLocaleTimeString('fr-FR', {
         hour: '2-digit',
@@ -61,5 +62,5 @@ export function usePersistence(): void {
         .setSaveStatus(where ? `Enregistré à ${h} — ${where}` : 'Sauvegarde indisponible ici');
     }, 600);
     return () => clearTimeout(timer.current);
-  }, [form, blocks, geometry, rowOv, laid, seq, stock, stockSeq, loading]);
+  }, [form, blocks, geometry, rowOv, laid, validated, seq, stock, stockSeq, loading]);
 }

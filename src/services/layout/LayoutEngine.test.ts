@@ -152,6 +152,44 @@ describe('LayoutEngine — physical stock reuse', () => {
   });
 });
 
+describe('LayoutEngine — stock-neutral validated rows', () => {
+  const seed = (): ReturnType<typeof seedCuts> =>
+    seedCuts([{ id: 1, code: 'S01', len: 2000, end: 'male' }]);
+
+  it('counts a validated row as fresh but neither consumes nor produces reuse', () => {
+    const base = engine.compute(st(), defaultBlocks(), {}, seed());
+    // Validate every row → the whole layout is stock-neutral.
+    const validated = new Set(base.rows.map((r) => r.name));
+    const d = engine.compute(st(), defaultBlocks(), {}, seed(), {}, validated);
+
+    const pieces = d.rows.flatMap((r) => r.pieces);
+    expect(d.reused).toBe(0);
+    expect(pieces.every((p) => p.src === 'neuve')).toBe(true);
+    expect(pieces.every((p) => p.from === null)).toBe(true);
+    expect(pieces.every((p) => p.prod === null)).toBe(true);
+    expect(pieces.some((p) => p.fromStock)).toBe(false);
+    // Physical stock S01 is never touched.
+    expect(d.cuts.find((c) => c.code === 'S01')?.usedBy ?? null).toBeNull();
+    // Every plank of a validated row counts as fresh to buy.
+    expect(d.planks).toBe(pieces.length);
+    // Area is still posed (geometry unchanged by validation).
+    expect(d.posed).toBeCloseTo(base.posed, 6);
+  });
+
+  it('leaves the stock intact for the still-computed rows', () => {
+    const base = engine.compute(st(), defaultBlocks(), {}, seed());
+    const consumer = base.cuts.find((c) => c.code === 'S01')?.usedBy;
+    expect(consumer).toBeTruthy();
+    // Validating a DIFFERENT row must not rob the stock: S01 is still consumed.
+    const other = base.rows.find((r) => r.name !== consumer)!.name;
+    const d = engine.compute(st(), defaultBlocks(), {}, seed(), {}, new Set([other]));
+    expect(d.cuts.find((c) => c.code === 'S01')?.usedBy).toBeTruthy();
+    // The validated row itself carries no stock piece.
+    const orow = d.rows.find((r) => r.name === other)!;
+    expect(orow.pieces.some((p) => p.fromStock)).toBe(false);
+  });
+});
+
 describe('LayoutEngine — fixed end-joint convention', () => {
   const bigStock = (end: 'male' | 'femelle' | 'rien'): StockCut[] =>
     Array.from({ length: 30 }, (_, k) => ({ id: k + 1, code: `S${k}`, len: 2200, end }));

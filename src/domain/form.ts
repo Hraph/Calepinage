@@ -65,6 +65,7 @@ export function buildSnapshot(
   rowOv: RowOverrides,
   seq: number,
   laid: Record<string, Row>,
+  validated: string[],
   stock: StockCut[],
   stockSeq: number,
   geometry: StoredGeometry = rectGeometry(form.lar, form.pro, form.skew),
@@ -93,6 +94,7 @@ export function buildSnapshot(
     blocks,
     rowOv,
     laid,
+    validated,
     seq,
     stock,
     stockSeq,
@@ -105,6 +107,7 @@ export function readSnapshot(s: Snapshot): {
   blocks: Block[];
   rowOv: RowOverrides;
   laid: Record<string, Row>;
+  validated: string[];
   seq: number;
   stock: StockCut[];
   stockSeq: number;
@@ -144,6 +147,7 @@ export function readSnapshot(s: Snapshot): {
     blocks: Array.isArray(s.blocks) ? s.blocks : [],
     rowOv: s.rowOv ?? {},
     laid: s.laid ?? {},
+    validated: Array.isArray(s.validated) ? s.validated : [],
     seq: s.seq || DEFAULT_SEQ,
     stock: Array.isArray(s.stock) ? s.stock : DEFAULT_STOCK,
     stockSeq: s.stockSeq || DEFAULT_STOCK_SEQ,

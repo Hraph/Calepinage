@@ -15,8 +15,10 @@ export function useLayout(): LayoutResult {
   const rowOv = usePlanStore((s) => s.rowOv);
   const stock = usePlanStore((s) => s.stock);
   const laid = usePlanStore((s) => s.laid);
+  const validated = usePlanStore((s) => s.validated);
   return useMemo(
-    () => engine.compute(toEngineState(form, geometry), blocks, rowOv, seedCuts(stock), laid),
-    [form, geometry, blocks, rowOv, stock, laid],
+    () =>
+      engine.compute(toEngineState(form, geometry), blocks, rowOv, seedCuts(stock), laid, new Set(validated)),
+    [form, geometry, blocks, rowOv, stock, laid, validated],
   );
 }

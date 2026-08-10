@@ -30,6 +30,12 @@ export interface PlanState {
   rowOv: RowOverrides;
   /** Frozen geometry of laid ("posé") rows, keyed by row name (e.g. "R08"). */
   laid: Record<string, Row>;
+  /**
+   * Rows validated as already laid by hand but stock-neutral (e.g. "R03"):
+   * their planks count as fresh, but they neither consume nor produce reuse
+   * off-cuts (chutes / Sxx). Mutually exclusive with `laid` for a given name.
+   */
+  validated: string[];
   /** Selected row name, or null. */
   sel: string | null;
   /** Canvas mode: edit the plan (walls) or view the calepinage (planks). */
@@ -94,6 +100,8 @@ export interface PlanState {
   resetOverrides: () => void;
   /** Toggle a row's "laid" state, freezing (or releasing) its full geometry. */
   toggleLock: (row: Row) => void;
+  /** Toggle a row's stock-neutral "validated" state (posé à la main, hors stock). */
+  toggleValidated: (name: string) => void;
   unlockAll: () => void;
   setSel: (name: string | null) => void;
   applySnapshot: (snapshot: Snapshot) => void;
@@ -154,7 +162,7 @@ export interface PlanState {
 /** The business-state slice tracked by the undo/redo history (same as persisted). */
 type Tracked = Pick<
   PlanState,
-  'form' | 'blocks' | 'geometry' | 'rowOv' | 'laid' | 'seq' | 'stock' | 'stockSeq'
+  'form' | 'blocks' | 'geometry' | 'rowOv' | 'laid' | 'validated' | 'seq' | 'stock' | 'stockSeq'
 >;
 
 /** Changing these inputs must NOT reset manual row overrides. */
@@ -172,6 +180,7 @@ const snapshot = (s: PlanState): Tracked => ({
   geometry: s.geometry,
   rowOv: s.rowOv,
   laid: s.laid,
+  validated: s.validated,
   seq: s.seq,
   stock: s.stock,
   stockSeq: s.stockSeq,
@@ -246,6 +255,7 @@ export const usePlanStore = create<PlanState>((set) => ({
   geometry: DEFAULT_GEOMETRY,
   rowOv: {},
   laid: {},
+  validated: [],
   sel: null,
   mode: 'calepinage',
   tool: 'select',
@@ -365,16 +375,28 @@ export const usePlanStore = create<PlanState>((set) => ({
       if (laid[row.name]) delete laid[row.name];
       // Freeze the full computed geometry so nothing can resize a laid row.
       else laid[row.name] = structuredClone(row);
-      return commit(s, { laid });
+      // A row is never both laid and validated: freezing clears its neutral flag.
+      const validated = s.validated.filter((n) => n !== row.name);
+      return commit(s, { laid, validated });
     }),
 
-  unlockAll: () => set((s) => commit(s, { laid: {} })),
+  toggleValidated: (name) =>
+    set((s) => {
+      const has = s.validated.includes(name);
+      const validated = has ? s.validated.filter((n) => n !== name) : [...s.validated, name];
+      // Mutually exclusive with `laid`: validating a row releases its frozen geometry.
+      const laid = { ...s.laid };
+      if (!has && laid[name]) delete laid[name];
+      return commit(s, { validated, laid }, 'validated');
+    }),
+
+  unlockAll: () => set((s) => commit(s, { laid: {}, validated: [] })),
 
   setSel: (key) => set({ sel: key }),
 
   applySnapshot: (snapshot) =>
     set(() => {
-      const { form, blocks, geometry, rowOv, laid, seq, stock, stockSeq } = readSnapshot(snapshot);
+      const { form, blocks, geometry, rowOv, laid, validated, seq, stock, stockSeq } = readSnapshot(snapshot);
       // Full replacement (load or import): start history fresh.
       runTag = null;
       return {
@@ -383,6 +405,7 @@ export const usePlanStore = create<PlanState>((set) => ({
         geometry,
         rowOv,
         laid,
+        validated,
         seq,
         stock,
         stockSeq,

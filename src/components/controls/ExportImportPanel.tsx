@@ -14,6 +14,7 @@ export function ExportImportPanel(): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const rowOv = usePlanStore((s) => s.rowOv);
   const laid = usePlanStore((s) => s.laid);
+  const validated = usePlanStore((s) => s.validated);
   const seq = usePlanStore((s) => s.seq);
   const stock = usePlanStore((s) => s.stock);
   const stockSeq = usePlanStore((s) => s.stockSeq);
@@ -30,6 +31,7 @@ export function ExportImportPanel(): JSX.Element {
       rowOv,
       seq,
       laid,
+      validated,
       new Date().toISOString(),
       stock,
       stockSeq,

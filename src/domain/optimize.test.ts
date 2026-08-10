@@ -27,7 +27,7 @@ describe('optimize', () => {
   const cst: PlanForm = { ...DEFAULT_FORM, mode: 'const' };
 
   it('never returns a strictly worse placement and stays consistent', async () => {
-    const rep = await optimize(cst, undefined, DEFAULT_BLOCKS, {}, {});
+    const rep = await optimize(cst, undefined, DEFAULT_BLOCKS, {}, {}, new Set());
     expect(rep.evaluated).toBeGreaterThan(0);
     // after is never worse than before
     expect(problemCount(rep.after)).toBeLessThanOrEqual(problemCount(rep.before));
@@ -45,7 +45,7 @@ describe('optimize', () => {
 
   it('reports progress reaching 1', async () => {
     const calls: number[] = [];
-    await optimize(cst, undefined, DEFAULT_BLOCKS, {}, {}, (f) => calls.push(f));
+    await optimize(cst, undefined, DEFAULT_BLOCKS, {}, {}, new Set(), (f) => calls.push(f));
     expect(calls[calls.length - 1]).toBe(1);
     expect(calls.every((f) => f >= 0 && f <= 1)).toBe(true);
   });
@@ -55,14 +55,14 @@ describe('optimize', () => {
     const step = Math.max(form.pas, 10);
     const sweep = Math.floor((form.lameL - 100) / step) + 1;
     const expected = 1 + 3 * sweep; // balanced + 3 dec fractions × amorce sweep
-    const rep = await optimize(form, undefined, DEFAULT_BLOCKS, {}, {});
+    const rep = await optimize(form, undefined, DEFAULT_BLOCKS, {}, {}, new Set());
     expect(rep.evaluated).toBe(expected);
   });
 
   it('may switch to constant offset when it yields a cleaner placement', async () => {
     // A layout with a small end cut that a constant offset can avoid.
     const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal', lar: 4550, pro: 2400, skew: 0 };
-    const rep = await optimize(form, undefined, [], {}, {});
+    const rep = await optimize(form, undefined, [], {}, {}, new Set());
     if (rep.improved) expect(rep.patch).not.toBeNull();
     // Whatever the outcome, the result is never worse than the baseline.
     expect(problemCount(rep.after)).toBeLessThanOrEqual(problemCount(rep.before));
@@ -75,7 +75,7 @@ describe('optimize', () => {
       { ...DEFAULT_FORM, mode: 'bal', wRow: '0', wCol: '1', lar: 4550, pro: 2400, skew: 0 },
     ];
     for (const form of forms) {
-      const rep = await optimize(form, undefined, [], {}, {});
+      const rep = await optimize(form, undefined, [], {}, {}, new Set());
       if (rep.patch) {
         expect(Object.keys(rep.patch).sort()).toEqual(['amo', 'dec', 'mode']);
         expect(rep.patch).not.toHaveProperty('wRow');

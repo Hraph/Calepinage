@@ -52,6 +52,7 @@ export class SnapshotMigrator {
       blocks: Array.isArray(doc.blocks) ? (doc.blocks as Block[]) : [],
       rowOv: (doc.rowOv as RowOverrides) ?? {},
       laid: (doc.laid as Record<string, Row>) ?? {},
+      validated: Array.isArray(doc.validated) ? (doc.validated as string[]) : [],
       seq: typeof doc.seq === 'number' ? doc.seq : 1,
       stock: Array.isArray(doc.stock) ? (doc.stock as StockCut[]) : [],
       stockSeq: typeof doc.stockSeq === 'number' ? doc.stockSeq : 1,
