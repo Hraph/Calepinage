@@ -133,6 +133,9 @@ export function PlanCanvas(): JSX.Element {
   const [hover, setHover] = useState<string | null>(null);
   const [selPillar, setSelPillar] = useState<number | null>(null);
   const [selOpening, setSelOpening] = useState<number | null>(null);
+  // Transient measurement (measure tool): a live A→B ruler, never persisted.
+  const [measure, setMeasure] = useState<{ a: Pt; b: Pt } | null>(null);
+  const measureAnchor = useRef<Pt | null>(null);
   const fitted = useRef(false);
 
   const verts = geometry.vertices;
@@ -175,6 +178,39 @@ export function PlanCanvas(): JSX.Element {
   const snapPt = (p: Pt, exclude?: number): Pt =>
     snap(p, { grid, gridStep, magnet, vertices: verts.filter((v) => v.id !== exclude), magnetDist: wpx(14) });
 
+  /**
+   * Snap for the measure tool: prefer geometry over the grid so a point can land
+   * ON a wall (vertices first, then wall edges), falling back to grid/raw. Without
+   * this the grid snap would pull points off any non-grid-aligned wall.
+   */
+  const snapMeasure = (p: Pt): Pt => {
+    if (magnet) {
+      const md = wpx(14);
+      let bv: Pt | null = null;
+      let bvd = md;
+      for (const v of verts) {
+        const d = Math.hypot(p.x - v.x, p.y - v.y);
+        if (d < bvd) {
+          bvd = d;
+          bv = { x: v.x, y: v.y };
+        }
+      }
+      if (bv) return bv;
+      let bw: Pt | null = null;
+      let bwd = md;
+      for (let i = 0; i < n; i++) {
+        const f = projectOnEdge(p, verts[i], verts[(i + 1) % n]);
+        const d = Math.hypot(p.x - f.x, p.y - f.y);
+        if (d < bwd) {
+          bwd = d;
+          bw = { x: Math.round(f.x), y: Math.round(f.y) };
+        }
+      }
+      if (bw) return bw;
+    }
+    return snapPt(p);
+  };
+
   const onWheel = (e: KonvaEventObject<WheelEvent>): void => {
     e.evt.preventDefault();
     const stage = stageRef.current;
@@ -208,6 +244,11 @@ export function PlanCanvas(): JSX.Element {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedVertices, deleteSelected, selPillar, removeBlock, selOpening, removeOpening]);
+
+  // Leaving the measure tool clears the transient ruler.
+  useEffect(() => {
+    if (tool !== 'measure') setMeasure(null);
+  }, [tool]);
 
   const zoom = (f: number): void => {
     const cx = (size.w / 2 - pos.x) / scale;
@@ -336,6 +377,7 @@ export function PlanCanvas(): JSX.Element {
     }
   };
   const cursorFor = (h: Hit): string => {
+    if (tool === 'measure') return 'crosshair';
     if (tool === 'move') return 'grab';
     if (tool === 'door' || tool === 'window') return h.kind === 'wall' || h.kind === 'opening' ? 'copy' : 'default';
     if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';
@@ -367,10 +409,24 @@ export function PlanCanvas(): JSX.Element {
     const p = world();
     if (!p) return;
     downRef.current = { hit: hitTest(p), wx: p.x, wy: p.y, sx: e.evt.clientX, sy: e.evt.clientY, moved: false };
+    if (tool === 'measure') {
+      const a = snapMeasure(p);
+      measureAnchor.current = a;
+      setMeasure({ a, b: a });
+    }
   };
   const onMove = (e: KonvaEventObject<MouseEvent>): void => {
     const p = world();
     const d = downRef.current;
+    if (tool === 'measure') {
+      if (d && p) {
+        if (!d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
+        if (measureAnchor.current) setMeasure({ a: measureAnchor.current, b: snapMeasure(p) });
+      }
+      setHover(null);
+      setCursorStyle('crosshair');
+      return;
+    }
     if (d) {
       if (p && !d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
       if (tool === 'move') {
@@ -426,6 +482,12 @@ export function PlanCanvas(): JSX.Element {
   const onUp = (): void => {
     const d = downRef.current;
     downRef.current = null;
+    if (tool === 'measure') {
+      // The live A→B was updated in onMove; keep it after a drag, clear a bare click.
+      measureAnchor.current = null;
+      if (!d?.moved) setMeasure(null);
+      return;
+    }
     if (!d || d.moved || tool === 'move') return;
     const p = world();
     const h = d.hit;
@@ -488,9 +550,9 @@ export function PlanCanvas(): JSX.Element {
       toggleWallLock(h.wall);
     } else if (h.kind === 'angle') {
       const i = verts.findIndex((v) => v.id === h.id);
-      const deg = Math.round(interiorAngle(verts[(i - 1 + n) % n], verts[i], verts[(i + 1) % n], ccw));
+      const deg = interiorAngle(verts[(i - 1 + n) % n], verts[i], verts[(i + 1) % n], ccw);
       const { ax, ay } = angleCtrl(i);
-      openEdit({ kind: 'angle', ref: h.id, wx: ax, wy: ay }, String(deg));
+      openEdit({ kind: 'angle', ref: h.id, wx: ax, wy: ay }, deg.toFixed(1));
     } else if (h.kind === 'wall') {
       const a = verts[h.wall];
       const b = verts[(h.wall + 1) % n];
@@ -696,7 +758,7 @@ export function PlanCanvas(): JSX.Element {
           {verts.map((cur, i) => {
             const prev = verts[(i - 1 + n) % n];
             const next = verts[(i + 1) % n];
-            const deg = Math.round(interiorAngle(prev, cur, next, ccw));
+            const label = `${interiorAngle(prev, cur, next, ccw).toFixed(1)}°`;
             const locked = cur.angleLock != null;
             let bx = prev.x - cur.x + (next.x - cur.x);
             let by = prev.y - cur.y + (next.y - cur.y);
@@ -710,11 +772,11 @@ export function PlanCanvas(): JSX.Element {
                 <Text
                   x={axp}
                   y={ayp}
-                  text={`${deg}°`}
+                  text={label}
                   fontSize={font * 0.9}
                   fontStyle={locked || hover === `ang:${cur.id}` ? 'bold' : 'normal'}
                   fill={hover === `ang:${cur.id}` ? '#fff' : locked ? C.flag : C.dim}
-                  offsetX={font * 0.9}
+                  offsetX={label.length * font * 0.9 * 0.27}
                   offsetY={font / 2}
                 />
                 <LockGlyph
@@ -743,6 +805,45 @@ export function PlanCanvas(): JSX.Element {
               />
             );
           })}
+
+          {/* Measure tool — transient A→B ruler with a distance label. */}
+          {tool === 'measure' &&
+            measure &&
+            (() => {
+              const { a, b } = measure;
+              const len = Math.hypot(b.x - a.x, b.y - a.y);
+              if (len < 1) return null;
+              const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+              const label = `${(len / 10).toFixed(1)} cm`;
+              let nx = -(b.y - a.y);
+              let ny = b.x - a.x;
+              const nl = Math.hypot(nx, ny) || 1;
+              nx /= nl;
+              ny /= nl;
+              return (
+                <Group listening={false}>
+                  <Line
+                    points={[a.x, a.y, b.x, b.y]}
+                    stroke={C.ok}
+                    strokeWidth={sw * 1.6}
+                    dash={[wpx(6), wpx(4)]}
+                    lineCap="round"
+                  />
+                  <Circle x={a.x} y={a.y} radius={dotR} fill={C.ok} />
+                  <Circle x={b.x} y={b.y} radius={dotR} fill={C.ok} />
+                  <Text
+                    x={mid.x + nx * font * 1.2}
+                    y={mid.y + ny * font * 1.2}
+                    text={label}
+                    fontSize={font}
+                    fill={C.ok}
+                    fontStyle="bold"
+                    offsetX={label.length * font * 0.27}
+                    offsetY={font / 2}
+                  />
+                </Group>
+              );
+            })()}
         </Layer>
       </Stage>
 

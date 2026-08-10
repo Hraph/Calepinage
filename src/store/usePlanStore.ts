@@ -18,7 +18,7 @@ import type { Opening, OpeningKind } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
 
 /** Active tool in the plan editor. */
-export type PlanTool = 'select' | 'walls' | 'start' | 'pillar' | 'door' | 'window' | 'move';
+export type PlanTool = 'select' | 'walls' | 'start' | 'pillar' | 'door' | 'window' | 'move' | 'measure';
 /** Which surface the canvas shows. */
 export type PlanMode = 'plan' | 'calepinage';
 
