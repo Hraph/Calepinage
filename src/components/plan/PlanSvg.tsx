@@ -1,21 +1,16 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { EPS, SNAP } from '../../domain/constants';
+import { EPS } from '../../domain/constants';
 import { fmt } from '../../utils/format';
 import { pieceFlag } from '../../domain/cutQuality';
 import { usePlanStore } from '../../store/usePlanStore';
 import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
 import { Plank } from './Plank';
-import { BlockShape, type Corner } from './BlockShape';
 import { PhaseHandle } from './PhaseHandle';
 import { Dimensions } from './Dimensions';
-import type { Baie, Block, LayoutResult, Piece } from '../../types/engine';
+import type { Baie, LayoutResult, Piece } from '../../types/engine';
 
-type Drag =
-  | { kind: 'handle'; key: string; a: number }
-  | { kind: 'move'; id: number; p0: DOMPoint; o: Block }
-  | { kind: 'size'; id: number; corner: Corner; p0: DOMPoint; o: Block };
-
-const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
+/** Only the trame joint handle is draggable here; pillars are edited in "mode plan". */
+type Drag = { kind: 'handle'; key: string; a: number };
 
 interface PlanSvgProps {
   d: LayoutResult;
@@ -53,38 +48,8 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       const dd = dRef.current;
       const store = usePlanStore.getState();
       const pt = toMM(e);
-      if (drag.kind === 'handle') {
-        const q = e.shiftKey ? 1 : store.form.pas || 5;
-        store.setRowOverride(drag.key, Math.round((uFromMM(pt, dd) - drag.a) / q) * q);
-        return;
-      }
-      const o = drag.o;
-      const dx = pt.x - drag.p0.x;
-      const dy = pt.y - drag.p0.y;
-      const sn = (v: number): number => Math.round(v / SNAP) * SNAP;
-      const { lar, pro } = store.form;
-      if (drag.kind === 'move') {
-        store.updateBlock(drag.id, {
-          x: clamp(sn(o.x + dx), 0, lar - o.w),
-          y: clamp(sn(o.y + dy), 0, pro - o.h),
-        });
-      } else {
-        // Resize from the grabbed corner: the opposite corner stays put.
-        const min = 100;
-        const c = drag.corner;
-        let { x, y, w, h } = o;
-        if (c.includes('e')) w = clamp(sn(o.x + o.w + dx), o.x + min, lar) - o.x;
-        if (c.includes('w')) {
-          x = clamp(sn(o.x + dx), 0, o.x + o.w - min);
-          w = o.x + o.w - x;
-        }
-        if (c.includes('s')) h = clamp(sn(o.y + o.h + dy), o.y + min, pro) - o.y;
-        if (c.includes('n')) {
-          y = clamp(sn(o.y + dy), 0, o.y + o.h - min);
-          h = o.y + o.h - y;
-        }
-        store.updateBlock(drag.id, { x, y, w, h });
-      }
+      const q = e.shiftKey ? 1 : store.form.pas || 5;
+      store.setRowOverride(drag.key, Math.round((uFromMM(pt, dd) - drag.a) / q) * q);
     };
     const up = (): void => {
       dragRef.current = null;
@@ -101,9 +66,12 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const Wm = d.lar;
   const Pm = d.pro;
   const outline = outlinePath(d, px);
-  const holes = blocks.map((b) => `M${b.x} ${b.y} h${b.w} v${b.h} h${-b.w} Z`).join(' ');
+  // Pillars are stored in room coords; the plan is drawn normalised by the
+  // polygon origin, so shift them to match the floor/planks.
+  const nblocks = blocks.map((b) => ({ ...b, x: b.x - d.originX, y: b.y - d.originY }));
+  const holes = nblocks.map((b) => `M${b.x} ${b.y} h${b.w} v${b.h} h${-b.w} Z`).join(' ');
   const inBlk = (x: number, y: number): boolean =>
-    blocks.some((b) => x > b.x - EPS && x < b.x + b.w + EPS && y > b.y - EPS && y < b.y + b.h + EPS);
+    nblocks.some((b) => x > b.x - EPS && x < b.x + b.w + EPS && y > b.y - EPS && y < b.y + b.h + EPS);
 
   const planks: JSX.Element[] = [];
   const labels: JSX.Element[] = [];
@@ -189,14 +157,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const startHandle = (e: ReactPointerEvent, key: string, a: number): void => {
     e.preventDefault();
     dragRef.current = { kind: 'handle', key, a };
-  };
-  const startMove = (e: ReactPointerEvent, b: Block): void => {
-    e.preventDefault();
-    dragRef.current = { kind: 'move', id: b.id, p0: toMM(e), o: { ...b } };
-  };
-  const startSize = (e: ReactPointerEvent, b: Block, corner: Corner): void => {
-    e.preventDefault();
-    dragRef.current = { kind: 'size', id: b.id, corner, p0: toMM(e), o: { ...b } };
   };
 
   // Void strips exposed on laid rows (moved placard / out-of-square wall).
@@ -302,8 +262,14 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
         })}
       <path d={outline} fill="none" stroke="var(--chalk)" strokeWidth={SC * 3} />
       <line x1={bw[0]} y1={bw[1]} x2={bw[2]} y2={bw[3]} stroke="var(--cote)" strokeWidth={SC * 7} />
-      {blocks.map((b) => (
-        <BlockShape key={b.id} block={b} onMoveStart={(e) => startMove(e, b)} onSizeStart={(e, corner) => startSize(e, b, corner)} />
+      {/* Pillars: static here (edited in "mode plan"), shown with their size. */}
+      {nblocks.map((b) => (
+        <g key={b.id} pointerEvents="none">
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="none" stroke="var(--flag)" strokeWidth={SC * 2} strokeDasharray={`${SC * 6} ${SC * 4}`} />
+          <text x={b.x + b.w / 2} y={b.y + b.h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={90} fill="var(--flag)">
+            {b.nm} · {Math.round(b.w / 10)}×{Math.round(b.h / 10)}
+          </text>
+        </g>
       ))}
       {handles}
       <Dimensions d={d} px={px} />

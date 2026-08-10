@@ -47,8 +47,8 @@ describe('bandIntervals', () => {
     ]);
   });
 
-  it('slanted wall → a shortened interval (conservative min-coverage)', () => {
-    // Right edge slants from (100,0) to (80,100).
+  it('slanted wall → interval reaches the wall (union over the band) for cut planks', () => {
+    // Right edge slants from (100,0) to (80,100); union over the band reaches 100.
     const p: Pt[] = [
       { x: 0, y: 0 },
       { x: 100, y: 0 },
@@ -57,6 +57,6 @@ describe('bandIntervals', () => {
     ];
     const [span] = bandIntervals(p, 0, 100, 100);
     expect(span[0]).toBeCloseTo(0, 3);
-    expect(span[1]).toBeCloseTo(80, 3);
+    expect(span[1]).toBeCloseTo(100, 3);
   });
 });

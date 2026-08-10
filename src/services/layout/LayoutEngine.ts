@@ -38,6 +38,7 @@ export class LayoutEngine {
     laid: Record<string, Row> = {},
   ): LayoutResult {
     const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN, polyLay } = s;
+    const { originX, originY } = s;
     const gapMin = 2 * W;
     // Rows tile the full V; an out-of-square wall is expressed by the polygon
     // (`polyLay`) and clipped per row via `bandIntervals`, not by narrowing rows.
@@ -51,10 +52,13 @@ export class LayoutEngine {
           ? [(W + reste) / 2, ...Array(Math.max(n - 1, 0)).fill(W), (W + reste) / 2]
           : [...Array(n).fill(W), reste];
 
-    // Blocks projected into the (u, v) laying frame.
+    // Blocks projected into the (u, v) laying frame — normalised by the polygon
+    // origin so they line up with `polyLay` (which starts at the bbox min).
     const bs = blocks.map((b) => {
-      const ax = (uHoriz ? b.x : b.y) - jeu;
-      const av = (uHoriz ? b.y : b.x) - jeu;
+      const bx = b.x - originX;
+      const by = b.y - originY;
+      const ax = (uHoriz ? bx : by) - jeu;
+      const av = (uHoriz ? by : bx) - jeu;
       const lu = uHoriz ? b.w : b.h;
       const lv = uHoriz ? b.h : b.w;
       const u0 = flipU ? U - (ax + lu) : ax;

@@ -59,6 +59,9 @@ export interface EngineState {
   polyLay: import('./geometry/Pt').Pt[];
   /** Gross room floor area (mm²), before deducting pillars — used for `surf`. */
   surfGross: number;
+  /** Room polygon bbox min (mm): blocks are normalised by it to match `polyLay`. */
+  originX: number;
+  originY: number;
   /** Plank length (mm). */
   L: number;
   /** Plank width (mm). */

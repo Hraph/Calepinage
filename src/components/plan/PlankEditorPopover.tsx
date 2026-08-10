@@ -1,7 +1,8 @@
 import { EPS } from '../../domain/constants';
+import { wallCrossings } from '../../domain/geometry';
 import { fmt } from '../../utils/format';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { LayoutResult, Piece } from '../../types/engine';
+import type { LayoutResult, Piece, Row } from '../../types/engine';
 
 interface PlankEditorPopoverProps {
   d: LayoutResult;
@@ -129,6 +130,79 @@ function PieceInfo({ piece, L }: { piece: Piece; L: number }): JSX.Element {
   );
 }
 
+/** Boundary u-values of the span containing `u` at heights v0 and v1 of the row. */
+function cutBounds(d: LayoutResult, row: Row, u: number): { l0: number; l1: number; r0: number; r1: number } | null {
+  const v0 = row.v0;
+  const v1 = Math.min(row.v0 + row.w, d.V) - 0.5;
+  const span = (v: number): [number, number] | null => {
+    const c = wallCrossings(d.polyLay, v);
+    for (let i = 0; i + 1 < c.length; i += 2) if (u >= c[i] - 1 && u <= c[i + 1] + 1) return [c[i], c[i + 1]];
+    return null;
+  };
+  const s0 = span(v0);
+  const s1 = span(v1);
+  if (!s0 || !s1) return null;
+  return { l0: s0[0], l1: s1[0], r0: s0[1], r1: s1[1] };
+}
+
+/**
+ * Top-view cut schematic of the plank: its actual clipped shape (square or
+ * bevelled ends against a slanted wall), the used length and — for an angled
+ * end — the cut angle in degrees. Nothing for a full, square plank.
+ */
+function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row }): JSX.Element | null {
+  const full = piece.len >= d.L - EPS;
+  const b = cutBounds(d, row, piece.u + piece.len / 2);
+  const dv = Math.max(1, row.w);
+  const angleOf = (du: number): number => Math.round((Math.atan2(dv, Math.abs(du)) * 180) / Math.PI);
+  const leftDu = b && piece.first ? b.l1 - b.l0 : 0;
+  const rightDu = b && piece.last ? b.r1 - b.r0 : 0;
+  const leftAng = angleOf(leftDu);
+  const rightAng = angleOf(rightDu);
+  const bevelL = piece.first && Math.abs(leftDu) > 3;
+  const bevelR = piece.last && Math.abs(rightDu) > 3;
+  if (full && !bevelL && !bevelR) return null; // square full plank, nothing to cut
+
+  const W = 220;
+  const H = 34;
+  const x0 = 8;
+  const y0 = 8;
+  const sl = bevelL ? (leftDu > 0 ? 16 : -16) : 0; // exaggerated visual bevel
+  const sr = bevelR ? (rightDu > 0 ? 16 : -16) : 0;
+  // Top-view outline; angled ends shift the top corners by the slant sign.
+  const poly = [
+    [x0 + (sl < 0 ? -sl : 0), y0],
+    [x0 + W - (sr < 0 ? -sr : 0), y0],
+    [x0 + W - (sr > 0 ? sr : 0), y0 + H],
+    [x0 + (sl > 0 ? sl : 0), y0 + H],
+  ]
+    .map((p) => p.join(','))
+    .join(' ');
+  return (
+    <div style={{ margin: '0 0 8px' }}>
+      <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 2px' }}>
+        Découpe — {piece.src === 'chute' ? `chute ${piece.from ?? ''}` : `lame ${fmt(d.L)} mm`}
+      </div>
+      <svg viewBox="0 0 236 64" style={{ width: '100%', display: 'block' }} role="img" aria-label="Schéma de découpe">
+        <polygon points={poly} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
+        <text x={x0 + W / 2} y={y0 + H / 2 + 4} textAnchor="middle" fontSize={13} fontWeight="bold" fill="#0F1A21">
+          {fmt(piece.len)}
+        </text>
+        {bevelL && (
+          <text x={x0 + 2} y={y0 + H + 16} fontSize={11} fill="var(--flag)" fontWeight="bold">
+            {leftAng}°
+          </text>
+        )}
+        {bevelR && (
+          <text x={x0 + W - 2} y={y0 + H + 16} textAnchor="end" fontSize={11} fill="var(--flag)" fontWeight="bold">
+            {rightAng}°
+          </text>
+        )}
+      </svg>
+    </div>
+  );
+}
+
 /**
  * Inline editor for a row. If the row is still open and has an adjustable joint,
  * it exposes the run's single degree of freedom (first + last board length, the
@@ -196,6 +270,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
 
       <PlankFaces piece={piece} d={d} />
       <PieceInfo piece={piece} L={d.L} />
+      <CutDiagram piece={piece} d={d} row={row} />
 
       {editable && (
         <>

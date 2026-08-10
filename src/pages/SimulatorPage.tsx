@@ -8,7 +8,6 @@ import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
 import { OptimizePanel } from '../components/controls/OptimizePanel';
 import { StockPanel } from '../components/controls/StockPanel';
-import { BlocksPanel } from '../components/controls/BlocksPanel';
 import { ExportImportPanel } from '../components/controls/ExportImportPanel';
 import { SavePanel } from '../components/controls/SavePanel';
 import { PlanEditor } from '../components/plan/PlanEditor';
@@ -43,7 +42,6 @@ export function SimulatorPage(): JSX.Element {
           <PoseControls />
           <OptimizePanel />
           <StockPanel />
-          <BlocksPanel />
           <ExportImportPanel />
           <SavePanel />
         </div>

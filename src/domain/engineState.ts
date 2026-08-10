@@ -40,6 +40,8 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
   let pro: number;
   let polyLay: Pt[];
   let surfGross: number;
+  let originX = 0;
+  let originY = 0;
 
   if (geometry && geometry.vertices.length >= 3) {
     const verts = geometry.vertices.map((v) => ({ x: v.x, y: v.y }));
@@ -56,6 +58,8 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     const bb = bbox(verts);
     lar = bb.w;
     pro = bb.h;
+    originX = bb.minX;
+    originY = bb.minY;
     // Normalise to the origin, inset by the perimeter gap, then map room → laying
     // frame (uHoriz swaps the axes; jeu offsets to the usable area). No flips.
     const norm = verts.map((p) => ({ x: p.x - bb.minX, y: p.y - bb.minY }));
@@ -104,5 +108,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     V,
     polyLay,
     surfGross,
+    originX,
+    originY,
   };
 }

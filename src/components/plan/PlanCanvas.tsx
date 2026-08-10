@@ -756,6 +756,41 @@ export function PlanCanvas(): JSX.Element {
           </button>
         ))}
       </div>
+
+      {/* Delete button for the selected pillar (Suppr also works). */}
+      {selPillar != null &&
+        (() => {
+          const b = blocks.find((bl) => bl.id === selPillar);
+          if (!b) return null;
+          return (
+            <button
+              type="button"
+              title="Supprimer le pilier"
+              onClick={() => {
+                removeBlock(selPillar);
+                setSelPillar(null);
+              }}
+              style={{
+                position: 'absolute',
+                left: (b.x + b.w) * scale + pos.x - 11,
+                top: b.y * scale + pos.y - 11,
+                width: 22,
+                height: 22,
+                borderRadius: 11,
+                border: '2px solid #fff',
+                background: C.flag,
+                color: '#fff',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: 13,
+                lineHeight: 1,
+                padding: 0,
+              }}
+            >
+              ×
+            </button>
+          );
+        })()}
     </div>
   );
 }
