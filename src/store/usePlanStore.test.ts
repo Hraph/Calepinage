@@ -282,6 +282,28 @@ describe('usePlanStore — angles & wall length', () => {
     expect(usePlanStore.getState().geometry.vertices[1]).toMatchObject({ id: 2, x: 2500, y: 0 });
   });
 
+  it('makeWallHorizontal rotates the whole polygon so the wall is flat, keeping lengths', () => {
+    // A tilted quad; wall 0 (id1→id2) runs up-right at ~45°.
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 1000, y: 1000 },
+          { id: 3, x: 0, y: 2000 },
+          { id: 4, x: -1000, y: 1000 },
+        ],
+        openings: [],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+    });
+    const g0 = usePlanStore.getState().geometry.vertices;
+    const wall0 = Math.hypot(g0[1].x - g0[0].x, g0[1].y - g0[0].y);
+    usePlanStore.getState().makeWallHorizontal(0);
+    const vs = usePlanStore.getState().geometry.vertices;
+    expect(vs[0].y).toBe(vs[1].y); // wall 0 is now horizontal
+    expect(Math.hypot(vs[1].x - vs[0].x, vs[1].y - vs[0].y)).toBeCloseTo(wall0, 0); // rigid
+  });
+
   it('toggleAngleLock captures the current angle then releases', () => {
     usePlanStore.getState().toggleAngleLock(2);
     expect(usePlanStore.getState().geometry.vertices[1].angleLock).toBe(90);

@@ -102,6 +102,7 @@ export function PlanCanvas(): JSX.Element {
   const insertVertex = usePlanStore((s) => s.insertVertex);
   const setStartWall = usePlanStore((s) => s.setStartWall);
   const setWallLength = usePlanStore((s) => s.setWallLength);
+  const makeWallHorizontal = usePlanStore((s) => s.makeWallHorizontal);
   const setVertexAngle = usePlanStore((s) => s.setVertexAngle);
   const toggleAngleLock = usePlanStore((s) => s.toggleAngleLock);
   const toggleWallLock = usePlanStore((s) => s.toggleWallLock);
@@ -769,6 +770,40 @@ export function PlanCanvas(): JSX.Element {
             color: C.chalk,
           }}
         />
+      )}
+
+      {/* "Make the départ wall horizontal" — rotates the whole polygon rigidly.
+          Offered only for the départ wall (the layout's reference edge). */}
+      {edit && edit.kind === 'wall' && edit.ref === geometry.lay.startWall % n && (
+        <button
+          type="button"
+          title="Rendre le mur de départ horizontal (fait pivoter tout le plan)"
+          // mousedown (not click) + preventDefault so the input keeps focus and
+          // doesn't blur-close this button away before the action fires.
+          onMouseDown={(e) => {
+            e.preventDefault();
+            makeWallHorizontal(edit.ref);
+            setEdit(null);
+          }}
+          style={{
+            position: 'absolute',
+            left: edit.wx * scale + pos.x + 38,
+            top: edit.wy * scale + pos.y - 14,
+            width: 26,
+            height: 26,
+            fontSize: 15,
+            lineHeight: '24px',
+            textAlign: 'center',
+            border: `1px solid ${C.cote}`,
+            borderRadius: 4,
+            background: '#16242E',
+            color: C.chalk,
+            cursor: 'pointer',
+            padding: 0,
+          }}
+        >
+          ↔
+        </button>
       )}
 
       {/* Zoom / fit controls */}

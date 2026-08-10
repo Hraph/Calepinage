@@ -127,6 +127,8 @@ export interface PlanState {
   removeOpening: (id: number) => void;
   /** Set a wall's length by moving its end vertex along the wall direction. */
   setWallLength: (wallIndex: number, len: number) => void;
+  /** Rotate the whole polygon rigidly so `wallIndex` becomes horizontal. */
+  makeWallHorizontal: (wallIndex: number) => void;
   /** Impose an interior angle at a vertex (reprojects the next vertex) and lock it. */
   setVertexAngle: (id: number, deg: number) => void;
   /** Toggle a vertex's angle lock (captures the current angle when locking). */
@@ -508,6 +510,30 @@ export const usePlanStore = create<PlanState>((set) => ({
       // corners to keep the other locks. Over-constrained → commitVerts rejects.
       const { vertices } = solveConstraints(base, [{ kind: 'length', fromId, len }], { iterations: 64 });
       return commitVerts(s, vertices, `wall:${wallIndex}`, true);
+    }),
+
+  makeWallHorizontal: (wallIndex) =>
+    set((s) => {
+      const vs = s.geometry.vertices;
+      const nn = vs.length;
+      const a = vs[wallIndex % nn];
+      const b = vs[(wallIndex + 1) % nn];
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      // Smallest rotation that lays the wall's line flat (either direction).
+      let rot = Math.atan2(Math.sin(-ang), Math.cos(-ang));
+      if (rot > Math.PI / 2) rot -= Math.PI;
+      else if (rot < -Math.PI / 2) rot += Math.PI;
+      if (Math.abs(rot) < 1e-9) return {}; // already horizontal
+      const cos = Math.cos(rot);
+      const sin = Math.sin(rot);
+      // Rigid rotation about the wall's start → every length and angle (and lock)
+      // is preserved; only the room's orientation changes.
+      const vertices = vs.map((v) => {
+        const dx = v.x - a.x;
+        const dy = v.y - a.y;
+        return { ...v, x: Math.round(a.x + dx * cos - dy * sin), y: Math.round(a.y + dx * sin + dy * cos) };
+      });
+      return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, `horiz:${wallIndex}`);
     }),
 
   setVertexAngle: (id, deg) =>
