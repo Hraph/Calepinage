@@ -28,13 +28,41 @@ describe('toEngineState', () => {
     expect(toEngineState({ ...DEFAULT_FORM, minL: 10 }).MIN).toBe(80);
   });
 
-  it('a rectangle geometry reproduces the form path (same U/V and polyLay)', () => {
+  it('a default rectangle geometry (startWall 0) reproduces the form polyLay', () => {
     const geom = rectGeometry(DEFAULT_FORM.lar, DEFAULT_FORM.pro);
     const withGeo = toEngineState(DEFAULT_FORM, geom);
     const fromForm = toEngineState(DEFAULT_FORM);
     expect(withGeo.U).toBeCloseTo(fromForm.U, 6);
     expect(withGeo.V).toBeCloseTo(fromForm.V, 6);
+    // startWall 0 is the bbox-origin wall → no reflection baked, so polyLay
+    // matches the form path exactly (flipV differs: the départ wall, not wRow,
+    // sets the row side for polygons).
+    expect(withGeo.flipU).toBe(false);
+    expect(withGeo.flipV).toBe(false);
     expect(withGeo.polyLay).toEqual(fromForm.polyLay);
+  });
+
+  it('lays from the départ wall: the far wall becomes v = 0 when startWall is on top', () => {
+    // Square room; départ wall 2 is the top edge (id3→id4 at y = 3000).
+    const geom: StoredGeometry = {
+      vertices: [
+        { id: 1, x: 0, y: 0 },
+        { id: 2, x: 3000, y: 0 },
+        { id: 3, x: 3000, y: 3000 },
+        { id: 4, x: 0, y: 3000 },
+      ],
+      openings: [],
+      lay: { angle: 0, ox: 0, oy: 0, startWall: 2 },
+    };
+    const form = { ...DEFAULT_FORM, jeu: 0, wRow: '0' as const, wCol: '0' as const };
+    const s = toEngineState(form, geom);
+    expect(s.uHoriz).toBe(true); // top edge is horizontal
+    expect(s.flipV).toBe(true); // wall sits at high v → reflected so it's the origin
+    // In the baked frame the départ wall (plan y = 3000) is at v = 0.
+    const minY = Math.min(...s.polyLay.map((p) => p.y));
+    const maxY = Math.max(...s.polyLay.map((p) => p.y));
+    expect(minY).toBeCloseTo(0, 6);
+    expect(maxY).toBeCloseTo(s.V, 6);
   });
 
   it('an L-shaped geometry carves a band into two intervals', () => {

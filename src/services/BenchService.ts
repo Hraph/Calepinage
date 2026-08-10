@@ -47,7 +47,14 @@ export class BenchService {
         bout: r.minBout,
       };
     });
-    const flip = this.engine.compute({ ...base, flipU: !base.flipU }, blocks, rowOv);
+    // "Other length-start" cost: flip the u-axis. `polyLay` is baked in the
+    // laying frame, so reflect it too (a no-op for a u-symmetric room) to keep
+    // it consistent with the toggled `flipU`.
+    const flip = this.engine.compute(
+      { ...base, flipU: !base.flipU, polyLay: base.polyLay.map((p) => ({ x: base.U - p.x, y: p.y })) },
+      blocks,
+      rowOv,
+    );
     return { runs, flipPlanks: flip.planks };
   }
 }
