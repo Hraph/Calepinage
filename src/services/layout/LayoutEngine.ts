@@ -1,4 +1,4 @@
-import { EPS, MIN_TRIM } from '../../domain/constants';
+import { EPS, MIN_TRIM, layPlankFaces } from '../../domain/constants';
 import { bandIntervals } from '../../domain/geometry';
 import { plankShape } from '../../domain/plankShape';
 import { evaluate } from '../../domain/ivOverride';
@@ -315,6 +315,7 @@ export class LayoutEngine {
             first,
             last,
             segs,
+            faces: layPlankFaces(first, last, flipU, flipV, uHoriz),
             prod: null,
             iv: ivx,
             ...(bevel ? { bevel } : {}),
@@ -357,12 +358,16 @@ export class LayoutEngine {
 
     // Post-pass: compute each piece's render+measurement geometry once, for BOTH
     // freshly-computed pieces and frozen-replayed (laid) ones — so the views read
-    // `piece.cut` instead of re-clipping the outline. Runs after phase 2 (which
-    // stamps reuse profiles on the piece objects in place) and copies frozen
-    // pieces defensively — they come from a persisted snapshot shared by
-    // reference, and `cut` is derived, never trusted from storage.
+    // `piece.cut`/`piece.faces` instead of re-deriving them. Runs after phase 2
+    // (which stamps reuse profiles on the piece objects in place) and copies frozen
+    // pieces defensively — they come from a persisted snapshot shared by reference,
+    // and both `cut` and `faces` are derived, never trusted from storage.
     rows.forEach((r) => {
-      r.pieces = r.pieces.map((p) => ({ ...p, cut: plankShape(p, r, polyLay, V, W) ?? undefined }));
+      r.pieces = r.pieces.map((p) => ({
+        ...p,
+        cut: plankShape(p, r, polyLay, V, W) ?? undefined,
+        faces: layPlankFaces(p.first, p.last, flipU, flipV, uHoriz),
+      }));
     });
 
     const blockArea = blocks.reduce((a, b) => a + b.w * b.h, 0);

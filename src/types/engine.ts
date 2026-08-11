@@ -125,6 +125,34 @@ export interface Cut {
   code?: string;
 }
 
+/** A short end (or long edge) as it appears once laid: a tongue, a groove, or a
+ *  raw saw cut, tagged with the fixed compass letter of the physical edge there. */
+export type EndFace = 'mâle' | 'femelle' | 'coupe';
+
+/** One edge of a laid plank, placed on a plan-screen side. */
+export interface PlankEdge {
+  /** `long` = a long edge (tongue/groove side), `court` = a short end. */
+  kind: 'long' | 'court';
+  /** Fixed compass letter of the physical edge there. */
+  compass: 'N' | 'S' | 'E' | 'W';
+  /** Joint gender; `coupe` only for a raw-cut short end (long edges never coupe). */
+  face: EndFace;
+}
+
+/**
+ * The four faces of a laid plank, placed on the plan's SCREEN sides (top/bottom/
+ * left/right) — frozen by the engine so the schematic matches the plan with no
+ * head-twisting. For a plank running horizontally in the plan the long edges are
+ * top/bottom and the short ends left/right; for a vertical plank it is the
+ * reverse (the view reads `left.kind` to know which way to draw it).
+ */
+export interface PlankFaces {
+  top: PlankEdge;
+  bottom: PlankEdge;
+  left: PlankEdge;
+  right: PlankEdge;
+}
+
 /** A piece (plank segment) laid within a row. */
 export interface Piece {
   /** Start offset along the row (mm). */
@@ -139,6 +167,8 @@ export interface Piece {
   first: boolean;
   last: boolean;
   segs: number;
+  /** Plank faces (tongue/groove/cut per edge), oriented as laid — see `PlankFaces`. */
+  faces: PlankFaces;
   /** Off-cut produced when cutting this piece, if any. */
   prod: Cut | null;
   /** Interval index the piece belongs to. */

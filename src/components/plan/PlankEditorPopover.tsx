@@ -1,7 +1,7 @@
-import { EPS, plankCompass } from '../../domain/constants';
+import { EPS } from '../../domain/constants';
 import { fmtLen, fromDisplay, scale, toDisplay } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { LayoutResult, Piece, Row } from '../../types/engine';
+import type { EndFace, LayoutResult, Piece, PlankEdge, Row } from '../../types/engine';
 
 interface PlankEditorPopoverProps {
   d: LayoutResult;
@@ -13,119 +13,133 @@ interface PlankEditorPopoverProps {
 }
 
 /**
- * Side-view schematic of the double-clicked plank, oriented like the plan: the
- * long edge against the départ wall is the mâle (donneur) tongue, the opposite
- * one the femelle (receveur) groove — so `flipV` decides which is on top and
- * `flipU` which short end is left/right. The two short ends — amont (upstream)
- * and aval (downstream) — are each a femelle groove, a mâle tongue, or a raw saw
- * cut. See `PLANK_END` in `domain/constants`.
+ * Side-view schematic of the double-clicked plank, oriented in the LAYING
+ * direction (as the plan shows it, so no head-twisting). The orientation is
+ * frozen by the engine on `piece.faces` (see `layPlankFaces`); this component
+ * only draws it — each edge is a mâle tongue, a femelle groove, or a raw saw cut
+ * (a plank end butting a wall), tagged with its fixed compass letter.
  */
-type Face = 'femelle' | 'mâle' | 'coupe';
+type Side = 'top' | 'bottom' | 'left' | 'right';
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
-/** Draw one short end at x=`ex`, opening toward `dir` (-1 = points left, +1 = right). */
-function endShape(face: Face, ex: number, dir: -1 | 1): JSX.Element {
-  const top = 34;
+/** Edge segment centre, outward normal (nx,ny), tangent (tx,ty) and length. */
+function sideGeom(
+  B: Rect,
+  side: Side,
+): { cx: number; cy: number; nx: number; ny: number; tx: number; ty: number; len: number } {
+  switch (side) {
+    case 'top':
+      return { cx: B.x + B.w / 2, cy: B.y, nx: 0, ny: -1, tx: 1, ty: 0, len: B.w };
+    case 'bottom':
+      return { cx: B.x + B.w / 2, cy: B.y + B.h, nx: 0, ny: 1, tx: 1, ty: 0, len: B.w };
+    case 'left':
+      return { cx: B.x, cy: B.y + B.h / 2, nx: -1, ny: 0, tx: 0, ty: 1, len: B.h };
+    default:
+      return { cx: B.x + B.w, cy: B.y + B.h / 2, nx: 1, ny: 0, tx: 0, ty: 1, len: B.h };
+  }
+}
+
+const poly = (pts: number[][]): string => pts.map((p) => `${p[0]},${p[1]}`).join(' ');
+
+/** A short end: mâle tongue (protruding), femelle groove (recessed) or raw cut (saw-tooth). */
+function ShortEnd({ B, side, face }: { B: Rect; side: Side; face: EndFace }): JSX.Element {
+  const g = sideGeom(B, side);
   if (face === 'coupe') {
-    // Saw-tooth edge = raw cut.
-    const x0 = ex;
-    const x1 = ex - dir * 7;
-    const pts = [
-      [x0, top],
-      [x1, top + 8],
-      [x0, top + 16],
-      [x1, top + 24],
-      [x0, top + 32],
-    ]
-      .map((p) => p.join(','))
-      .join(' ');
-    return <polyline points={pts} fill="none" stroke="var(--rule)" strokeWidth={2} />;
+    const n = 8;
+    const pts: number[][] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = -g.len / 2 + (g.len * i) / n;
+      const jag = i % 2 === 1 ? 6 : 0; // teeth bite INTO the body
+      pts.push([g.cx + g.tx * t - g.nx * jag, g.cy + g.ty * t - g.ny * jag]);
+    }
+    return <polyline points={poly(pts)} fill="none" stroke="var(--rule)" strokeWidth={2} />;
   }
-  if (face === 'mâle') {
-    // Tongue sticking OUT past the body edge.
-    return (
-      <rect x={dir === 1 ? ex : ex - 15} y={42} width={15} height={16} fill="var(--oak-c)" stroke="var(--rule)" />
-    );
-  }
-  // Femelle: a groove/socket cut INTO the body.
-  return <rect x={dir === 1 ? ex - 13 : ex} y={42} width={13} height={16} fill="var(--panel)" stroke="var(--rule)" />;
-}
-
-/** One long edge: a mâle tongue (protruding) or a femelle groove (recessed). */
-function longEdge(face: 'femelle' | 'mâle', side: 'top' | 'bottom', bodyL: number, bodyR: number): JSX.Element {
-  const x = bodyL + 12;
-  const w = bodyR - bodyL - 24;
-  if (face === 'mâle') {
-    // Tongue sticking OUT past the body edge.
-    return <rect x={x} y={side === 'top' ? 29 : 66} width={w} height={5} fill="var(--oak-c)" stroke="var(--rule)" />;
-  }
-  // Femelle: a groove/socket recessed INTO the body.
-  return <rect x={x} y={side === 'top' ? 34 : 62} width={w} height={4} fill="var(--panel)" />;
-}
-
-const longWord = (f: 'femelle' | 'mâle'): string =>
-  `bord long · ${f} (${f === 'mâle' ? 'donneur' : 'receveur'}) · ${plankCompass('long', f)}`;
-
-function PlankFaces({ piece, flipU, flipV }: { piece: Piece; flipU: boolean; flipV: boolean }): JSX.Element {
-  // The outer ends of an interval butt a wall or placard, so they are raw cuts —
-  // only the interior ends carry a real mâle/femelle joint. (`wall ends are raw
-  // cuts`, see PLANK_END in domain/constants.)
-  // A plank's languette (mâle) sits on two adjacent edges — the long edge against
-  // the départ wall AND the short end facing the laying direction (high-u, away
-  // from the length départ); the rainure (femelle) on the opposite two. So the
-  // interior low-u end is femelle (receveur), the high-u end mâle (donneur).
-  const lowU: Face = piece.first ? 'coupe' : 'femelle'; // short end toward départ / low-u
-  const highU: Face = piece.last ? 'coupe' : 'mâle'; //    short end toward next / high-u
-  // The schematic mirrors the plan: `flipU` swaps which end is drawn left/right,
-  // `flipV` swaps which long edge is on top. The départ wall carries the mâle
-  // (donneur) long edge (see PLANK_END in domain/constants) and lands on top of
-  // the plan when `flipV` is false, so `topLong` is mâle exactly then.
-  const left: Face = flipU ? highU : lowU;
-  const right: Face = flipU ? lowU : highU;
-  const topLong: 'femelle' | 'mâle' = flipV ? 'femelle' : 'mâle';
-  const botLong: 'femelle' | 'mâle' = flipV ? 'mâle' : 'femelle';
-  const word = (f: Face): string => (f === 'coupe' ? 'coupe' : f);
-  const bodyL = 60;
-  const bodyR = 180;
+  const hs = Math.min(11, g.len * 0.32);
+  const d = face === 'mâle' ? 14 : -13; // outward tongue vs inward socket
+  const p1 = [g.cx + g.tx * hs, g.cy + g.ty * hs];
+  const p2 = [g.cx - g.tx * hs, g.cy - g.ty * hs];
   return (
-    <svg viewBox="0 0 240 96" style={{ width: '100%', display: 'block' }} role="img" aria-label="Bouts de la lame">
-        {/* top long edge label */}
-        <text x={120} y={16} textAnchor="middle" fontSize={11} fill="var(--dim)">
-          {longWord(topLong)}
-        </text>
-        {/* board body */}
-        <rect x={bodyL} y={34} width={bodyR - bodyL} height={32} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
-        {longEdge(topLong, 'top', bodyL, bodyR)}
-        {longEdge(botLong, 'bottom', bodyL, bodyR)}
-        {endShape(left, bodyL, -1)}
-        {endShape(right, bodyR, 1)}
-        {/* short-end labels, outside each end */}
-        <text x={30} y={44} textAnchor="middle" fontSize={9} fill="var(--dim)">
-          bord court
-        </text>
-        <text x={30} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
-          {word(left)}
-        </text>
-        {left !== 'coupe' && (
-          <text x={30} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
-            {left === 'mâle' ? 'donneur' : 'receveur'} · {plankCompass('court', left)}
-          </text>
-        )}
-        <text x={210} y={44} textAnchor="middle" fontSize={9} fill="var(--dim)">
-          bord court
-        </text>
-        <text x={210} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
-          {word(right)}
-        </text>
-        {right !== 'coupe' && (
-          <text x={210} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
-            {right === 'mâle' ? 'donneur' : 'receveur'} · {plankCompass('court', right)}
-          </text>
-        )}
-        {/* bottom long edge label */}
-        <text x={120} y={88} textAnchor="middle" fontSize={11} fill="var(--dim)">
-          {longWord(botLong)}
-        </text>
-      </svg>
+    <polygon
+      points={poly([p1, p2, [p2[0] + g.nx * d, p2[1] + g.ny * d], [p1[0] + g.nx * d, p1[1] + g.ny * d]])}
+      fill={face === 'mâle' ? 'var(--oak-c)' : 'var(--panel)'}
+      stroke="var(--rule)"
+    />
+  );
+}
+
+/** A long edge: mâle tongue (protruding strip) or femelle groove (recessed strip). */
+function LongEdge({ B, side, gender }: { B: Rect; side: Side; gender: 'mâle' | 'femelle' }): JSX.Element {
+  const g = sideGeom(B, side);
+  const half = g.len / 2 - 10;
+  const d = gender === 'mâle' ? 5 : -4;
+  const p1 = [g.cx + g.tx * half, g.cy + g.ty * half];
+  const p2 = [g.cx - g.tx * half, g.cy - g.ty * half];
+  return (
+    <polygon
+      points={poly([p1, p2, [p2[0] + g.nx * d, p2[1] + g.ny * d], [p1[0] + g.nx * d, p1[1] + g.ny * d]])}
+      fill={gender === 'mâle' ? 'var(--oak-c)' : 'var(--panel)'}
+      stroke={gender === 'mâle' ? 'var(--rule)' : 'none'}
+    />
+  );
+}
+
+const edgeText = (e: PlankEdge): string => {
+  const kind = e.kind === 'long' ? 'long' : 'court';
+  if (e.face === 'coupe') return `${kind} · coupe`;
+  const role = e.face === 'mâle' ? 'donneur' : 'receveur';
+  return `${kind} · ${e.face} (${role}) · ${e.compass}`;
+};
+
+/** Label placed outside a side, rotated upright on the vertical (left/right) sides. */
+function EdgeLabel({ B, side, edge }: { B: Rect; side: Side; edge: PlankEdge }): JSX.Element {
+  const g = sideGeom(B, side);
+  const off = 24;
+  const lx = g.cx + g.nx * off;
+  const ly = g.cy + g.ny * off;
+  const vertical = side === 'left' || side === 'right';
+  return (
+    <text
+      x={lx}
+      y={ly}
+      textAnchor="middle"
+      dominantBaseline="middle"
+      fontSize={9}
+      fill={edge.face === 'coupe' ? 'var(--flag)' : 'var(--dim)'}
+      transform={vertical ? `rotate(-90 ${lx} ${ly})` : undefined}
+    >
+      {edgeText(edge)}
+    </text>
+  );
+}
+
+function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
+  // Purely a renderer: the engine froze `piece.faces` on the plan's SCREEN sides
+  // (see `layPlankFaces`), so the schematic already matches the plan's orientation
+  // — horizontal or vertical — with no flips or first/last logic here.
+  const f = piece.faces;
+  const vertical = f.left.kind === 'long';
+  const B: Rect = vertical ? { x: 84, y: 46, w: 32, h: 108 } : { x: 46, y: 84, w: 108, h: 32 };
+  const sides: Side[] = ['top', 'bottom', 'left', 'right'];
+  return (
+    <svg viewBox="0 0 200 200" style={{ width: '100%', display: 'block' }} role="img" aria-label="Bouts de la lame">
+      <rect x={B.x} y={B.y} width={B.w} height={B.h} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
+      {sides.map((s) => {
+        const e = f[s];
+        return e.kind === 'long' ? (
+          <LongEdge key={s} B={B} side={s} gender={e.face === 'coupe' ? 'femelle' : e.face} />
+        ) : (
+          <ShortEnd key={s} B={B} side={s} face={e.face} />
+        );
+      })}
+      {sides.map((s) => (
+        <EdgeLabel key={`lbl-${s}`} B={B} side={s} edge={f[s]} />
+      ))}
+    </svg>
   );
 }
 
@@ -304,7 +318,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         </button>
       </div>
 
-      <PlankFaces piece={piece} flipU={d.flipU} flipV={d.flipV} />
+      <PlankFaces piece={piece} />
       <PieceInfo piece={piece} L={d.L} rowName={row.name} />
       <CutDiagram piece={piece} d={d} row={row} />
 

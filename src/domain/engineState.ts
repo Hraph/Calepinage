@@ -35,11 +35,10 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
   const { jeu } = form;
 
   // Pure-form path only (tests): a nominal orientation. The real app takes the
-  // polygon path, which recomputes `uHoriz` from the départ wall below.
+  // polygon path, which recomputes `uHoriz`, `flipU` and `flipV` from the départ
+  // wall below.
   let uHoriz = true;
-  let flipU = form.wCol === '1';
-  // Rectangular/pure-form path only: default the first-row side. For the polygon
-  // path (the real app) `flipV` is recomputed from the départ wall below.
+  let flipU = false;
   let flipV = true;
 
   let lar: number;
@@ -71,19 +70,18 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     const Uw = (uHoriz ? bb.w : bb.h) - 2 * jeu;
     const Vw = (uHoriz ? bb.h : bb.w) - 2 * jeu;
 
-    // Where the départ wall sits in the (unflipped) laying frame decides the
-    // reflection: its distance along v (perpendicular) puts it at the row origin;
-    // its start corner along u sets the length origin. The départ wall alone
-    // fixes the first-row side; `wCol` stays a user override for which end the
-    // lengths start from.
-    const na = { x: a.x - bb.minX, y: a.y - bb.minY };
-    const nbv = { x: b.x - bb.minX, y: b.y - bb.minY };
+    // The départ wall's distance along v (perpendicular) puts the first row at
+    // the frame origin (`flipV`); its start corner (`a`, the wall's first vertex)
+    // sets the length origin — `flipU = uA > uB` lands `a` at u = 0, so the pose
+    // starts from that corner. These flips only orient the plan (`makePx`) and the
+    // block projection; the plank end schematic no longer uses them (the compass
+    // is a fixed engraving — see `PlankFaces`).
     const vExtent = uHoriz ? bb.h : bb.w;
-    const vWall = uHoriz ? na.y : na.x;
-    const uA = uHoriz ? na.x : na.y;
-    const uB = uHoriz ? nbv.x : nbv.y;
+    const vWall = uHoriz ? a.y - bb.minY : a.x - bb.minX;
+    const uA = uHoriz ? a.x : a.y;
+    const uB = uHoriz ? b.x : b.y;
     flipV = vWall > vExtent / 2;
-    flipU = uA > uB !== (form.wCol === '1');
+    flipU = uA > uB;
 
     // Normalise to the origin, inset by the perimeter gap, map room → laying
     // frame (uHoriz swaps the axes; jeu offsets to the usable area), then reflect

@@ -1,9 +1,6 @@
 import type { Mode } from './engine';
 import type { Unit } from '../utils/units';
 
-/** Lengths-start toggle values (mirror the original select). */
-export type WallFlip = '0' | '1';
-
 /**
  * Typed form state held in the store — every user-facing input of the plan.
  * Mirrors the fields the original vanilla app read from the DOM.
@@ -26,8 +23,6 @@ export interface PlanForm {
   amo: number;
   /** Adjustment step (mm): 1 | 5 | 10 | 25. */
   pas: number;
-  /** Lengths start side. */
-  wCol: WallFlip;
   /** Symmetric width distribution. */
   sym: boolean;
   /** Label each plank + show the cut list. */

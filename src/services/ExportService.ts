@@ -46,7 +46,7 @@ export class ExportService {
       lame: { longueur: d.L, largeur: d.W, longueurMiniCoupe: d.MIN },
       pose: {
         premierRangContre: wRowTexts[d.flipV ? 1 : 0],
-        departLongueurs: wColTexts[form.wCol === '1' ? 1 : 0],
+        departLongueurs: wColTexts[d.flipU ? 1 : 0],
         mode: d.mode === 'bal' ? 'bouts equilibres' : 'decalage constant',
         decalage: d.mode === 'bal' ? null : d.step,
         repartitionSymetrique: d.sym,

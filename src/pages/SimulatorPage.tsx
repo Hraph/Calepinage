@@ -58,7 +58,7 @@ export function SimulatorPage(): JSX.Element {
             </div>
           </div>
           <div className="metre">
-            <BenchTable d={d} />
+            <BenchTable />
           </div>
           <StockReuseTable d={d} />
           {showLabels && <CutList d={d} />}

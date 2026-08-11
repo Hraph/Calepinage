@@ -6,8 +6,8 @@ import type { PlanForm } from '../types/form';
 
 /**
  * The subset of the form the optimizer may change: it only *slides* the motif
- * (joint mode, offset fraction, amorce). Wall settings (départ wall / wCol) —
- * which wall the first/ripped row sits against — are left untouched.
+ * (joint mode, offset fraction, amorce). The départ wall — which fixes the
+ * first/ripped row side and the plank orientation — is left untouched.
  */
 export type OptPatch = Pick<PlanForm, 'mode' | 'dec' | 'amo'>;
 

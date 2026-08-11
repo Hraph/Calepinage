@@ -1,3 +1,5 @@
+import type { PlankFaces } from '../types/engine';
+
 /** Length comparison tolerance, in mm. */
 export const EPS = 0.5;
 
@@ -34,8 +36,8 @@ export const MIN_BOUT = 300;
  *   N (Nord)  bord court · femelle · receveur  — bout « amont » (low-u, départ des longueurs)
  *
  * The genders above NEVER move relative to the board; only which physical wall
- * is E and which end is N depends on the départ wall and the lengths-start side
- * (`wCol` → `flipV`, `flipU`). The `PlankEditorPopover` schematic draws exactly this.
+ * is E and which end is N is fixed by the départ wall (which forces both
+ * `flipV` and `flipU`). The `PlankEditorPopover` schematic draws exactly this.
  *
  * Off-cut reuse (phase 2) keys off the SHORT ends only: an off-cut that keeps
  * its intact mâle end (S) is `CutType` `R`, one that keeps its femelle end (N)
@@ -47,6 +49,38 @@ export const PLANK_END = { downstream: 'L', upstream: 'R' } as const;
 export function plankCompass(kind: 'long' | 'court', gender: 'mâle' | 'femelle'): 'N' | 'S' | 'E' | 'W' {
   if (kind === 'long') return gender === 'mâle' ? 'E' : 'W';
   return gender === 'mâle' ? 'S' : 'N';
+}
+
+/**
+ * Faces of a laid plank placed on the plan's SCREEN sides, so the schematic is
+ * oriented exactly like the plan (no head-twisting). The compass/genders are
+ * fixed on the board (E mâle & W femelle long edges, S mâle & N femelle short
+ * ends). A piece's outer ends butt a wall → raw cuts (`first` at low-u/N, `last`
+ * at high-u/S); interior ends keep their real joint.
+ *
+ * `makePx` maps (u,v) → plan: u is the length axis, v the width. When `uHoriz`
+ * the length runs left↔right (short ends land left/right, long edges top/bottom);
+ * otherwise the axes swap and the plank is vertical (short ends top/bottom, long
+ * edges left/right). `flipU` mirrors the length axis, `flipV` the width. Frozen
+ * once by the engine.
+ */
+export function layPlankFaces(
+  first: boolean,
+  last: boolean,
+  flipU: boolean,
+  flipV: boolean,
+  uHoriz: boolean,
+): PlankFaces {
+  const N = { kind: 'court', compass: 'N', face: first ? 'coupe' : 'femelle' } as const;
+  const S = { kind: 'court', compass: 'S', face: last ? 'coupe' : 'mâle' } as const;
+  const E = { kind: 'long', compass: 'E', face: 'mâle' } as const;
+  const W = { kind: 'long', compass: 'W', face: 'femelle' } as const;
+  if (uHoriz) {
+    // Length ← → : short ends left/right, long edges top/bottom.
+    return { top: flipV ? W : E, bottom: flipV ? E : W, left: flipU ? S : N, right: flipU ? N : S };
+  }
+  // Length ↑↓ : short ends top/bottom, long edges left/right.
+  return { top: flipU ? S : N, bottom: flipU ? N : S, left: flipV ? W : E, right: flipV ? E : W };
 }
 
 /**

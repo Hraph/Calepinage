@@ -19,8 +19,6 @@ export interface BenchRun {
 
 export interface BenchResult {
   runs: BenchRun[];
-  /** Planks needed when flipping the lengths start. */
-  flipPlanks: number;
 }
 
 /** Compares end-joint modes at constant dimensions — pure domain service. */
@@ -47,14 +45,6 @@ export class BenchService {
         bout: r.minBout,
       };
     });
-    // "Other length-start" cost: flip the u-axis. `polyLay` is baked in the
-    // laying frame, so reflect it too (a no-op for a u-symmetric room) to keep
-    // it consistent with the toggled `flipU`.
-    const flip = this.engine.compute(
-      { ...base, flipU: !base.flipU, polyLay: base.polyLay.map((p) => ({ x: base.U - p.x, y: p.y })) },
-      blocks,
-      rowOv,
-    );
-    return { runs, flipPlanks: flip.planks };
+    return { runs };
   }
 }

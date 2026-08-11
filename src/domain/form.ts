@@ -1,6 +1,6 @@
 import { SNAPSHOT_VERSION } from './constants';
 import type { Block, Mode, Row, RowOverrides, StockCut } from '../types/engine';
-import type { PlanForm, WallFlip } from '../types/form';
+import type { PlanForm } from '../types/form';
 import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
 import { asUnit } from '../utils/units';
@@ -50,7 +50,6 @@ export const DEFAULT_FORM: PlanForm = {
   dec: 0.3333,
   amo: 0,
   pas: 5,
-  wCol: '0',
   sym: true,
   lbls: false,
   avoidSelfReuse: true,
@@ -95,7 +94,6 @@ export function buildSnapshot(
       dec: String(form.dec),
       amo: String(form.amo),
       pas: String(form.pas),
-      wCol: form.wCol,
       unit: form.unit,
     },
     b: { sym: form.sym, lbls: form.lbls, avoidSelfReuse: form.avoidSelfReuse, minLAuto: form.minLAuto },
@@ -134,7 +132,6 @@ export function readSnapshot(s: Snapshot): {
     dec: num('dec', DEFAULT_FORM.dec),
     amo: num('amo', DEFAULT_FORM.amo),
     pas: num('pas', DEFAULT_FORM.pas),
-    wCol: (f.wCol as WallFlip) || DEFAULT_FORM.wCol,
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
     avoidSelfReuse: b.avoidSelfReuse ?? DEFAULT_FORM.avoidSelfReuse,

@@ -10,11 +10,23 @@ describe('toEngineState', () => {
     expect(s.W).toBe(180);
     expect(s.uHoriz).toBe(true); // perp + bay 'E'
     expect(s.flipV).toBe(true); // pure-form path defaults the first-row side
-    expect(s.flipU).toBe(false); // wCol '0'
+    expect(s.flipU).toBe(false); // pure-form path defaults the lengths-start side
     expect(s.MIN).toBe(360); // minLAuto default → 2× lameW (180)
     expect(s.step).toBe(Math.round(2200 * 0.3333));
     expect(s.U).toBe(3350 - 16);
     expect(s.V).toBe(3530 - 16);
+  });
+
+  it('reflects the frame from a vertical départ wall (start corner at u = 0)', () => {
+    // Right edge (id2→id3) is vertical → uHoriz false; the wall sits at high v so
+    // flipV reflects it to the origin, and flipU = uA > uB lands its first vertex
+    // (the length origin) at u = 0.
+    const geom = rectGeometry(3000, 2000);
+    geom.lay.startWall = 1;
+    const s = toEngineState(DEFAULT_FORM, geom);
+    expect(s.uHoriz).toBe(false);
+    expect(s.flipV).toBe(true);
+    expect(s.flipU).toBe(false); // uA (a.y = 0) > uB (b.y = 2000) is false
   });
 
   it('clamps MIN to a floor of 80 mm', () => {
@@ -55,7 +67,7 @@ describe('toEngineState', () => {
       openings: [],
       lay: { angle: 0, ox: 0, oy: 0, startWall: 2 },
     };
-    const form = { ...DEFAULT_FORM, jeu: 0, wCol: '0' as const };
+    const form = { ...DEFAULT_FORM, jeu: 0 };
     const s = toEngineState(form, geom);
     expect(s.uHoriz).toBe(true); // top edge is horizontal
     expect(s.flipV).toBe(true); // wall sits at high v → reflected so it's the origin

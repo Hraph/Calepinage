@@ -2,7 +2,6 @@ import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { CheckField, NumberField } from './fields';
 import type { Mode } from '../../types/engine';
-import type { WallFlip } from '../../types/form';
 
 /** Laying options: direction, joints, offsets, symmetry and labels. */
 export function PoseControls(): JSX.Element {
@@ -28,11 +27,6 @@ export function PoseControls(): JSX.Element {
       <button style={{ width: '100%', marginBottom: 4 }} disabled={!hasOverrides} onClick={askResetOverrides}>
         Réinitialiser les rangs ajustés
       </button>
-      <span className="lbl">Départ des longueurs</span>
-      <select value={form.wCol} onChange={(e) => setField('wCol', e.target.value as WallFlip)}>
-        <option value="0">Gauche</option>
-        <option value="1">Droite</option>
-      </select>
       <span className="lbl">Joints de bout</span>
       <select value={form.mode} onChange={(e) => setField('mode', e.target.value as Mode)}>
         <option value="bal">Bouts équilibrés — auto</option>
