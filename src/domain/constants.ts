@@ -58,7 +58,7 @@ export function plankCompass(kind: 'long' | 'court', gender: 'mâle' | 'femelle'
 export const MIN_TRIM = 50;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
-export const SNAPSHOT_VERSION = 7;
+export const SNAPSHOT_VERSION = 8;
 
 // Cut-quality thresholds (parquet). A fragment breaching any of these is flagged
 // red on the plan and counted by the optimizer. Tune here if norms differ.

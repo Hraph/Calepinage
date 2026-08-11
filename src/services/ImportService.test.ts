@@ -56,7 +56,7 @@ describe('SnapshotMigrator', () => {
   it('fills in defaults and runs the full v1→current chain', () => {
     const s = migrator.migrate({ v: 1, f: { lar: '3000' } });
     expect(s).not.toBeNull();
-    expect(s!.b).toEqual({});
+    expect(s!.b).toEqual({ minLAuto: false }); // v7→v8 pins auto off for legacy plans
     expect(s!.blocks).toEqual([]);
     expect(s!.rowOv).toEqual({});
     expect(s!.seq).toBe(1);

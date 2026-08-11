@@ -34,6 +34,7 @@ export const DEFAULT_FORM: PlanForm = {
   lameL: 2200,
   lameW: 180,
   minL: 300,
+  minLAuto: true,
   sens: 'perp',
   mode: 'bal',
   dec: 0.3333,
@@ -94,7 +95,7 @@ export function buildSnapshot(
       wCol: form.wCol,
       unit: form.unit,
     },
-    b: { sym: form.sym, lbls: form.lbls, avoidSelfReuse: form.avoidSelfReuse },
+    b: { sym: form.sym, lbls: form.lbls, avoidSelfReuse: form.avoidSelfReuse, minLAuto: form.minLAuto },
     blocks,
     rowOv,
     laid,
@@ -140,6 +141,7 @@ export function readSnapshot(s: Snapshot): {
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
     avoidSelfReuse: b.avoidSelfReuse ?? DEFAULT_FORM.avoidSelfReuse,
+    minLAuto: b.minLAuto ?? DEFAULT_FORM.minLAuto,
     unit: asUnit(f.unit),
   };
   // Geometry: use the stored polygon, or derive a rectangle from the form

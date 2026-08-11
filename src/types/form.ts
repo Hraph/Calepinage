@@ -22,8 +22,10 @@ export interface PlanForm {
   lameL: number;
   /** Plank width (mm). */
   lameW: number;
-  /** Minimum cut length (mm). */
+  /** Minimum cut length (mm), used when `minLAuto` is off. */
   minL: number;
+  /** Derive the minimum cut length automatically as 2× the plank width. Default true. */
+  minLAuto: boolean;
   sens: Sens;
   mode: Mode;
   /** Constant-offset fraction of a plank (0.3333 | 0.5 | 0.25). */

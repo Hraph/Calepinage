@@ -22,7 +22,9 @@ const trameKeys = (rows: LayoutResult['rows']): string[] =>
 
 describe('LayoutEngine — golden values (factory defaults)', () => {
   it('reproduces the reference computation', () => {
-    const d = engine.compute(st(), defaultBlocks(), {});
+    // Pin MIN to the historical 300 mm so this golden reference is independent
+    // of the minLAuto default (which derives MIN from the plank width).
+    const d = engine.compute(st({ MIN: 300 }), defaultBlocks(), {});
     expect(d.rows).toHaveLength(20);
     expect(d.widths[0]).toBeCloseTo(137, 3);
     expect(d.widths[d.widths.length - 1]).toBeCloseTo(137, 3);

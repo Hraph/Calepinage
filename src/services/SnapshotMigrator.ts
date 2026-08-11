@@ -32,6 +32,10 @@ export class SnapshotMigrator {
     // v6 → v7: introduce the display/entry unit (`f.unit`). Left absent here
     // and defaulted to 'mm' by `readSnapshot` (via `asUnit`).
     6: (d) => ({ ...d, v: 7 }),
+    // v7 → v8: introduce auto minimum-cut length (`b.minLAuto`, = 2× plank width).
+    // Pre-existing plans keep their explicit `f.minL`, so pin auto off for them;
+    // new plans default it on via DEFAULT_FORM.
+    7: (d) => ({ ...d, v: 8, b: { ...((d.b as Record<string, boolean>) ?? {}), minLAuto: false } }),
   };
 
   /**

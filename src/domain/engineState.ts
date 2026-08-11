@@ -119,7 +119,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     sens,
     uHoriz,
     mode: form.mode,
-    MIN: Math.max(80, form.minL || 300),
+    MIN: Math.max(80, form.minLAuto ? 2 * W : form.minL || 300),
     flipV,
     flipU,
     step: Math.round(L * form.dec),

@@ -11,7 +11,7 @@ describe('toEngineState', () => {
     expect(s.uHoriz).toBe(true); // perp + bay 'E'
     expect(s.flipV).toBe(true); // wRow '1'
     expect(s.flipU).toBe(false); // wCol '0'
-    expect(s.MIN).toBe(300);
+    expect(s.MIN).toBe(360); // minLAuto default → 2× lameW (180)
     expect(s.step).toBe(Math.round(2200 * 0.3333));
     expect(s.U).toBe(3350 - 16);
     expect(s.V).toBe(3530 - 16);
@@ -25,7 +25,15 @@ describe('toEngineState', () => {
   });
 
   it('clamps MIN to a floor of 80 mm', () => {
-    expect(toEngineState({ ...DEFAULT_FORM, minL: 10 }).MIN).toBe(80);
+    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: false, minL: 10 }).MIN).toBe(80);
+  });
+
+  it('derives MIN as 2× the plank width when minLAuto is on', () => {
+    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: true, lameW: 200, minL: 300 }).MIN).toBe(400);
+  });
+
+  it('uses the manual minL when minLAuto is off', () => {
+    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: false, lameW: 200, minL: 300 }).MIN).toBe(300);
   });
 
   it('a default rectangle geometry (startWall 0) reproduces the form polyLay', () => {

@@ -15,6 +15,9 @@ export const toDisplay = (mm: number, unit: Unit): number => mm / FACTOR[unit];
 /** Convert a display-unit value back to internal millimetres (rounded to the mm). */
 export const fromDisplay = (value: number, unit: Unit): number => Math.round(value * FACTOR[unit]);
 
+/** Same as `fromDisplay` but keeps sub-millimetre decimals (no rounding). */
+export const fromDisplayExact = (value: number, unit: Unit): number => value * FACTOR[unit];
+
 /** Scale a millimetre bound/step into the display unit (no rounding). */
 export const scale = (mm: number, unit: Unit): number => mm / FACTOR[unit];
 

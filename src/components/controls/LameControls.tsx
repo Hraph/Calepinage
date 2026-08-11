@@ -1,9 +1,12 @@
 import { usePlanStore } from '../../store/usePlanStore';
-import { NumberField } from './fields';
+import { toDisplay } from '../../utils/units';
+import { CheckField, NumberField } from './fields';
 
 /** Plank dimensions and minimum cut length. */
 export function LameControls(): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
+  const auto = usePlanStore((s) => s.form.minLAuto);
+  const lameW = usePlanStore((s) => s.form.lameW);
   return (
     <fieldset>
       <legend>Lame</legend>
@@ -13,7 +16,12 @@ export function LameControls(): JSX.Element {
         <NumberField field="lameW" min={50} max={400} step={5} />
       </div>
       <span className="lbl">Longueur mini d'une coupe ({unit})</span>
-      <NumberField field="minL" min={80} max={1200} step={10} />
+      {auto ? (
+        <input type="number" value={toDisplay(2 * lameW, unit)} disabled readOnly />
+      ) : (
+        <NumberField field="minL" min={80} max={1200} decimal />
+      )}
+      <CheckField field="minLAuto" id="minLAuto" label="Auto (2× la largeur de lame)" />
     </fieldset>
   );
 }
