@@ -1,4 +1,4 @@
-import { EPS, BEVEL_MIN, plankCompass } from '../../domain/constants';
+import { EPS, plankCompass } from '../../domain/constants';
 import { fmtLen, fromDisplay, scale, toDisplay } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult, Piece, Row } from '../../types/engine';
@@ -166,67 +166,12 @@ function PieceInfo({ piece, L, rowName }: { piece: Piece; L: number; rowName: st
   );
 }
 
-type XY = { x: number; y: number };
-
-/** Sutherland–Hodgman clip of a polygon by an axis-aligned rectangle (u,v). */
-function clipRect(poly: XY[], uMin: number, uMax: number, v0: number, v1: number): XY[] {
-  let pts: XY[] = poly.map((p) => ({ x: p.x, y: p.y }));
-  const edge = (inside: (p: XY) => boolean, cut: (a: XY, b: XY) => XY): void => {
-    const out: XY[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      const b = pts[(i + 1) % pts.length];
-      const ai = inside(a);
-      const bi = inside(b);
-      if (ai) out.push(a);
-      if (ai !== bi) out.push(cut(a, b));
-    }
-    pts = out;
-  };
-  edge((p) => p.x >= uMin, (a, b) => ({ x: uMin, y: a.y + ((b.y - a.y) * (uMin - a.x)) / (b.x - a.x) }));
-  edge((p) => p.x <= uMax, (a, b) => ({ x: uMax, y: a.y + ((b.y - a.y) * (uMax - a.x)) / (b.x - a.x) }));
-  edge((p) => p.y >= v0, (a, b) => ({ y: v0, x: a.x + ((b.x - a.x) * (v0 - a.y)) / (b.y - a.y) }));
-  edge((p) => p.y <= v1, (a, b) => ({ y: v1, x: a.x + ((b.x - a.x) * (v1 - a.y)) / (b.y - a.y) }));
-  return pts;
-}
-
-/** Footprint extent along Y at a fixed X — the plank's WIDTH at length `x`. */
-function widthAt(fp: XY[], x: number): number {
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (let i = 0; i < fp.length; i++) {
-    const a = fp[i];
-    const b = fp[(i + 1) % fp.length];
-    if ((a.x <= x && x <= b.x) || (b.x <= x && x <= a.x)) {
-      const y = Math.abs(b.x - a.x) < 1e-6 ? (a.y + b.y) / 2 : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
-      lo = Math.min(lo, y);
-      hi = Math.max(hi, y);
-    }
-  }
-  return lo <= hi ? hi - lo : 0;
-}
-
-/** Footprint extent along X at a fixed Y — the plank's LENGTH at width `y`. */
-function lengthAt(fp: XY[], y: number): number {
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (let i = 0; i < fp.length; i++) {
-    const a = fp[i];
-    const b = fp[(i + 1) % fp.length];
-    if ((a.y <= y && y <= b.y) || (b.y <= y && y <= a.y)) {
-      const x = Math.abs(b.y - a.y) < 1e-6 ? (a.x + b.x) / 2 : a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
-      lo = Math.min(lo, x);
-      hi = Math.max(hi, x);
-    }
-  }
-  return lo <= hi ? hi - lo : 0;
-}
-
 /**
- * Top-view cut schematic of the plank — its REAL footprint, clipped to the room
- * outline exactly like the plan (matches what you see), then measured. A plank
- * against a wall is usually ripped on a DIAGONAL, so its WIDTH varies along the
- * length (e.g. 18 → 9), not its length; both cases are handled:
+ * Top-view cut schematic of the plank — its REAL footprint (clipped to the room
+ * outline exactly like the plan, so it matches what you see) and measures are
+ * pre-computed by the engine in `piece.cut` (see `domain/plankShape`); this is a
+ * thin renderer. A plank against a wall is usually ripped on a DIAGONAL, so its
+ * WIDTH varies along the length (e.g. 18 → 9), not its length; both cases show:
  *  - WIDTH at each end (shown left/right when it tapers, else the single width);
  *  - LENGTH on each long edge (shown when a square end meets a wall, else once);
  *  - the ripped-off strip (rabotage) below the dashed full-board width;
@@ -234,44 +179,26 @@ function lengthAt(fp: XY[], y: number): number {
  */
 function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row }): JSX.Element | null {
   const unit = usePlanStore((s) => s.form.unit);
+  const cut = piece.cut;
+  if (!cut) return null; // no footprint (engine returned null): render nothing
   const full = piece.len >= d.L - EPS;
-  const ripped = row.ripped; // long edge sawn narrower than a full plank
-  const b = piece.bevel;
-  const v0 = row.v0;
-  const v1 = Math.min(row.v0 + row.w, d.V);
-  const uMin = b ? Math.min(b.s0, b.s1) : piece.u;
-  const uMax = b ? Math.max(b.e0, b.e1) : piece.u + piece.len;
-  const fp = clipRect(d.polyLay, uMin, uMax, v0, v1);
-  if (fp.length < 3) return null;
+  const { footprint: fp, widthStart: wStart, widthEnd: wEnd, lenTop: lTop, lenBot: lBot } = cut;
+  const { widthVaries, lengthVaries, ripped, removed, angle: ang } = cut;
+  if (full && !widthVaries && !lengthVaries && !ripped) return null; // whole board
 
+  const v0 = row.v0;
   const bu0 = Math.min(...fp.map((p) => p.x));
   const bu1 = Math.max(...fp.map((p) => p.x));
   const bLen = bu1 - bu0;
-  const eu = Math.max(1, bLen * 0.03);
-  const ev = Math.max(1, (v1 - v0) * 0.03);
-  const wStart = widthAt(fp, bu0 + eu); // width at the low-u end
-  const wEnd = widthAt(fp, bu1 - eu); // width at the high-u end
-  const lTop = lengthAt(fp, v0 + ev); // length along the v0 edge
-  const lBot = lengthAt(fp, v1 - ev); // length along the v1 edge
-  const widthVaries = Math.abs(wStart - wEnd) > BEVEL_MIN;
-  const lengthVaries = Math.abs(lTop - lBot) > BEVEL_MIN;
-  if (full && !widthVaries && !lengthVaries && !ripped) return null; // whole board
-
   const x0 = 34;
   const Wd = 176; // drawing length of the board
   const top = 18;
   const fullH = 50; // the full plank WIDTH d.W maps to this
   const bandH = fullH * Math.min(1, row.w / Math.max(1, d.W)); // the row's (ripped) width
-  const removed = row.w < d.W - EPS ? d.W - row.w : 0;
   const X = (u: number): number => x0 + ((u - bu0) / Math.max(1, bLen)) * Wd;
   const Y = (v: number): number => top + ((v - v0) / Math.max(1, d.W)) * fullH;
   const poly = fp.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
   const cy = top + bandH / 2;
-  // Cut angle from the plank's long edge: a diagonal rip over the length, or a
-  // square-end miter over the width.
-  const ang = widthVaries
-    ? Math.round((Math.atan2(Math.abs(wStart - wEnd), Math.max(1, bLen)) * 180) / Math.PI)
-    : Math.round((Math.atan2(Math.max(1, row.w), Math.max(1, Math.abs(lTop - lBot))) * 180) / Math.PI);
   return (
     <div style={{ margin: '0 0 8px' }}>
       <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 2px' }}>

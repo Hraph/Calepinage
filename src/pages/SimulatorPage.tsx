@@ -31,7 +31,6 @@ export function SimulatorPage(): JSX.Element {
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <h1>Plan de calepinage</h1>
-          <div className="sub">Chambre · chape ciment · plan éditable</div>
         </div>
         <HistoryControls />
       </header>

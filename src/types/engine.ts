@@ -1,3 +1,5 @@
+import type { PlankCut } from './plankCut';
+
 /** Possible walls for the bay window. */
 export type Baie = 'E' | 'W' | 'N' | 'S';
 
@@ -159,6 +161,14 @@ export interface Piece {
    * the popover reads the edge shift to draw the bevel and its cut angle.
    */
   bevel?: { s0: number; s1: number; e0: number; e1: number };
+  /**
+   * Render+measurement geometry, computed by the engine so the views stay thin
+   * renderers (footprint clipped to the outline, end widths/lengths, cut angle).
+   * Optional because pieces are persisted inside laid-row snapshots; it is ALWAYS
+   * recomputed by `compute` (a post-pass over every row) and never trusted from
+   * storage. See `domain/plankShape`.
+   */
+  cut?: PlankCut;
 }
 
 /**
