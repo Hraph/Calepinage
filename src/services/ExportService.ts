@@ -35,6 +35,10 @@ export class ExportService {
       format: ExportService.FORMAT,
       version: ExportService.VERSION,
       date,
+      // All lengths in the human-readable export stay in millimetres;
+      // `unite` just records the display unit chosen in the app.
+      unite: form.unit,
+      uniteValeurs: 'mm',
       piece: {
         largeur: d.lar,
         profondeur: d.pro,

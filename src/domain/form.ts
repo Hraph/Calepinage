@@ -3,6 +3,7 @@ import type { Baie, Block, Mode, Row, RowOverrides, Sens, StockCut } from '../ty
 import type { PlanForm, WallFlip } from '../types/form';
 import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
+import { asUnit } from '../utils/units';
 
 /**
  * A rectangular room as a CCW polygon. `skew` slants the far wall (y = pro)
@@ -42,6 +43,7 @@ export const DEFAULT_FORM: PlanForm = {
   wCol: '0',
   sym: true,
   lbls: false,
+  unit: 'mm',
 };
 
 /** Default blocks (Retrait 1 / Retrait 2) and next id. */
@@ -89,6 +91,7 @@ export function buildSnapshot(
       pas: String(form.pas),
       wRow: form.wRow,
       wCol: form.wCol,
+      unit: form.unit,
     },
     b: { sym: form.sym, lbls: form.lbls },
     blocks,
@@ -135,6 +138,7 @@ export function readSnapshot(s: Snapshot): {
     wCol: (f.wCol as WallFlip) || DEFAULT_FORM.wCol,
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
+    unit: asUnit(f.unit),
   };
   // Geometry: use the stored polygon, or derive a rectangle from the form
   // (out-of-square preserved as a slanted far wall) for pre-v5 snapshots.

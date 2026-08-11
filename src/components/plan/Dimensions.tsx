@@ -1,5 +1,6 @@
 import { EPS } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
+import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult } from '../../types/engine';
 import { SC, type Px } from './projection';
 
@@ -18,6 +19,9 @@ interface Group {
 
 /** Non-interactive measurement overlay: centre arrow, row widths, room cotes. */
 export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
+  const unit = usePlanStore((s) => s.form.unit);
+  /** Bare cote in the active unit (no suffix — plan overlay). */
+  const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const els: JSX.Element[] = [];
   const SK = Math.abs(d.skew || 0);
   const Wm = d.lar;
@@ -87,10 +91,10 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
   };
   gs.forEach((o, i) => {
     const t = o.tap
-      ? `${fmt(o.w)}→${fmt(o.w + SK)}`
+      ? `${L(o.w)}→${fmtLen(o.w + SK, unit)}`
       : o.n > 1
-        ? `${o.n} × ${fmt(o.w)} = ${fmt(o.n * o.w)}`
-        : `${fmt(o.w)}`;
+        ? `${o.n} × ${L(o.w)} = ${fmtLen(o.n * o.w, unit)}`
+        : fmtLen(o.w, unit);
     els.push(seg(`grp${i}`, o.v0, o.v1, t, o.tap || Math.abs(o.w - d.W) > EPS));
   });
 
@@ -100,11 +104,11 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
   els.push(
     d.uHoriz ? (
       <text key="sum" x={B} y={mm} fill="var(--chalk)" fontSize={112} textAnchor="middle" transform={`rotate(-90 ${B} ${mm})`}>
-        Σ rangs {fmt(S)}
+        Σ rangs {fmtLen(S, unit)}
       </text>
     ) : (
       <text key="sum" x={mm} y={B} fill="var(--chalk)" fontSize={112} textAnchor="middle">
-        Σ rangs {fmt(S)}
+        Σ rangs {fmtLen(S, unit)}
       </text>
     ),
   );
@@ -116,11 +120,11 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
     <g key="cotes">
       <line x1={0} y1={cy} x2={Wm} y2={cy} stroke="var(--cote)" strokeWidth={SC * 1.4} />
       <text x={Wm / 2} y={cy - 60} fill="var(--cote)" fontSize={130} textAnchor="middle">
-        {fmt(Wm)}
+        {fmtLen(Wm, unit)}
       </text>
       <line x1={cx} y1={0} x2={cx} y2={Pm} stroke="var(--cote)" strokeWidth={SC * 1.4} />
       <text x={cx - 60} y={Pm / 2} fill="var(--cote)" fontSize={130} textAnchor="middle" transform={`rotate(-90 ${cx - 60} ${Pm / 2})`}>
-        {fmt(Pm)}
+        {fmtLen(Pm, unit)}
       </text>
     </g>,
   );
@@ -141,7 +145,7 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
         fontWeight="bold"
         pointerEvents="none"
       >
-        {fmt(r.w)}
+        {L(r.w)}
       </text>,
     );
   });

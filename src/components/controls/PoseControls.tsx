@@ -1,4 +1,4 @@
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { CheckField } from './fields';
 import type { Mode, Sens } from '../../types/engine';
@@ -46,6 +46,7 @@ export function PoseControls(): JSX.Element {
         <option value="0.25">1/4 de lame</option>
       </select>
       <span className="lbl">Pas de réglage (mm)</span>
+      {/* The adjustment step stays in mm (internal slide granularity). */}
       <select value={String(form.pas)} onChange={(e) => setField('pas', Number(e.target.value))}>
         <option value="1">1 — au millimètre</option>
         <option value="5">5</option>
@@ -53,7 +54,7 @@ export function PoseControls(): JSX.Element {
         <option value="25">25</option>
       </select>
       <span className="lbl">
-        Recalage du 1<sup>er</sup> rang <span className="rv">{fmt(form.amo)} mm</span>
+        Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.amo, form.unit)}</span>
       </span>
       <input
         type="range"

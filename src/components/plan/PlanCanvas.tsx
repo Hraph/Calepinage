@@ -4,6 +4,7 @@ import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { bbox, interiorAngle, signedArea, snap } from '../../domain/geometry';
 import { usePlanStore } from '../../store/usePlanStore';
+import { fmtLen, toDisplay, fromDisplay } from '../../utils/units';
 import type { Block } from '../../types/engine';
 import type { Pt } from '../../types/geometry';
 
@@ -121,6 +122,7 @@ export function PlanCanvas(): JSX.Element {
   const addOpening = usePlanStore((s) => s.addOpening);
   const updateOpening = usePlanStore((s) => s.updateOpening);
   const removeOpening = usePlanStore((s) => s.removeOpening);
+  const unit = usePlanStore((s) => s.form.unit);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -288,7 +290,7 @@ export function PlanCanvas(): JSX.Element {
     const b = verts[(i + 1) % n];
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const len = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
-    const label = `${(len / 10).toFixed(1)} cm`;
+    const label = fmtLen(len, unit);
     let nx = -(b.y - a.y);
     let ny = b.x - a.x;
     const nl = Math.hypot(nx, ny) || 1;
@@ -398,7 +400,7 @@ export function PlanCanvas(): JSX.Element {
     if (!edit) return;
     const num = parseFloat(val.replace(',', '.'));
     if (!Number.isNaN(num)) {
-      if (edit.kind === 'wall') setWallLength(edit.ref, Math.round(num * 10));
+      if (edit.kind === 'wall') setWallLength(edit.ref, fromDisplay(num, unit));
       else setVertexAngle(edit.ref, num);
     }
     setEdit(null);
@@ -557,7 +559,7 @@ export function PlanCanvas(): JSX.Element {
       const a = verts[h.wall];
       const b = verts[(h.wall + 1) % n];
       const len = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
-      openEdit({ kind: 'wall', ref: h.wall, wx: p?.x ?? h.foot.x, wy: p?.y ?? h.foot.y }, (len / 10).toFixed(1));
+      openEdit({ kind: 'wall', ref: h.wall, wx: p?.x ?? h.foot.x, wy: p?.y ?? h.foot.y }, String(toDisplay(len, unit)));
     } else {
       clearSelection();
     }
@@ -609,7 +611,7 @@ export function PlanCanvas(): JSX.Element {
             const isStart = geometry.lay.startWall % n === i;
             const hovered = hover === `wall:${i}`;
             const lenLocked = a.lenLock != null;
-            const label = `${(len / 10).toFixed(1)} cm`;
+            const label = fmtLen(len, unit);
             return (
               <Group key={`wall${i}`}>
                 <Line
@@ -678,7 +680,7 @@ export function PlanCanvas(): JSX.Element {
                 <Text
                   x={b.x + font * 0.4}
                   y={b.y + font * 0.4}
-                  text={`${b.nm}\n${Math.round(b.w / 10)}×${Math.round(b.h / 10)} cm`}
+                  text={`${b.nm}\n${fmtLen(b.w, unit, { suffix: false })}×${fmtLen(b.h, unit)}`}
                   fontSize={font * 0.82}
                   lineHeight={1.25}
                   fill={C.chalk}
@@ -743,7 +745,7 @@ export function PlanCanvas(): JSX.Element {
                 <Text
                   x={g.mx + nx * font * 1.1}
                   y={g.my + ny * font * 1.1}
-                  text={`${o.kind === 'door' ? 'Porte' : 'Fenêtre'} ${Math.round(o.width / 10)} cm`}
+                  text={`${o.kind === 'door' ? 'Porte' : 'Fenêtre'} ${fmtLen(o.width, unit)}`}
                   fontSize={font * 0.72}
                   fill={col}
                   align="center"
@@ -814,7 +816,7 @@ export function PlanCanvas(): JSX.Element {
               const len = Math.hypot(b.x - a.x, b.y - a.y);
               if (len < 1) return null;
               const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-              const label = `${(len / 10).toFixed(1)} cm`;
+              const label = fmtLen(len, unit);
               let nx = -(b.y - a.y);
               let ny = b.x - a.x;
               const nl = Math.hypot(nx, ny) || 1;

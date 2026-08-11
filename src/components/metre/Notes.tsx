@@ -1,5 +1,5 @@
 import { EPS, MIN_BOUT } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult } from '../../types/engine';
 
@@ -10,6 +10,7 @@ import type { LayoutResult } from '../../types/engine';
  */
 export function Notes({ d }: { d: LayoutResult }): JSX.Element {
   const dec = usePlanStore((s) => s.form.dec);
+  const unit = usePlanStore((s) => s.form.unit);
   const gapMin = 2 * d.W;
   const boutKO = d.minBout < MIN_BOUT - EPS;
   const gapKO = d.minGap < gapMin - EPS;
@@ -19,10 +20,10 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
   n.push(
     `Fais glisser les blocs sur le plan, poignée bleue pour redimensionner. Un placard ne raccourcit un rang que s'il le traverse sur toute sa largeur ; s'il n'en mord qu'une partie, la lame est entaillée et compte pour une lame entière.`,
   );
-  if (boutKO) n.push(`<b>Coupe de bout de ${fmt(d.minBout)} mm</b> — sous 300 mm, hors tolérance DTU 51.2.`);
+  if (boutKO) n.push(`<b>Coupe de bout de ${fmtLen(d.minBout, unit)}</b> — sous 300 mm, hors tolérance DTU 51.2.`);
   if (gapKO)
     n.push(
-      `<b>Décalage de ${fmt(d.minGap)} mm entre deux joints voisins</b> — la règle est 2 × la largeur de lame, soit ${gapMin} mm. Passe en bouts équilibrés, ou allonge la pièce.`,
+      `<b>Décalage de ${fmtLen(d.minGap, unit)} entre deux joints voisins</b> — la règle est 2 × la largeur de lame, soit ${fmtLen(gapMin, unit)}. Passe en bouts équilibrés, ou allonge la pièce.`,
     );
   if (d.forced)
     n.push(
@@ -39,7 +40,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
   );
   if (Math.abs(d.skew || 0) >= 1)
     n.push(
-      `Le mur opposé au mur de départ est désaffleuré de ${fmt(Math.abs(d.skew))} mm : la répartition en largeur est calculée sur la cote la plus courte, et le dernier rang se trace au sol, pas au mètre.`,
+      `Le mur opposé au mur de départ est désaffleuré de ${fmtLen(Math.abs(d.skew), unit)} : la répartition en largeur est calculée sur la cote la plus courte, et le dernier rang se trace au sol, pas au mètre.`,
     );
   n.push(
     `Barre verticale sur chaque rang = premier joint du tronçon. Le pas de réglage s'applique au glissement ; maintiens <b>Maj</b> pour descendre au millimètre. Fais-la glisser pour rallonger ou raccourcir la première pièce du rang : la trame entière suit, et la pièce d'arrivée compense. La barre passe en orange quand le rang est ajusté à la main, et le rang est marqué ✋ dans la liste.`,
@@ -48,7 +49,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
     `Réemploi (↻) : une chute ne garde son usinage que sur UN bout. Celle du bout de rang garde son côté « aval » — elle ne peut donc que <i>démarrer</i> un rang, contre un mur ou un placard. Une chute recoupée une 2<sup>e</sup> fois perd ses deux bouts et ne sert plus qu'à une bande isolée entre deux obstacles.`,
   );
   n.push(
-    `Les pièces intermédiaires d'un rang sont toujours à ${fmt(d.L)} mm pile : impossible de raccourcir une lame sans détruire un de ses deux emboîtements.`,
+    `Les pièces intermédiaires d'un rang sont toujours à ${fmtLen(d.L, unit)} pile : impossible de raccourcir une lame sans détruire un de ses deux emboîtements.`,
   );
   n.push(`Comptage : ajoute 5 % de casse.`);
 

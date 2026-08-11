@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLayout } from '../../hooks/useLayout';
 import { usePlanStore } from '../../store/usePlanStore';
-import { fmt } from '../../utils/format';
+import { fmtLen, fromDisplay, scale, toDisplay } from '../../utils/units';
 import type { StockEnd } from '../../types/engine';
 
 const END_LABELS: Record<StockEnd, string> = {
@@ -54,6 +54,7 @@ function StockSchema({ end }: { end: StockEnd }): JSX.Element {
 /** Modal to enter and track the user's physical stock of reusable off-cuts. */
 export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
   const stock = usePlanStore((s) => s.stock);
+  const unit = usePlanStore((s) => s.form.unit);
   const addStock = usePlanStore((s) => s.addStock);
   const updateStock = usePlanStore((s) => s.updateStock);
   const removeStock = usePlanStore((s) => s.removeStock);
@@ -110,16 +111,16 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
               </div>
               <div className="grid">
                 <div>
-                  <span>Longueur (mm)</span>
+                  <span>Longueur ({unit})</span>
                   <input
                     type="number"
-                    min={50}
-                    max={5000}
-                    step={10}
-                    value={Math.round(c.len)}
+                    min={scale(50, unit)}
+                    max={scale(5000, unit)}
+                    step={scale(10, unit)}
+                    value={toDisplay(Math.round(c.len), unit)}
                     onChange={(e) =>
                       updateStock(c.id, {
-                        len: Number.isNaN(e.target.valueAsNumber) ? 0 : e.target.valueAsNumber,
+                        len: Number.isNaN(e.target.valueAsNumber) ? 0 : fromDisplay(e.target.valueAsNumber, unit),
                       })
                     }
                   />
@@ -172,7 +173,7 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
           {stock.length} chute{stock.length > 1 ? 's' : ''} ·{' '}
           {[...usedBy.values()].filter(Boolean).length} réutilisée
           {[...usedBy.values()].filter(Boolean).length > 1 ? 's' : ''} ·{' '}
-          {fmt(stock.reduce((a, c) => a + c.len, 0))} mm au total
+          {fmtLen(stock.reduce((a, c) => a + c.len, 0), unit)} au total
         </div>
       </div>
     </div>

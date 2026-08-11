@@ -1,4 +1,4 @@
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult, StockEnd } from '../../types/engine';
 
@@ -10,6 +10,7 @@ const END_SHORT: Record<StockEnd, string> = { male: 'mâle', femelle: 'femelle',
  */
 export function StockReuseTable({ d }: { d: LayoutResult }): JSX.Element | null {
   const stock = usePlanStore((s) => s.stock);
+  const unit = usePlanStore((s) => s.form.unit);
   if (stock.length === 0) return null;
 
   const usedBy = new Map<string, string | null>();
@@ -24,7 +25,7 @@ export function StockReuseTable({ d }: { d: LayoutResult }): JSX.Element | null 
         return (
           <div className="cut" key={c.id}>
             <span>
-              {c.code} · {fmt(c.len)} mm · {END_SHORT[c.end]}
+              {c.code} · {fmtLen(c.len, unit)} · {END_SHORT[c.end]}
             </span>
             <span>
               {used ? (

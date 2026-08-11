@@ -10,7 +10,7 @@ describe('snapshot geometry round-trip', () => {
     const geom = rectGeometry(4000, 2500);
     geom.vertices[2] = { id: 3, x: 3200, y: 2500 }; // make it non-rectangular
     const snap = buildSnapshot(DEFAULT_FORM, [], {}, 3, {}, [], [], 1, geom);
-    expect(snap.v).toBe(6);
+    expect(snap.v).toBe(7);
     expect(readSnapshot(snap).geometry.vertices).toEqual(geom.vertices);
   });
 
@@ -27,9 +27,34 @@ describe('snapshot geometry round-trip', () => {
       stockSeq: 1,
     };
     const migrated = migrator.migrate(legacy) as Snapshot;
-    expect(migrated.v).toBe(6);
+    expect(migrated.v).toBe(7);
     expect(migrated.geo).toBeUndefined();
     const { geometry } = readSnapshot(migrated);
     expect(geometry).toEqual(rectGeometry(3000, 2000, 40));
+  });
+});
+
+describe('unit round-trip', () => {
+  it('persists and restores the chosen unit', () => {
+    const snap = buildSnapshot({ ...DEFAULT_FORM, unit: 'cm' }, [], {}, 3, {}, [], [], 1);
+    expect(snap.f.unit).toBe('cm');
+    expect(readSnapshot(snap).form.unit).toBe('cm');
+  });
+
+  it('defaults to mm for a pre-v7 snapshot without a unit', () => {
+    const legacy = {
+      v: 6,
+      f: { lar: '3000', pro: '2000' },
+      b: {},
+      blocks: [],
+      rowOv: {},
+      laid: {},
+      seq: 1,
+      stock: [],
+      stockSeq: 1,
+    };
+    const migrated = migrator.migrate(legacy) as Snapshot;
+    expect(migrated.v).toBe(7);
+    expect(readSnapshot(migrated).form.unit).toBe('mm');
   });
 });

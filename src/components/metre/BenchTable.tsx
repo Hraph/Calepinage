@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { EPS } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
 import { toEngineState } from '../../domain/engineState';
 import { BenchService } from '../../services/BenchService';
 import { usePlanStore } from '../../store/usePlanStore';
@@ -46,14 +46,15 @@ export function BenchTable({ d }: { d: LayoutResult }): JSX.Element {
               {r.nm}
             </span>
             <span>
-              {r.planks} lames · {r.pct.toFixed(1)} % de perte · décalage <b className={ko ? 'flag' : 'ok'}>{fmt(r.gap)}</b>
+              {r.planks} lames · {r.pct.toFixed(1)} % de perte · décalage{' '}
+              <b className={ko ? 'flag' : 'ok'}>{fmtLen(r.gap, form.unit, { suffix: false })}</b>
             </span>
           </div>
         );
       })}
       <div className="notes">
         <p>{fl}</p>
-        <p>◆ = moins de lames achetées. Un décalage en rouge est sous 2 × la largeur de lame ({gapMin2} mm).</p>
+        <p>◆ = moins de lames achetées. Un décalage en rouge est sous 2 × la largeur de lame ({fmtLen(gapMin2, form.unit)}).</p>
       </div>
     </>
   );

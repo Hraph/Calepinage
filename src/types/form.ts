@@ -1,4 +1,5 @@
 import type { Baie, Mode, Sens } from './engine';
+import type { Unit } from '../utils/units';
 
 /** First-row / lengths-start toggle values (mirror the original selects). */
 export type WallFlip = '0' | '1';
@@ -39,6 +40,8 @@ export interface PlanForm {
   sym: boolean;
   /** Label each plank + show the cut list. */
   lbls: boolean;
+  /** Display/entry unit for lengths (engine stays mm). Default 'mm'. */
+  unit: Unit;
 }
 
 /** Numeric form fields (used by generic number inputs). */

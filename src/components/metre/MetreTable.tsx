@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { EPS, MIN_BOUT } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
+import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult } from '../../types/engine';
 
 /** The "Métré" summary table. */
 export function MetreTable({ d }: { d: LayoutResult }): JSX.Element {
+  const unit = usePlanStore((s) => s.form.unit);
   const pleins = d.widths.filter((w) => Math.abs(w - d.W) < EPS).length;
   const coupes = d.widths.length - pleins;
   const gapMin = 2 * d.W;
@@ -23,7 +25,7 @@ export function MetreTable({ d }: { d: LayoutResult }): JSX.Element {
 
   const rows: Array<[string, ReactNode]> = [
     ['Rangs', `${d.widths.length} — ${pleins} plein${pleins > 1 ? 's' : ''} + ${coupes} refendu${coupes > 1 ? 's' : ''}`],
-    ['Largeur des rangs refendus', <span className={rangKO ? 'flag' : undefined}>{fmt(d.edge)} mm</span>],
+    ['Largeur des rangs refendus', <span className={rangKO ? 'flag' : undefined}>{fmtLen(d.edge, unit)}</span>],
     [
       'Rang de rive côté mur désaffleuré',
       SK < 1 ? (
@@ -31,28 +33,34 @@ export function MetreTable({ d }: { d: LayoutResult }): JSX.Element {
       ) : (
         <>
           <span className="flag">
-            {fmt(lastW)} → {fmt(lastW + SK)} mm
+            {fmtLen(lastW, unit, { suffix: false })} → {fmtLen(lastW + SK, unit)}
           </span>{' '}
           à scriber
         </>
       ),
     ],
-    ['Longueur de pose max', `${fmt(d.U)} mm`],
+    ['Longueur de pose max', fmtLen(d.U, unit)],
     [
       'Contrôle Σ rangs',
       <>
         <span className={controlOk ? 'ok' : 'flag'}>
-          {fmt(S)} + {fmt(2 * d.jeu)} + {fmt(SK)} = {fmt(controlTot)}
+          {fmtLen(S, unit, { suffix: false })} + {fmtLen(2 * d.jeu, unit, { suffix: false })} +{' '}
+          {fmtLen(SK, unit, { suffix: false })} = {fmtLen(controlTot, unit)}
         </span>
         <br />
-        <span style={{ fontSize: 11, color: 'var(--dim)' }}>rangs + jeu + hors d'aplomb — relevé {fmt(controlRef)}</span>
+        <span style={{ fontSize: 11, color: 'var(--dim)' }}>
+          rangs + jeu + hors d'aplomb — relevé {fmtLen(controlRef, unit)}
+        </span>
       </>,
     ],
-    ['Plus petite coupe de bout', <span className={boutKO ? 'flag' : 'ok'}>{fmt(d.minBout)} mm</span>],
-    [`Décalage mini entre joints voisins (≥ ${gapMin})`, <span className={gapKO ? 'flag' : 'ok'}>{fmt(d.minGap)} mm</span>],
+    ['Plus petite coupe de bout', <span className={boutKO ? 'flag' : 'ok'}>{fmtLen(d.minBout, unit)}</span>],
+    [
+      `Décalage mini entre joints voisins (≥ ${fmtLen(gapMin, unit)})`,
+      <span className={gapKO ? 'flag' : 'ok'}>{fmtLen(d.minGap, unit)}</span>,
+    ],
     ['Coupes imposées par un placard', <span className={d.forced ? 'flag' : undefined}>{d.forced}</span>],
     ["Lames entaillées autour d'un placard", `${d.notched}`],
-    [`Lames ${fmt(d.L)} × ${fmt(d.W)} à acheter`, `${d.planks}`],
+    [`Lames ${fmtLen(d.L, unit, { suffix: false })} × ${fmtLen(d.W, unit)} à acheter`, `${d.planks}`],
     ['Coupes prises dans une chute', `${d.reused}`],
     [
       'Chutes restantes en fin de pose',

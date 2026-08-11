@@ -29,6 +29,9 @@ export class SnapshotMigrator {
     // to a full per-plank length list. The old number can't be faithfully
     // re-expanded, so drop overrides (ephemeral tweaks; laid rows are unaffected).
     5: (d) => ({ ...d, v: 6, rowOv: {} }),
+    // v6 → v7: introduce the display/entry unit (`f.unit`). Left absent here
+    // and defaulted to 'mm' by `readSnapshot` (via `asUnit`).
+    6: (d) => ({ ...d, v: 7 }),
   };
 
   /**

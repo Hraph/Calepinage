@@ -89,6 +89,10 @@ export interface ExportDocument {
   format: string;
   version: number;
   date: string;
+  /** Display unit chosen in the app ('mm' | 'cm'). */
+  unite: string;
+  /** Unit of the numeric length values in this document (always 'mm'). */
+  uniteValeurs: string;
   piece: ExportPieceInfo;
   lame: ExportLameInfo;
   pose: ExportPoseInfo;

@@ -1,6 +1,6 @@
 import { EPS, plankCompass } from '../../domain/constants';
 import { wallCrossings } from '../../domain/geometry';
-import { fmt } from '../../utils/format';
+import { fmtLen, fromDisplay, scale, toDisplay } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult, Piece, Row } from '../../types/engine';
 
@@ -132,6 +132,7 @@ function PlankFaces({ piece, flipU, flipV }: { piece: Piece; flipU: boolean; fli
 
 /** Provenance of the clicked plank: fresh vs reused (and from where), + the off-cut it makes. */
 function PieceInfo({ piece, L }: { piece: Piece; L: number }): JSX.Element {
+  const unit = usePlanStore((s) => s.form.unit);
   const full = piece.len >= L - EPS;
   const reused = piece.src === 'chute';
   const source = reused
@@ -142,17 +143,17 @@ function PieceInfo({ piece, L }: { piece: Piece; L: number }): JSX.Element {
   const prod = piece.prod;
   return (
     <div style={{ fontSize: 11, lineHeight: 1.5, margin: '0 0 8px' }}>
-      <div style={{ color: 'var(--chalk)', fontWeight: 'bold' }}>{fmt(piece.len)} mm</div>
+      <div style={{ color: 'var(--chalk)', fontWeight: 'bold' }}>{fmtLen(piece.len, unit)}</div>
       <div style={{ color: reused ? 'var(--ok)' : 'var(--dim)' }}>
         {reused ? '↻ ' : ''}
         {source}
       </div>
       {prod &&
         (prod.lostBit ? (
-          <div style={{ color: 'var(--flag)' }}>chute {fmt(prod.len)} mm perdue (trop courte)</div>
+          <div style={{ color: 'var(--flag)' }}>chute {fmtLen(prod.len, unit)} perdue (trop courte)</div>
         ) : (
           <div style={{ color: 'var(--dim)' }}>
-            génère une chute {fmt(prod.len)} mm {prod.usedBy ? `→ réutilisée ${prod.usedBy}` : '→ non réutilisée'}
+            génère une chute {fmtLen(prod.len, unit)} {prod.usedBy ? `→ réutilisée ${prod.usedBy}` : '→ non réutilisée'}
           </div>
         ))}
     </div>
@@ -180,6 +181,7 @@ function cutBounds(d: LayoutResult, row: Row, u: number): { l0: number; l1: numb
  * end — the cut angle in degrees. Nothing for a full, square plank.
  */
 function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row }): JSX.Element | null {
+  const unit = usePlanStore((s) => s.form.unit);
   const full = piece.len >= d.L - EPS;
   const b = cutBounds(d, row, piece.u + piece.len / 2);
   const dv = Math.max(1, row.w);
@@ -210,12 +212,12 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
   return (
     <div style={{ margin: '0 0 8px' }}>
       <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 2px' }}>
-        Découpe — {piece.src === 'chute' ? `chute ${piece.from ?? ''}` : `lame ${fmt(d.L)} mm`}
+        Découpe — {piece.src === 'chute' ? `chute ${piece.from ?? ''}` : `lame ${fmtLen(d.L, unit)}`}
       </div>
       <svg viewBox="0 0 236 64" style={{ width: '100%', display: 'block' }} role="img" aria-label="Schéma de découpe">
         <polygon points={poly} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
         <text x={x0 + W / 2} y={y0 + H / 2 + 4} textAnchor="middle" fontSize={13} fontWeight="bold" fill="#0F1A21">
-          {fmt(piece.len)}
+          {fmtLen(piece.len, unit, { suffix: false })}
         </text>
         {bevelL && (
           <text x={x0 + 2} y={y0 + H + 16} fontSize={11} fill="var(--flag)" fontWeight="bold">
@@ -240,6 +242,7 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
  */
 export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const pas = usePlanStore((s) => s.form.pas);
+  const unit = usePlanStore((s) => s.form.unit);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
   const isValidated = usePlanStore((s) => s.validated.includes(editKey));
   const setPieceLength = usePlanStore((s) => s.setPieceLength);
@@ -282,7 +285,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       {editable && iv && (
         <div style={{ margin: '0 0 8px' }}>
           <span className="lbl" style={{ margin: '0 0 4px', display: 'block' }}>
-            taille des lames (mm)
+            taille des lames ({unit})
           </span>
           {pcs.map((p, k) => {
             const isTouched = iv.touched[k] ?? false;
@@ -296,12 +299,12 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
                   </span>
                   <input
                     type="number"
-                    value={Math.round(p.len)}
-                    step={pas}
+                    value={toDisplay(Math.round(p.len), unit)}
+                    step={scale(pas, unit)}
                     min={0}
                     onChange={(e) => {
                       const v = e.target.valueAsNumber;
-                      if (isFinite(v)) setPieceLength(iv.key, k, v, iv.lens, iv.total, d.MIN);
+                      if (isFinite(v)) setPieceLength(iv.key, k, fromDisplay(v, unit), iv.lens, iv.total, d.MIN);
                     }}
                   />
                 </label>
@@ -318,12 +321,12 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
           })}
           {iv.gap > 0 && (
             <div style={{ fontSize: 11, color: 'var(--flag)', marginTop: 2 }}>
-              Zone vide ∅{fmt(iv.gap)} mm (les lames ne remplissent pas le rang)
+              Zone vide ∅{fmtLen(iv.gap, unit)} (les lames ne remplissent pas le rang)
             </div>
           )}
           {iv.overflow > 0 && (
             <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2 }}>
-              Débord +{fmt(iv.overflow)} mm au-delà du mur (autorisé)
+              Débord +{fmtLen(iv.overflow, unit)} au-delà du mur (autorisé)
             </div>
           )}
         </div>

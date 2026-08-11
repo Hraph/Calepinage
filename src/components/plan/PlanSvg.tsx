@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { EPS } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
 import { pieceFlag } from '../../domain/cutQuality';
 import { usePlanStore } from '../../store/usePlanStore';
 import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
@@ -33,6 +33,9 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   const laid = usePlanStore((s) => s.laid);
   const validated = usePlanStore((s) => s.validated);
   const showLabels = usePlanStore((s) => s.form.lbls);
+  const unit = usePlanStore((s) => s.form.unit);
+  /** Bare length in the active unit (no suffix — plan labels). */
+  const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const rowNums = usePlanStore((s) => s.rowNums);
   const setSel = usePlanStore((s) => s.setSel);
 
@@ -143,7 +146,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
             >
               <tspan x={cx}>
                 {p.src === 'chute' ? '↻' : ''}
-                {fmt(p.len)}
+                {L(p.len)}
               </tspan>
               {stockCode && (
                 <tspan x={cx} dy={fs * 0.92} fontSize={fs * 0.72}>
@@ -194,7 +197,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           textAnchor="middle"
           fill="var(--flag)"
         >
-          ∅{fmt(z.len)}
+          ∅{L(z.len)}
         </text>
       </g>,
     );
@@ -279,7 +282,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
         <g key={b.id} pointerEvents="none">
           <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="none" stroke="var(--flag)" strokeWidth={SC * 2} strokeDasharray={`${SC * 6} ${SC * 4}`} />
           <text x={b.x + b.w / 2} y={b.y + b.h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={90} fill="var(--flag)">
-            {b.nm} · {Math.round(b.w / 10)}×{Math.round(b.h / 10)}
+            {b.nm} · {L(b.w)}×{L(b.h)}
           </text>
         </g>
       ))}

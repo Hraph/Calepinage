@@ -1,5 +1,6 @@
 import { EPS } from '../../domain/constants';
-import { fmt } from '../../utils/format';
+import { fmtLen } from '../../utils/units';
+import { usePlanStore } from '../../store/usePlanStore';
 import type { CutType, LayoutResult, Piece } from '../../types/engine';
 
 const TY: Record<CutType, string> = {
@@ -13,13 +14,16 @@ const TY: Record<CutType, string> = {
  * generated markup ported verbatim from the original, injected as HTML.
  */
 export function CutList({ d }: { d: LayoutResult }): JSX.Element {
+  const unit = usePlanStore((s) => s.form.unit);
+  /** Bare length in the active unit (no suffix — the table is dense). */
+  const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const li = d.rows
     .map((r) => {
-      const w = `<b class="rw">${fmt(r.w)}</b>`;
+      const w = `<b class="rw">${L(r.w)}</b>`;
       const one = (p: Piece): string =>
         p.len >= d.L - EPS
-          ? `<i>${fmt(p.len)}</i>`
-          : `${fmt(p.len)}${p.src === 'chute' ? `<b class="re">↻${p.from}</b>` : ''}`;
+          ? `<i>${L(p.len)}</i>`
+          : `${L(p.len)}${p.src === 'chute' ? `<b class="re">↻${p.from}</b>` : ''}`;
       const groups = r.ivs
         .map((iv, ix) => {
           const pp = r.pieces.filter((p) => p.iv === ix);
@@ -32,9 +36,9 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
       const tot = groups.reduce((a, g0) => a + g0.sum, 0);
       const ps =
         groups.length === 1
-          ? `${groups[0].txt} <b class="sm ${groups[0].ok ? '' : 'flag'}">= ${fmt(groups[0].sum)}</b>`
-          : groups.map((g0) => `${g0.txt} <b class="sm ${g0.ok ? '' : 'flag'}">= ${fmt(g0.sum)}</b>`).join(' <b class="sp">‖</b> ') +
-            ` <b class="sm">· Σ ${fmt(tot)}</b>`;
+          ? `${groups[0].txt} <b class="sm ${groups[0].ok ? '' : 'flag'}">= ${L(groups[0].sum)}</b>`
+          : groups.map((g0) => `${g0.txt} <b class="sm ${g0.ok ? '' : 'flag'}">= ${L(g0.sum)}</b>`).join(' <b class="sp">‖</b> ') +
+            ` <b class="sm">· Σ ${L(tot)}</b>`;
       const man = r.ivs.some((o) => o.manual) ? '<b class="mn"> ✋</b>' : '';
       const pr = r.pieces
         .filter((p) => p.prod)
@@ -45,7 +49,7 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
             : o.usedBy
               ? `<b class="re">→ ${o.usedBy}</b>`
               : '<b class="dead">→ jamais utilisée</b>';
-          return `${fmt(o.len)}<sub>${o.type}</sub> ${fate}`;
+          return `${L(o.len)}<sub>${o.type}</sub> ${fate}`;
         })
         .join(' &nbsp;+&nbsp; ');
       return `<div class="cut"><span>${r.name} ${w}${r.ripped ? ' ✂' : ''}${man}</span>
@@ -56,7 +60,7 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const jl =
     d.cuts
       .map(
-        (o) => `<div class="cut"><span>${o.fromRow} → ${fmt(o.len)} mm${o.reCut ? ' (recoupée)' : ''}</span>
+        (o) => `<div class="cut"><span>${o.fromRow} → ${fmtLen(o.len, unit)}${o.reCut ? ' (recoupée)' : ''}</span>
       <span>${TY[o.type]} · ${o.usedBy ? `<b class="re">utilisée ${o.usedBy}</b>` : '<b class="mn">stock</b>'}</span></div>`,
       )
       .join('') || `<div class="cut"><span>aucune chute</span><span></span></div>`;
@@ -65,7 +69,7 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const dl = dead.length
     ? dead
         .map(
-          (o) => `<div class="cut"><span>${o.fromRow} → ${fmt(o.len)} mm${o.reCut ? ' (recoupée)' : ''}</span>
+          (o) => `<div class="cut"><span>${o.fromRow} → ${fmtLen(o.len, unit)}${o.reCut ? ' (recoupée)' : ''}</span>
         <span><b class="dead">${o.type === 'X' ? 'deux bouts bruts — inutilisable en champ' : 'encore emboîtable, mais aucun emploi dans ce plan'}</b></span></div>`,
         )
         .join('')
