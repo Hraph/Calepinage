@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLayout } from '../hooks/useLayout';
 import { usePersistence } from '../hooks/usePersistence';
 import { useHistoryShortcuts } from '../hooks/useHistoryShortcuts';
@@ -24,18 +25,45 @@ export function SimulatorPage(): JSX.Element {
   useHistoryShortcuts();
   const d = useLayout();
   const showLabels = usePlanStore((s) => s.form.lbls);
+  // Off-canvas settings drawer (small screens only; inert ≥920px via CSS).
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Close the drawer on Escape.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
   return (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            className="drawer-toggle"
+            aria-label="Ouvrir les réglages"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(true)}
+          >
+            ☰ Réglages
+          </button>
           <h1>Plan de calepinage</h1>
         </div>
         <HistoryControls />
       </header>
 
       <div className="wrap">
-        <div>
+        <aside className="controls-drawer" data-open={drawerOpen}>
+          <div className="drawer-head">
+            <span>Réglages</span>
+            <button type="button" aria-label="Fermer les réglages" onClick={() => setDrawerOpen(false)}>
+              ×
+            </button>
+          </div>
           <SettingsControls />
           <PlankControls />
           <PoseControls />
@@ -43,7 +71,8 @@ export function SimulatorPage(): JSX.Element {
           <StockPanel />
           <ExportImportPanel />
           <SavePanel />
-        </div>
+        </aside>
+        <div className="drawer-backdrop" data-open={drawerOpen} onClick={() => setDrawerOpen(false)} />
 
         <div>
           <PlanEditor d={d} />

@@ -4,6 +4,8 @@ import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { bbox, interiorAngle, signedArea, snap } from '../../domain/geometry';
 import { usePlanStore } from '../../store/usePlanStore';
+import { useIsCoarsePointer } from '../../hooks/useResponsive';
+import { getClientXY, touchCount } from '../../utils/pointer';
 import { fmtLen, toDisplay, fromDisplay } from '../../utils/units';
 import type { Block } from '../../types/engine';
 import type { Pt } from '../../types/geometry';
@@ -124,9 +126,15 @@ export function PlanCanvas(): JSX.Element {
   const removeOpening = usePlanStore((s) => s.removeOpening);
   const unit = usePlanStore((s) => s.form.unit);
 
+  const coarse = useIsCoarsePointer();
+  /** Enlarge hit tolerances for finger input. */
+  const hitK = coarse ? 1.6 : 1;
+
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const downRef = useRef<Down | null>(null);
+  /** Distance between the two touches at the previous pinch frame. */
+  const pinchRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   const [scale, setScale] = useState(0.1);
   const [pos, setPos] = useState<Pt>({ x: 0, y: 0 });
@@ -158,7 +166,11 @@ export function PlanCanvas(): JSX.Element {
     const el = wrapRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      setSize({ w: el.clientWidth, h: Math.max(440, Math.round(el.clientWidth * 0.6)) });
+      const w = el.clientWidth;
+      // Cap the height floor to the viewport so the canvas fits a phone screen,
+      // and give narrow/portrait widths a slightly taller ratio.
+      const floor = Math.min(440, Math.round(window.innerHeight * 0.5));
+      setSize({ w, h: Math.max(floor, Math.round(w * (w < 520 ? 0.75 : 0.6))) });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -222,6 +234,23 @@ export function PlanCanvas(): JSX.Element {
     const ns = e.evt.deltaY > 0 ? scale / 1.12 : scale * 1.12;
     setScale(ns);
     setPos({ x: pointer.x - mouseTo.x * ns, y: pointer.y - mouseTo.y * ns });
+  };
+
+  /** Two-finger pinch: zoom about the touch midpoint (mirrors onWheel's math). */
+  const pinchZoom = (e: KonvaEventObject<TouchEvent>): void => {
+    const stage = stageRef.current;
+    const [t0, t1] = [e.evt.touches[0], e.evt.touches[1]];
+    if (!stage || !t0 || !t1) return;
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const prev = pinchRef.current;
+    pinchRef.current = dist;
+    if (prev == null || prev === 0) return;
+    const rect = stage.container().getBoundingClientRect();
+    const mid = { x: (t0.clientX + t1.clientX) / 2 - rect.left, y: (t0.clientY + t1.clientY) / 2 - rect.top };
+    const worldPt = { x: (mid.x - pos.x) / scale, y: (mid.y - pos.y) / scale };
+    const ns = scale * (dist / prev);
+    setScale(ns);
+    setPos({ x: mid.x - worldPt.x * ns, y: mid.y - worldPt.y * ns });
   };
 
   // Delete / Backspace removes the selected pillar or vertices (not while typing).
@@ -321,7 +350,7 @@ export function PlanCanvas(): JSX.Element {
 
   /** Our own geometric hit-test — deterministic, no Konva hit-graph quirks. */
   const hitTest = (p: Pt): Hit => {
-    for (const v of verts) if (Math.hypot(p.x - v.x, p.y - v.y) < dotR * 3.5) return { kind: 'vertex', id: v.id };
+    for (const v of verts) if (Math.hypot(p.x - v.x, p.y - v.y) < dotR * 3.5 * hitK) return { kind: 'vertex', id: v.id };
     // Resize handles of the selected pillar (corners).
     if (selPillar != null) {
       const b = blocks.find((bl) => bl.id === selPillar);
@@ -333,26 +362,26 @@ export function PlanCanvas(): JSX.Element {
           ['sw', b.x, b.y + b.h],
         ];
         for (const [corner, cx, cy] of corners)
-          if (Math.hypot(p.x - cx, p.y - cy) < dotR * 2.6) return { kind: 'pillarHandle', id: b.id, corner };
+          if (Math.hypot(p.x - cx, p.y - cy) < dotR * 2.6 * hitK) return { kind: 'pillarHandle', id: b.id, corner };
       }
     }
     for (let i = 0; i < n; i++) {
       const { ax, ay, lx, ly } = angleCtrl(i);
-      if (Math.hypot(p.x - lx, p.y - ly) < font * 1.2) return { kind: 'lock', id: verts[i].id };
-      if (Math.hypot(p.x - ax, p.y - ay) < font * 1.6) return { kind: 'angle', id: verts[i].id };
+      if (Math.hypot(p.x - lx, p.y - ly) < font * 1.2 * hitK) return { kind: 'lock', id: verts[i].id };
+      if (Math.hypot(p.x - ax, p.y - ay) < font * 1.6 * hitK) return { kind: 'angle', id: verts[i].id };
       const wl = wallLockPos(i);
-      if (Math.hypot(p.x - wl.lx, p.y - wl.ly) < font * 1.2) return { kind: 'wallLock', wall: i };
+      if (Math.hypot(p.x - wl.lx, p.y - wl.ly) < font * 1.2 * hitK) return { kind: 'wallLock', wall: i };
     }
     for (const b of blocks)
       if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { kind: 'pillar', id: b.id };
     for (const o of geometry.openings) {
       const g = openingSeg(o);
       const foot = projectOnEdge(p, { x: g.sx, y: g.sy }, { x: g.ex, y: g.ey });
-      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6) return { kind: 'opening', id: o.id };
+      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6 * hitK) return { kind: 'opening', id: o.id };
     }
     for (let i = 0; i < n; i++) {
       const foot = projectOnEdge(p, verts[i], verts[(i + 1) % n]);
-      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6) return { kind: 'wall', wall: i, foot };
+      if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6 * hitK) return { kind: 'wall', wall: i, foot };
     }
     return { kind: 'empty' };
   };
@@ -407,17 +436,29 @@ export function PlanCanvas(): JSX.Element {
   };
 
   // ── Pointer interaction — everything handled here; shapes are display-only ──
-  const onDown = (e: KonvaEventObject<MouseEvent>): void => {
+  const onDown = (e: KonvaEventObject<MouseEvent | TouchEvent>): void => {
+    // A second finger starts a pinch: abort any single-touch drag in progress.
+    if (touchCount(e) >= 2) {
+      downRef.current = null;
+      pinchRef.current = null;
+      return;
+    }
     const p = world();
     if (!p) return;
-    downRef.current = { hit: hitTest(p), wx: p.x, wy: p.y, sx: e.evt.clientX, sy: e.evt.clientY, moved: false };
+    const { clientX, clientY } = getClientXY(e);
+    downRef.current = { hit: hitTest(p), wx: p.x, wy: p.y, sx: clientX, sy: clientY, moved: false };
     if (tool === 'measure') {
       const a = snapMeasure(p);
       measureAnchor.current = a;
       setMeasure({ a, b: a });
     }
   };
-  const onMove = (e: KonvaEventObject<MouseEvent>): void => {
+  const onMove = (e: KonvaEventObject<MouseEvent | TouchEvent>): void => {
+    if (touchCount(e) >= 2) {
+      e.evt.preventDefault();
+      pinchZoom(e as KonvaEventObject<TouchEvent>);
+      return;
+    }
     const p = world();
     const d = downRef.current;
     if (tool === 'measure') {
@@ -437,10 +478,11 @@ export function PlanCanvas(): JSX.Element {
           d.wx = p.x;
           d.wy = p.y;
         } else {
-          const dx = e.evt.clientX - d.sx;
-          const dy = e.evt.clientY - d.sy;
-          d.sx = e.evt.clientX;
-          d.sy = e.evt.clientY;
+          const { clientX, clientY } = getClientXY(e);
+          const dx = clientX - d.sx;
+          const dy = clientY - d.sy;
+          d.sx = clientX;
+          d.sy = clientY;
           setPos((q) => ({ x: q.x + dx, y: q.y + dy }));
         }
       } else if (tool === 'select' && d.hit.kind === 'vertex' && d.moved && p) {
@@ -482,6 +524,7 @@ export function PlanCanvas(): JSX.Element {
     setCursorStyle(cursorFor(h));
   };
   const onUp = (): void => {
+    pinchRef.current = null;
     const d = downRef.current;
     downRef.current = null;
     if (tool === 'measure') {
@@ -574,6 +617,8 @@ export function PlanCanvas(): JSX.Element {
         background: C.panel2,
         borderRadius: 8,
         overflow: 'hidden',
+        // One-finger drags edit/pan the canvas instead of scrolling the page.
+        touchAction: 'none',
       }}
     >
       <Stage
@@ -589,6 +634,9 @@ export function PlanCanvas(): JSX.Element {
         onMouseMove={onMove}
         onMouseUp={onUp}
         onMouseLeave={onUp}
+        onTouchStart={onDown}
+        onTouchMove={onMove}
+        onTouchEnd={onUp}
         style={{ background: C.panel2 }}
       >
         <Layer>
@@ -922,7 +970,7 @@ export function PlanCanvas(): JSX.Element {
             key={label}
             type="button"
             onClick={fn}
-            style={{ width: 30, height: 30, border: `1px solid ${C.rule}`, borderRadius: 8, background: C.panel2, color: C.chalk, cursor: 'pointer', fontSize: 16 }}
+            style={{ width: coarse ? 40 : 30, height: coarse ? 40 : 30, border: `1px solid ${C.rule}`, borderRadius: 8, background: C.panel2, color: C.chalk, cursor: 'pointer', fontSize: 16 }}
           >
             {label}
           </button>
@@ -944,11 +992,11 @@ export function PlanCanvas(): JSX.Element {
               }}
               style={{
                 position: 'absolute',
-                left: (b.x + b.w) * scale + pos.x - 11,
-                top: b.y * scale + pos.y - 11,
-                width: 22,
-                height: 22,
-                borderRadius: 11,
+                left: (b.x + b.w) * scale + pos.x - (coarse ? 16 : 11),
+                top: b.y * scale + pos.y - (coarse ? 16 : 11),
+                width: coarse ? 32 : 22,
+                height: coarse ? 32 : 22,
+                borderRadius: coarse ? 16 : 11,
                 border: '2px solid #fff',
                 background: C.flag,
                 color: '#fff',

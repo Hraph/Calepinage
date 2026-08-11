@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { SC } from './projection';
 import type { CutFlag } from '../../domain/cutQuality';
 
@@ -33,7 +33,13 @@ export interface PlankProps {
 /** A single plank segment: base rect/polygon + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
   const { x, y, w, h, tone, dataKey, selected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, points, onSelect, onEdit } = props;
-  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected ? 'var(--cote)' : '#0F1A21';
+  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected ? 'var(--sel)' : '#0F1A21';
+  // Touch/pen has no reliable double-tap: tap once to select, tap the already-
+  // selected plank to open its editor. Mouse keeps select + double-click.
+  const onDown = (e: ReactPointerEvent): void => {
+    if ((e.pointerType === 'touch' || e.pointerType === 'pen') && selected) onEdit(e);
+    else onSelect();
+  };
   // A slanted-wall plank is a polygon; otherwise a plain rect. `cover` reuses the
   // same footprint for every full-face overlay (flag / hatch / laid / validated).
   const cover = (fill: string, opacity?: number): JSX.Element =>
@@ -52,7 +58,7 @@ export function Plank(props: PlankProps): JSX.Element {
           fill={tone}
           stroke={stroke}
           strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
-          onPointerDown={onSelect}
+          onPointerDown={onDown}
           onDoubleClick={onEdit}
         />
       ) : (
@@ -66,7 +72,7 @@ export function Plank(props: PlankProps): JSX.Element {
           fill={tone}
           stroke={stroke}
           strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
-          onPointerDown={onSelect}
+          onPointerDown={onDown}
           onDoubleClick={onEdit}
         />
       )}
@@ -96,6 +102,18 @@ export function Plank(props: PlankProps): JSX.Element {
             ↻
           </text>
         ))}
+      {/* Selection highlight — translucent tint + a bright, thick outline drawn
+          last so the picked plank stands out over any laid/reuse/flag overlay. */}
+      {selected && (
+        <>
+          {cover('var(--sel)', 0.22)}
+          {points ? (
+            <polygon points={points} fill="none" stroke="var(--sel)" strokeWidth={SC * 5} strokeLinejoin="round" pointerEvents="none" />
+          ) : (
+            <rect x={x} y={y} width={w} height={h} fill="none" stroke="var(--sel)" strokeWidth={SC * 5} pointerEvents="none" />
+          )}
+        </>
+      )}
     </>
   );
 }

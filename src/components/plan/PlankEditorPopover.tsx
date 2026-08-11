@@ -308,7 +308,9 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         background: 'var(--panel)',
         border: '1px solid var(--cote)',
         padding: 10,
-        width: 200,
+        width: 'min(200px, calc(100vw - 24px))',
+        maxHeight: 'calc(100dvh - 96px)',
+        overflowY: 'auto',
         boxShadow: '0 6px 20px rgba(0,0,0,.45)',
         fontFamily: 'var(--mono)',
       }}

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { ImportService } from '../../services/ImportService';
 import { ExportService } from '../../services/ExportService';
 import { useLayout } from '../../hooks/useLayout';
+import { useIsMobile } from '../../hooks/useResponsive';
 import { usePlanStore, type PlanTool } from '../../store/usePlanStore';
 
 const importer = new ImportService();
@@ -76,6 +77,7 @@ const ITEMS: Item[] = [
 export function VerticalToolbar(): JSX.Element {
   const d = useLayout();
   const s = usePlanStore();
+  const isMobile = useIsMobile();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onSave = (): void => {
@@ -127,9 +129,13 @@ export function VerticalToolbar(): JSX.Element {
   const row = (active: boolean, opts?: { danger?: boolean; disabled?: boolean }): React.CSSProperties => ({
     display: 'flex',
     alignItems: 'center',
+    justifyContent: isMobile ? 'center' : 'flex-start',
     gap: 10,
-    width: '100%',
-    padding: '7px 10px',
+    // Horizontal bar on mobile: icon-only pills that don't shrink.
+    width: isMobile ? 'auto' : '100%',
+    flex: isMobile ? '0 0 auto' : undefined,
+    minHeight: isMobile ? 44 : undefined,
+    padding: isMobile ? '8px 12px' : '7px 10px',
     borderRadius: 8,
     border: 'none',
     textAlign: 'left',
@@ -145,21 +151,32 @@ export function VerticalToolbar(): JSX.Element {
   return (
     <div
       style={{
-        width: 168,
-        flex: '0 0 168px',
+        width: isMobile ? '100%' : 168,
+        flex: isMobile ? '0 0 auto' : '0 0 168px',
         background: 'var(--panel)',
         border: '1px solid var(--rule)',
         borderRadius: 12,
         padding: 8,
         display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
+        flexDirection: isMobile ? 'row' : 'column',
+        gap: isMobile ? 4 : 1,
+        overflowX: isMobile ? 'auto' : undefined,
+        WebkitOverflowScrolling: 'touch',
         boxShadow: '0 10px 30px rgba(0,0,0,.35)',
       }}
     >
       {ITEMS.map((it, i) => {
         if (it.kind === 'sep')
-          return <div key={`s${i}`} style={{ height: 1, background: 'var(--rule)', margin: '4px 6px' }} />;
+          return (
+            <div
+              key={`s${i}`}
+              style={
+                isMobile
+                  ? { flex: '0 0 1px', alignSelf: 'stretch', background: 'var(--rule)', margin: '2px 2px' }
+                  : { height: 1, background: 'var(--rule)', margin: '4px 6px' }
+              }
+            />
+          );
         const active = it.kind === 'tool' ? activeTool(it.tool) : !!toggleActive[it.id];
         const dis = it.kind === 'action' && disabled[it.id];
         const danger = it.kind === 'action' && it.id === 'clear';
@@ -170,11 +187,12 @@ export function VerticalToolbar(): JSX.Element {
             key={it.kind === 'tool' ? it.tool : it.id}
             type="button"
             disabled={dis}
+            title={label}
             style={row(active, { danger, disabled: dis })}
             onClick={() => (it.kind === 'tool' ? s.setTool(it.tool) : onAction(it.id))}
           >
             <Icon name={it.icon} />
-            {label}
+            {!isMobile && label}
           </button>
         );
       })}

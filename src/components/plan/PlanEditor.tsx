@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
+import { useIsMobile } from '../../hooks/useResponsive';
 import { MultiBar } from './MultiBar';
 import { PlanCanvas } from './PlanCanvas';
 import { PlanSvg } from './PlanSvg';
@@ -21,6 +22,7 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
   const mode = usePlanStore((s) => s.mode);
   const multi = usePlanStore((s) => s.multi);
   const planError = usePlanStore((s) => s.planError);
+  const isMobile = useIsMobile();
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -59,7 +61,7 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
     <div ref={wrapRef} style={{ position: 'relative' }}>
       <PlanToolbar />
       {mode === 'plan' ? (
-        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12, alignItems: 'stretch' }}>
           <VerticalToolbar />
           <figure style={{ flex: 1, minWidth: 0, margin: 0 }}>
             <PlanCanvas />
@@ -78,6 +80,8 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
             top: 52,
             left: '50%',
             transform: 'translateX(-50%)',
+            maxWidth: 'calc(100% - 24px)',
+            textAlign: 'center',
             padding: '8px 14px',
             borderRadius: 10,
             background: 'var(--flag)',
@@ -94,7 +98,11 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
       {mode === 'calepinage' && editor && (
         <div
           ref={popRef}
-          style={{ position: 'absolute', left: editor.x, top: editor.y, zIndex: 10 }}
+          style={
+            isMobile
+              ? { position: 'fixed', left: '50%', bottom: 8, transform: 'translateX(-50%)', zIndex: 130 }
+              : { position: 'absolute', left: editor.x, top: editor.y, zIndex: 10 }
+          }
           onPointerDown={(e) => e.stopPropagation()}
         >
           <PlankEditorPopover d={d} editKey={editor.key} piece={editor.piece} onClose={close} />

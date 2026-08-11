@@ -15,7 +15,10 @@ export function MultiBar(): JSX.Element {
         transform: 'translateX(-50%)',
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'center',
+        flexWrap: 'wrap',
         gap: 12,
+        maxWidth: 'calc(100vw - 24px)',
         padding: '10px 14px',
         borderRadius: 14,
         background: 'var(--panel)',
@@ -32,6 +35,7 @@ export function MultiBar(): JSX.Element {
         disabled={count === 0}
         onClick={deleteSelected}
         style={{
+          minHeight: 44,
           padding: '8px 14px',
           borderRadius: 10,
           border: 'none',
@@ -47,6 +51,7 @@ export function MultiBar(): JSX.Element {
         type="button"
         onClick={toggleMulti}
         style={{
+          minHeight: 44,
           padding: '8px 14px',
           borderRadius: 10,
           border: '1px solid var(--rule)',
