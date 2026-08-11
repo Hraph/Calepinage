@@ -56,6 +56,22 @@ export function usePersistence(): void {
     };
   }, []);
 
+  // Pasting a share link into an already-open tab only changes the hash — the
+  // browser fires `hashchange` instead of reloading, so apply the snapshot here
+  // too. `clearShareHash` uses replaceState (no hashchange), so this can't loop.
+  useEffect(() => {
+    const onHashChange = (): void => {
+      const shared = readSnapshotFromLocation();
+      if (!shared) return;
+      const store = usePlanStore.getState();
+      store.applySnapshot(shared);
+      clearShareHash();
+      store.setSaveStatus('Plan ouvert depuis un lien partagé');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   // Debounced auto-save once the initial restore is done.
   useEffect(() => {
     if (loading) return;
