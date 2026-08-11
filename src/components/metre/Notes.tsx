@@ -40,7 +40,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
   );
   if (Math.abs(d.skew || 0) >= 1)
     n.push(
-      `Le mur opposé au mur de départ est désaffleuré de ${fmtLen(Math.abs(d.skew), unit)} : la répartition en largeur est calculée sur la cote la plus courte, et le dernier rang se trace au sol, pas au mètre.`,
+      `Le mur opposé au mur de départ est désaffleuré de ${fmtLen(Math.abs(d.skew), unit)} : les rangs couvrent toute la profondeur nominale et c'est le contour qui rogne les lames du côté en biais — elles sont coupées en diagonale, plus courtes vers le mur. Le dernier rang se trace au sol, pas au mètre.`,
     );
   n.push(
     `Barre verticale sur chaque rang = premier joint du tronçon. Le pas de réglage s'applique au glissement ; maintiens <b>Maj</b> pour descendre au millimètre. Fais-la glisser pour rallonger ou raccourcir la première pièce du rang : la trame entière suit, et la pièce d'arrivée compense. La barre passe en orange quand le rang est ajusté à la main, et le rang est marqué ✋ dans la liste.`,

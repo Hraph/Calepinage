@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { EPS } from '../../domain/constants';
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
@@ -10,11 +11,13 @@ const TY: Record<CutType, string> = {
 };
 
 /**
- * Detailed cut list (shown when per-plank labels are on). The output is dense
- * generated markup ported verbatim from the original, injected as HTML.
+ * Detailed cut list (shown when per-plank labels are on), split into two tabs:
+ * "Coupes" (per-row plank lengths) and "Chutes" (never-reused off-cuts + the
+ * off-cut journal). The dense per-row markup is generated as HTML and injected.
  */
 export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
+  const [tab, setTab] = useState<'coupes' | 'chutes'>('coupes');
   /** Bare length in the active unit (no suffix — the table is dense). */
   const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const li = d.rows
@@ -77,10 +80,31 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const dLin = dead.reduce((a, o) => a + o.len, 0);
   const dSum = `<div class="cut"><span>Total</span><span>${dead.length} chute${dead.length > 1 ? 's' : ''} · ${(dLin / 1000).toFixed(2)} m linéaires · ${((dLin * d.W) / 1e6).toFixed(2)} m²</span></div>`;
 
-  const html =
-    `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un placard · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}` +
-    `<h2 style="border-top:1px solid var(--rule)">Chutes jamais réutilisées — à jeter, ou à garder pour un autre chantier</h2>${dl}${dSum}` +
+  const coupesHtml = `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un placard · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}`;
+  const chutesHtml =
+    `<h2>Chutes jamais réutilisées — à jeter, ou à garder pour un autre chantier</h2>${dl}${dSum}` +
     `<h2 style="border-top:1px solid var(--rule)">Journal des chutes</h2>${jl}`;
 
-  return <div className="metre" dangerouslySetInnerHTML={{ __html: html }} />;
+  const tabBtn = (id: 'coupes' | 'chutes', label: string): JSX.Element => (
+    <button
+      onClick={() => setTab(id)}
+      style={{
+        borderColor: tab === id ? 'var(--cote)' : 'var(--rule)',
+        color: tab === id ? 'var(--chalk)' : 'var(--dim)',
+        fontWeight: tab === id ? 'bold' : 'normal',
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="metre">
+      <div className="duo" style={{ padding: 9 }}>
+        {tabBtn('coupes', 'Coupes')}
+        {tabBtn('chutes', `Chutes${dead.length ? ` · ${dead.length} perdue${dead.length > 1 ? 's' : ''}` : ''}`)}
+      </div>
+      <div dangerouslySetInnerHTML={{ __html: tab === 'coupes' ? coupesHtml : chutesHtml }} />
+    </div>
+  );
 }
