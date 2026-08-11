@@ -1,4 +1,4 @@
-import type { Mode, Sens } from './engine';
+import type { Mode } from './engine';
 import type { Unit } from '../utils/units';
 
 /** Lengths-start toggle values (mirror the original select). */
@@ -19,7 +19,6 @@ export interface PlanForm {
   minL: number;
   /** Derive the minimum cut length automatically as 2× the plank width. Default true. */
   minLAuto: boolean;
-  sens: Sens;
   mode: Mode;
   /** Constant-offset fraction of a plank (0.3333 | 0.5 | 0.25). */
   dec: number;

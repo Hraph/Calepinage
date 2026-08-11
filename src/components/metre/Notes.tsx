@@ -34,11 +34,6 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
       `Coupe de pierre : avec ${Math.ceil(d.U / d.L)} lames en longueur, les joints s'alignent un rang sur deux — effet damier.`,
     );
   n.push(
-    d.sens === 'perp'
-      ? `Lames ⊥ au mur de départ : la lumière file dans le sens des fibres, les joints de bout s'effacent.`
-      : `Lames ∥ au mur de départ : la lumière rase les joints de bout et les souligne.`,
-  );
-  n.push(
     `Barre verticale sur chaque rang = premier joint du tronçon. Le pas de réglage s'applique au glissement ; maintiens <b>Maj</b> pour descendre au millimètre. Fais-la glisser pour rallonger ou raccourcir la première pièce du rang : la trame entière suit, et la pièce d'arrivée compense. La barre passe en orange quand le rang est ajusté à la main, et le rang est marqué ✋ dans la liste.`,
   );
   n.push(

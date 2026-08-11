@@ -14,7 +14,6 @@ export interface ExportLameInfo {
 }
 
 export interface ExportPoseInfo {
-  sens: string;
   premierRangContre: string;
   departLongueurs: string;
   mode: string;

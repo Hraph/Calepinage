@@ -1,8 +1,5 @@
 import type { PlankCut } from './plankCut';
 
-/** Plank orientation relative to the départ wall. */
-export type Sens = 'perp' | 'para';
-
 /** End-joint handling mode. */
 export type Mode = 'bal' | 'const';
 
@@ -87,7 +84,6 @@ export interface EngineState {
   pro: number;
   /** Perimeter expansion gap (mm). */
   jeu: number;
-  sens: Sens;
   /** Do the planks run along the plan's horizontal axis? */
   uHoriz: boolean;
   mode: Mode;

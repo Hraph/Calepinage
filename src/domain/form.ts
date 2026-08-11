@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from './constants';
-import type { Block, Mode, Row, RowOverrides, Sens, StockCut } from '../types/engine';
+import type { Block, Mode, Row, RowOverrides, StockCut } from '../types/engine';
 import type { PlanForm, WallFlip } from '../types/form';
 import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
@@ -46,7 +46,6 @@ export const DEFAULT_FORM: PlanForm = {
   lameW: 180,
   minL: 300,
   minLAuto: true,
-  sens: 'perp',
   mode: 'bal',
   dec: 0.3333,
   amo: 0,
@@ -92,7 +91,6 @@ export function buildSnapshot(
       lameL: String(form.lameL),
       lameW: String(form.lameW),
       minL: String(form.minL),
-      sens: form.sens,
       mode: form.mode,
       dec: String(form.dec),
       amo: String(form.amo),
@@ -132,7 +130,6 @@ export function readSnapshot(s: Snapshot): {
     lameL: num('lameL', DEFAULT_FORM.lameL),
     lameW: num('lameW', DEFAULT_FORM.lameW),
     minL: num('minL', DEFAULT_FORM.minL),
-    sens: (f.sens as Sens) || DEFAULT_FORM.sens,
     mode: (f.mode as Mode) || DEFAULT_FORM.mode,
     dec: num('dec', DEFAULT_FORM.dec),
     amo: num('amo', DEFAULT_FORM.amo),

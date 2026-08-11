@@ -1,7 +1,7 @@
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { CheckField, NumberField } from './fields';
-import type { Mode, Sens } from '../../types/engine';
+import type { Mode } from '../../types/engine';
 import type { WallFlip } from '../../types/form';
 
 /** Laying options: direction, joints, offsets, symmetry and labels. */
@@ -11,7 +11,6 @@ export function PoseControls(): JSX.Element {
   const resetOverrides = usePlanStore((s) => s.resetOverrides);
   const hasOverrides = usePlanStore((s) => Object.keys(s.rowOv).length > 0);
 
-  const uH = form.sens === 'perp';
   const cst = form.mode === 'const';
 
   const askResetOverrides = (): void => {
@@ -26,18 +25,13 @@ export function PoseControls(): JSX.Element {
       <legend>Pose</legend>
       <span className="lbl">Jeu périphérique ({form.unit})</span>
       <NumberField field="jeu" min={0} max={20} step={1} />
-      <span className="lbl">Sens des lames</span>
-      <select value={form.sens} onChange={(e) => setField('sens', e.target.value as Sens)}>
-        <option value="perp">⊥ au mur de départ (lumière rasante)</option>
-        <option value="para">∥ au mur de départ</option>
-      </select>
       <button style={{ width: '100%', marginBottom: 4 }} disabled={!hasOverrides} onClick={askResetOverrides}>
         Réinitialiser les rangs ajustés
       </button>
       <span className="lbl">Départ des longueurs</span>
       <select value={form.wCol} onChange={(e) => setField('wCol', e.target.value as WallFlip)}>
-        <option value="0">{uH ? 'Gauche' : 'Droite'}</option>
-        <option value="1">{uH ? 'Droite' : 'Gauche'}</option>
+        <option value="0">Gauche</option>
+        <option value="1">Droite</option>
       </select>
       <span className="lbl">Joints de bout</span>
       <select value={form.mode} onChange={(e) => setField('mode', e.target.value as Mode)}>
