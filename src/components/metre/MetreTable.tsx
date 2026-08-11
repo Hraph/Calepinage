@@ -16,40 +16,25 @@ export function MetreTable({ d }: { d: LayoutResult }): JSX.Element {
   const emboitables = d.stock.filter((o) => o.type !== 'X').length;
   const jamais = d.cuts.filter((o) => o.usedBy === null);
   const jamaisLin = jamais.reduce((a, o) => a + o.len, 0);
-  const lastW = d.rows[d.rows.length - 1].w;
-  const SK = Math.abs(d.skew || 0);
   const S = d.rows.reduce((a, r) => a + r.w, 0);
-  const controlTot = S + 2 * d.jeu + SK;
+  const controlTot = S + 2 * d.jeu;
   const controlRef = d.uHoriz ? d.pro : d.lar;
   const controlOk = Math.abs(controlTot - controlRef) < 1;
 
   const rows: Array<[string, ReactNode]> = [
     ['Rangs', `${d.widths.length} — ${pleins} plein${pleins > 1 ? 's' : ''} + ${coupes} refendu${coupes > 1 ? 's' : ''}`],
     ['Largeur des rangs refendus', <span className={rangKO ? 'flag' : undefined}>{fmtLen(d.edge, unit)}</span>],
-    [
-      'Rang de rive côté mur désaffleuré',
-      SK < 1 ? (
-        '—'
-      ) : (
-        <>
-          <span className="flag">
-            {fmtLen(lastW, unit, { suffix: false })} → {fmtLen(lastW + SK, unit)}
-          </span>{' '}
-          à scriber
-        </>
-      ),
-    ],
     ['Longueur de pose max', fmtLen(d.U, unit)],
     [
       'Contrôle Σ rangs',
       <>
         <span className={controlOk ? 'ok' : 'flag'}>
-          {fmtLen(S, unit, { suffix: false })} + {fmtLen(2 * d.jeu, unit, { suffix: false })} +{' '}
-          {fmtLen(SK, unit, { suffix: false })} = {fmtLen(controlTot, unit)}
+          {fmtLen(S, unit, { suffix: false })} + {fmtLen(2 * d.jeu, unit, { suffix: false })} ={' '}
+          {fmtLen(controlTot, unit)}
         </span>
         <br />
         <span style={{ fontSize: 11, color: 'var(--dim)' }}>
-          rangs + jeu + hors d'aplomb — relevé {fmtLen(controlRef, unit)}
+          rangs + jeu — relevé {fmtLen(controlRef, unit)}
         </span>
       </>,
     ],

@@ -14,7 +14,6 @@ interface Group {
   n: number;
   v0: number;
   v1: number;
-  tap: boolean;
 }
 
 /** Non-interactive measurement overlay: centre arrow, row widths, room cotes. */
@@ -23,7 +22,6 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
   /** Bare cote in the active unit (no suffix — plan overlay). */
   const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const els: JSX.Element[] = [];
-  const SK = Math.abs(d.skew || 0);
   const Wm = d.lar;
   const Pm = d.pro;
 
@@ -45,16 +43,15 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
     />,
   );
 
-  // Group consecutive equal-width rows (tapered last row stays separate).
+  // Group consecutive equal-width rows.
   const last = d.rows[d.rows.length - 1];
   const gs: Group[] = [];
   d.rows.forEach((r) => {
-    const tap = r === last && SK > 0;
     const g0 = gs[gs.length - 1];
-    if (g0 && !g0.tap && !tap && Math.abs(g0.w - r.w) < EPS) {
+    if (g0 && Math.abs(g0.w - r.w) < EPS) {
       g0.n++;
       g0.v1 = r.v0 + r.w;
-    } else gs.push({ w: r.w, n: 1, v0: r.v0, v1: r.v0 + r.w, tap });
+    } else gs.push({ w: r.w, n: 1, v0: r.v0, v1: r.v0 + r.w });
   });
 
   const A = d.uHoriz ? Wm + 300 : -300;
@@ -90,16 +87,12 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
     );
   };
   gs.forEach((o, i) => {
-    const t = o.tap
-      ? `${L(o.w)}→${fmtLen(o.w + SK, unit)}`
-      : o.n > 1
-        ? `${o.n} × ${L(o.w)} = ${fmtLen(o.n * o.w, unit)}`
-        : fmtLen(o.w, unit);
-    els.push(seg(`grp${i}`, o.v0, o.v1, t, o.tap || Math.abs(o.w - d.W) > EPS));
+    const t = o.n > 1 ? `${o.n} × ${L(o.w)} = ${fmtLen(o.n * o.w, unit)}` : fmtLen(o.w, unit);
+    els.push(seg(`grp${i}`, o.v0, o.v1, t, Math.abs(o.w - d.W) > EPS));
   });
 
   const S = d.rows.reduce((a, r) => a + r.w, 0);
-  const mm = (pos(0) + pos(d.V - SK)) / 2;
+  const mm = (pos(0) + pos(d.V)) / 2;
   const B = d.uHoriz ? A + 330 : A - 300;
   els.push(
     d.uHoriz ? (

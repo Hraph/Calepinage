@@ -47,14 +47,14 @@ describe('LayoutEngine — golden values (factory defaults)', () => {
 
 describe('LayoutEngine — width distribution', () => {
   it('splits a symmetric plain room into equal edges and full middle rows', () => {
-    const d = engine.compute(st({ skew: 0 }), [], {});
+    const d = engine.compute(st(), [], {});
     const { widths, W } = d;
     expect(widths[0]).toBeCloseTo(widths[widths.length - 1], 6);
     for (let i = 1; i < widths.length - 1; i++) expect(widths[i]).toBeCloseTo(W, 6);
   });
 
   it('keeps a single leftover row at the end when not symmetric', () => {
-    const d = engine.compute(st({ skew: 0, sym: false }), [], {});
+    const d = engine.compute(st({ sym: false }), [], {});
     const { widths, W } = d;
     for (let i = 0; i < widths.length - 1; i++) expect(widths[i]).toBeCloseTo(W, 6);
     expect(widths[widths.length - 1]).toBeLessThan(W);
@@ -69,10 +69,26 @@ describe('LayoutEngine — Σ rows invariant', () => {
   });
 });
 
+/**
+ * A default-sized room whose far wall (y = pro) slants inward on the x = 0 side
+ * by `mm` — the geometry equivalent of the old `skew` shortcut. Replaces the
+ * removed `skew` form field for the out-of-square/bevel tests.
+ */
+const skewedGeo = (mm: number): StoredGeometry => ({
+  vertices: [
+    { id: 1, x: 0, y: 0 },
+    { id: 2, x: DEFAULT_FORM.lar, y: 0 },
+    { id: 3, x: DEFAULT_FORM.lar, y: DEFAULT_FORM.pro },
+    { id: 4, x: 0, y: DEFAULT_FORM.pro - Math.abs(mm) },
+  ],
+  openings: [],
+  lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+});
+
 describe('LayoutEngine — out-of-square (skew via clipping)', () => {
   it('clips the far rows so a skewed room poses less than a square one', () => {
-    const skewed = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 200 }), defaultBlocks(), {});
-    const square = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 0 }), defaultBlocks(), {});
+    const skewed = engine.compute(toEngineState(DEFAULT_FORM, skewedGeo(200)), defaultBlocks(), {});
+    const square = engine.compute(toEngineState(DEFAULT_FORM), defaultBlocks(), {});
     // Rows still tile the full depth; only their covered length shrinks.
     expect(skewed.rows.length).toBe(square.rows.length);
     expect(skewed.posed).toBeLessThan(square.posed);
@@ -80,10 +96,10 @@ describe('LayoutEngine — out-of-square (skew via clipping)', () => {
 
   it('bevels boundary planks reaching a slanted wall', () => {
     // A square room never bevels a boundary plank.
-    const square = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 0 }), [], {});
+    const square = engine.compute(toEngineState(DEFAULT_FORM), [], {});
     expect(square.rows.flatMap((r) => r.pieces).some((p) => p.bevel)).toBe(false);
 
-    const skewed = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 600 }), [], {});
+    const skewed = engine.compute(toEngineState(DEFAULT_FORM, skewedGeo(600)), [], {});
     const bevels = skewed.rows.flatMap((r) => r.pieces).filter((p) => p.bevel);
     expect(bevels.length).toBeGreaterThan(0);
     // The bevel carries the wall crossings; a steep slant shifts an end edge from
@@ -118,7 +134,7 @@ describe('LayoutEngine — out-of-square (skew via clipping)', () => {
 describe('LayoutEngine — forced cuts', () => {
   it('flags a strip narrower than MIN between a wall and a block', () => {
     const blocks: Block[] = [{ id: 1, x: 0, y: 0, w: 3150, h: 400, nm: 'B' }];
-    const d = engine.compute(st({ skew: 0, flipV: false, step: 733 }), blocks, {});
+    const d = engine.compute(st({ flipV: false, step: 733 }), blocks, {});
     expect(d.forced).toBe(2);
     expect(d.notched).toBe(1);
   });
@@ -133,7 +149,7 @@ describe('LayoutEngine — off-cut reuse', () => {
   });
 
   it('coupe de pierre (1/2) aligns joints and reuses nothing', () => {
-    const d = engine.compute(st({ skew: 0, mode: 'const', step: 1100 }), [], {});
+    const d = engine.compute(st({ mode: 'const', step: 1100 }), [], {});
     expect(d.reused).toBe(0);
     expect(d.planks).toBe(40);
     expect(d.minGap).toBeCloseTo(1010, 3);

@@ -23,7 +23,6 @@ export class ExportService {
     stockSeq = 1,
     geometry?: StoredGeometry,
   ): ExportDocument {
-    const SK2 = Math.abs(d.skew || 0);
     const S = d.rows.reduce((a, r) => a + r.w, 0);
     const achat = (d.planks * d.L * d.W) / 1e6;
     const dd = d.cuts.filter((o) => o.usedBy === null);
@@ -42,7 +41,6 @@ export class ExportService {
       piece: {
         largeur: d.lar,
         profondeur: d.pro,
-        horsAplombMurOppose: d.skew,
         jeuPeripherique: d.jeu,
         murBaie: d.baie,
       },
@@ -101,7 +99,7 @@ export class ExportService {
         decalageMiniEntreJoints: Math.round(d.minGap),
         plusPetiteCoupe: Math.round(d.minBout),
         rangDeRive: rnd(d.edge),
-        controleSommeRangs: `${Math.round(S)} + ${2 * d.jeu} + ${SK2} = ${Math.round(S + 2 * d.jeu + SK2)}`,
+        controleSommeRangs: `${Math.round(S)} + ${2 * d.jeu} = ${Math.round(S + 2 * d.jeu)}`,
       },
       _etat: buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq, geometry),
     };

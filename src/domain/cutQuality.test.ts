@@ -46,7 +46,7 @@ describe('analyzeCuts', () => {
 
   it('counts narrow cuts when a thin edge row is forced', () => {
     // pro chosen so the last (asymmetric) row is ~30 mm wide → narrow.
-    const form = { ...DEFAULT_FORM, pro: 1846, skew: 0, sym: false };
+    const form = { ...DEFAULT_FORM, pro: 1846, sym: false };
     const d = engine.compute(toEngineState(form), [], {});
     expect(analyzeCuts(d).narrowCuts).toBeGreaterThan(0);
   });

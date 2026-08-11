@@ -109,8 +109,6 @@ export interface EngineState {
   sym: boolean;
   /** Never recut a row's own off-cut inside that same row (chute feeds a later row). */
   avoidSelfReuse: boolean;
-  /** Opposite wall out-of-square (mm). */
-  skew: number;
   /** Usable laying length (mm). */
   U: number;
   /** Total width to cover with rows (mm). */

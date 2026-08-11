@@ -30,7 +30,10 @@ describe('snapshot geometry round-trip', () => {
     expect(migrated.v).toBe(8);
     expect(migrated.geo).toBeUndefined();
     const { geometry } = readSnapshot(migrated);
-    expect(geometry).toEqual(rectGeometry(3000, 2000, 40));
+    // The legacy `f.skew` slants the far wall (y = pro) inward on the x = 0 side.
+    const expected = rectGeometry(3000, 2000);
+    expected.vertices[3] = { id: 4, x: 0, y: 2000 - 40 };
+    expect(geometry).toEqual(expected);
   });
 });
 

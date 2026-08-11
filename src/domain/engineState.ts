@@ -18,11 +18,11 @@ export interface GeometryInput {
  * already inset by `jeu`, bbox at the origin, spanning `U × V`). The engine
  * carves each row band against it (`bandIntervals`).
  *
- * - Without `geometry`: a rectangular room from `lar/pro`; an out-of-square wall
- *   (`skew`) slants the far edge (kept for the pure-form/test path).
+ * - Without `geometry`: a plain rectangular room from `lar/pro` (pure-form/test
+ *   path). Obliquity, if any, must come through an explicit `geometry`.
  * - With `geometry`: the free-form polygon (vertices in room mm) drives the
  *   shape — inset by `jeu`, mapped into the (unflipped) laying frame. `lar/pro`
- *   become the polygon's bounding box; `skew` is ignored (obliquity is a vertex).
+ *   become the polygon's bounding box (obliquity is a vertex).
  *
  * For the pure-form path `flipU/flipV` stay a rendering concern (applied by
  * `makePx`), so `polyLay` is not pre-flipped. For the polygon path they encode
@@ -98,12 +98,11 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     pro = form.pro;
     const U0 = (uHoriz ? lar : pro) - 2 * jeu;
     const V0 = (uHoriz ? pro : lar) - 2 * jeu;
-    const SK = Math.abs(form.skew || 0);
     polyLay = [
       { x: 0, y: 0 },
       { x: U0, y: 0 },
       { x: U0, y: V0 },
-      { x: 0, y: V0 - SK },
+      { x: 0, y: V0 },
     ];
     surfGross = lar * pro;
   }
@@ -128,7 +127,6 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     amorce: form.amo,
     sym: form.sym,
     avoidSelfReuse: form.avoidSelfReuse,
-    skew: geometry ? 0 : form.skew || 0,
     U,
     V,
     polyLay,

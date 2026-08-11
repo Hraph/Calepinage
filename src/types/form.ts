@@ -13,8 +13,6 @@ export interface PlanForm {
   lar: number;
   /** Room depth (mm). */
   pro: number;
-  /** Opposite wall out-of-square (mm). */
-  skew: number;
   /** Perimeter expansion gap (mm). */
   jeu: number;
   baie: Baie;
@@ -50,4 +48,4 @@ export interface PlanForm {
 }
 
 /** Numeric form fields (used by generic number inputs). */
-export type NumericField = 'lar' | 'pro' | 'skew' | 'jeu' | 'lameL' | 'lameW' | 'minL' | 'amo';
+export type NumericField = 'lar' | 'pro' | 'jeu' | 'lameL' | 'lameW' | 'minL' | 'amo';

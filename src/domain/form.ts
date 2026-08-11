@@ -5,30 +5,37 @@ import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
 import { asUnit } from '../utils/units';
 
-/**
- * A rectangular room as a CCW polygon. `skew` slants the far wall (y = pro)
- * inward on the x = 0 side, reproducing the historical out-of-square outline.
- */
+/** A rectangular room as a CCW polygon spanning `lar × pro`. */
 export type { StoredGeometry };
 
-export function rectGeometry(lar: number, pro: number, skew = 0): StoredGeometry {
+export function rectGeometry(lar: number, pro: number): StoredGeometry {
   return {
     vertices: [
       { id: 1, x: 0, y: 0 },
       { id: 2, x: lar, y: 0 },
       { id: 3, x: lar, y: pro },
-      { id: 4, x: 0, y: pro - Math.abs(skew) },
+      { id: 4, x: 0, y: pro },
     ],
     openings: [],
     lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
   };
 }
 
+/**
+ * Rectangle whose far wall (y = pro) slants inward on the x = 0 side by `skew`,
+ * reproducing the historical out-of-square outline. Only used to rebuild the
+ * polygon for pre-v5 snapshots that stored obliquity in the legacy `f.skew`.
+ */
+function skewedRect(lar: number, pro: number, skew: number): StoredGeometry {
+  const g = rectGeometry(lar, pro);
+  g.vertices[3] = { id: 4, x: 0, y: pro - Math.abs(skew) };
+  return g;
+}
+
 /** Factory defaults (the original index.html input values). */
 export const DEFAULT_FORM: PlanForm = {
   lar: 3350,
   pro: 3530,
-  skew: 0,
   jeu: 8,
   baie: 'E',
   lameL: 2200,
@@ -71,7 +78,7 @@ export function buildSnapshot(
   validated: string[],
   stock: StockCut[],
   stockSeq: number,
-  geometry: StoredGeometry = rectGeometry(form.lar, form.pro, form.skew),
+  geometry: StoredGeometry = rectGeometry(form.lar, form.pro),
 ): Snapshot {
   return {
     v: SNAPSHOT_VERSION,
@@ -79,7 +86,6 @@ export function buildSnapshot(
     f: {
       lar: String(form.lar),
       pro: String(form.pro),
-      skew: String(form.skew),
       jeu: String(form.jeu),
       baie: form.baie,
       lameL: String(form.lameL),
@@ -123,7 +129,6 @@ export function readSnapshot(s: Snapshot): {
   const form: PlanForm = {
     lar: num('lar', DEFAULT_FORM.lar),
     pro: num('pro', DEFAULT_FORM.pro),
-    skew: num('skew', DEFAULT_FORM.skew),
     jeu: num('jeu', DEFAULT_FORM.jeu),
     baie: (f.baie as Baie) || DEFAULT_FORM.baie,
     lameL: num('lameL', DEFAULT_FORM.lameL),
@@ -141,12 +146,16 @@ export function readSnapshot(s: Snapshot): {
     minLAuto: b.minLAuto ?? DEFAULT_FORM.minLAuto,
     unit: asUnit(f.unit),
   };
-  // Geometry: use the stored polygon, or derive a rectangle from the form
-  // (out-of-square preserved as a slanted far wall) for pre-v5 snapshots.
+  // Geometry: use the stored polygon, or derive a rectangle from the form for
+  // pre-v5 snapshots. Those may carry obliquity in the legacy `f.skew` field
+  // (no longer a form field) — read it raw here to preserve the slanted far wall.
+  const legacySkew = f.skew !== undefined && f.skew !== '' ? Number(f.skew) : 0;
   const geometry: StoredGeometry =
     s.geo && Array.isArray(s.geo.vertices) && s.geo.vertices.length >= 3
       ? s.geo
-      : rectGeometry(form.lar, form.pro, form.skew);
+      : legacySkew
+        ? skewedRect(form.lar, form.pro, legacySkew)
+        : rectGeometry(form.lar, form.pro);
   return {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],

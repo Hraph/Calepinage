@@ -2,7 +2,7 @@ import { usePlanStore } from '../../store/usePlanStore';
 import { NumberField } from './fields';
 import type { Baie } from '../../types/engine';
 
-/** Room dimensions, bay wall, out-of-square and expansion gap. */
+/** Room dimensions, bay wall and expansion gap. */
 export function PieceControls(): JSX.Element {
   const baie = usePlanStore((s) => s.form.baie);
   const unit = usePlanStore((s) => s.form.unit);
@@ -22,8 +22,6 @@ export function PieceControls(): JSX.Element {
         <option value="N">Haut</option>
         <option value="S">Bas</option>
       </select>
-      <span className="lbl">Hors d'aplomb du mur opposé ({unit})</span>
-      <NumberField field="skew" min={-200} max={200} step={1} />
       <span className="lbl">Jeu périphérique ({unit})</span>
       <NumberField field="jeu" min={0} max={20} step={1} />
     </fieldset>

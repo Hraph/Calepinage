@@ -61,7 +61,7 @@ describe('optimize', () => {
 
   it('may switch to constant offset when it yields a cleaner placement', async () => {
     // A layout with a small end cut that a constant offset can avoid.
-    const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal', lar: 4550, pro: 2400, skew: 0 };
+    const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal', lar: 4550, pro: 2400 };
     const rep = await optimize(form, undefined, [], {}, {}, new Set());
     if (rep.improved) expect(rep.patch).not.toBeNull();
     // Whatever the outcome, the result is never worse than the baseline.
@@ -72,7 +72,7 @@ describe('optimize', () => {
     // Try several starting configs; the patch must never carry wall fields.
     const forms: PlanForm[] = [
       { ...DEFAULT_FORM, mode: 'const', wCol: '1' },
-      { ...DEFAULT_FORM, mode: 'bal', wCol: '1', lar: 4550, pro: 2400, skew: 0 },
+      { ...DEFAULT_FORM, mode: 'bal', wCol: '1', lar: 4550, pro: 2400 },
     ];
     for (const form of forms) {
       const rep = await optimize(form, undefined, [], {}, {}, new Set());

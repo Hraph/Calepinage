@@ -4,7 +4,6 @@ import type { Snapshot } from './snapshot';
 export interface ExportPieceInfo {
   largeur: number;
   profondeur: number;
-  horsAplombMurOppose: number;
   jeuPeripherique: number;
   murBaie: Baie;
 }
