@@ -27,7 +27,8 @@ export class ImportService {
     if (!doc || typeof doc !== 'object') throw new ImportError('JSON illisible');
     const d = doc as Record<string, unknown>;
     // Prefer the embedded machine state; fall back to the root (bare snapshot).
-    const rawState = '_etat' in d ? d._etat : doc;
+    // `_state` is the current key; `_etat` is accepted for pre-EN-rename exports.
+    const rawState = '_state' in d ? d._state : '_etat' in d ? d._etat : doc;
     const snapshot = this.migrator.migrate(rawState);
     if (!snapshot) throw new ImportError('JSON sans état importable');
     const stateVersion = (rawState as { v?: unknown })?.v;

@@ -40,14 +40,14 @@ describe('usePlanStore — laying (lock)', () => {
 
   it('drops joint overrides when a layout field changes (laid rows are separate)', () => {
     usePlanStore.setState({ rowOv: { '0:0': ov(640), '1:0': ov(700) } });
-    usePlanStore.getState().setField('jeu', 12);
-    expect(usePlanStore.getState().form.jeu).toBe(12);
+    usePlanStore.getState().setField('gap', 12);
+    expect(usePlanStore.getState().form.gap).toBe(12);
     expect(usePlanStore.getState().rowOv).toEqual({});
   });
 
-  it('keeps joint overrides for a non-layout field (pas)', () => {
+  it('keeps joint overrides for a non-layout field (adjustStep)', () => {
     usePlanStore.setState({ rowOv: { '0:0': ov(640) } });
-    usePlanStore.getState().setField('pas', 10);
+    usePlanStore.getState().setField('adjustStep', 10);
     expect(usePlanStore.getState().rowOv).toEqual({ '0:0': ov(640) });
   });
 
@@ -88,38 +88,38 @@ describe('usePlanStore — undo/redo', () => {
   beforeEach(reset);
 
   it('records a step and clears the redo stack on a mutation', () => {
-    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('gap', 12);
     expect(usePlanStore.getState().past).toHaveLength(1);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
   it('undo restores the previous state and fills the redo stack', () => {
-    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('gap', 12);
     usePlanStore.getState().undo();
-    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
+    expect(usePlanStore.getState().form.gap).toBe(DEFAULT_FORM.gap);
     expect(usePlanStore.getState().past).toHaveLength(0);
     expect(usePlanStore.getState().future).toHaveLength(1);
   });
 
   it('redo re-applies the undone state', () => {
-    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('gap', 12);
     usePlanStore.getState().undo();
     usePlanStore.getState().redo();
-    expect(usePlanStore.getState().form.jeu).toBe(12);
+    expect(usePlanStore.getState().form.gap).toBe(12);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
   it('coalesces consecutive edits of the same field into one step', () => {
-    usePlanStore.getState().setField('jeu', 12);
-    usePlanStore.getState().setField('jeu', 14);
+    usePlanStore.getState().setField('gap', 12);
+    usePlanStore.getState().setField('gap', 14);
     expect(usePlanStore.getState().past).toHaveLength(1);
     usePlanStore.getState().undo();
-    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
+    expect(usePlanStore.getState().form.gap).toBe(DEFAULT_FORM.gap);
   });
 
   it('keeps edits of different fields as separate steps', () => {
-    usePlanStore.getState().setField('jeu', 12);
-    usePlanStore.getState().setField('lameW', 200);
+    usePlanStore.getState().setField('gap', 12);
+    usePlanStore.getState().setField('plankW', 200);
     expect(usePlanStore.getState().past).toHaveLength(2);
   });
 
@@ -137,28 +137,28 @@ describe('usePlanStore — undo/redo', () => {
     usePlanStore.getState().undo();
     expect(usePlanStore.getState().past).toHaveLength(0);
     expect(usePlanStore.getState().future).toHaveLength(0);
-    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
+    expect(usePlanStore.getState().form.gap).toBe(DEFAULT_FORM.gap);
   });
 
   it('a new mutation after undo drops the redo stack', () => {
-    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('gap', 12);
     usePlanStore.getState().undo();
-    usePlanStore.getState().setField('lameW', 200);
+    usePlanStore.getState().setField('plankW', 200);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
   it('applyOptimization merges the patch in a single history step and reverts via undo', () => {
-    usePlanStore.getState().applyOptimization({ amo: 400, jeu: 12 });
-    expect(usePlanStore.getState().form.amo).toBe(400);
-    expect(usePlanStore.getState().form.jeu).toBe(12);
+    usePlanStore.getState().applyOptimization({ seed: 400, gap: 12 });
+    expect(usePlanStore.getState().form.seed).toBe(400);
+    expect(usePlanStore.getState().form.gap).toBe(12);
     expect(usePlanStore.getState().past).toHaveLength(1);
     usePlanStore.getState().undo();
-    expect(usePlanStore.getState().form.amo).toBe(DEFAULT_FORM.amo);
-    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
+    expect(usePlanStore.getState().form.seed).toBe(DEFAULT_FORM.seed);
+    expect(usePlanStore.getState().form.gap).toBe(DEFAULT_FORM.gap);
   });
 
   it('applySnapshot resets the history', () => {
-    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('gap', 12);
     usePlanStore.getState().applySnapshot({
       v: 4,
       f: {},
@@ -181,7 +181,7 @@ describe('usePlanStore — physical stock', () => {
   it('adds stock with sequential, stable codes', () => {
     const s = usePlanStore.getState();
     s.addStock({ len: 800, end: 'male' });
-    s.addStock({ len: 500, end: 'femelle' });
+    s.addStock({ len: 500, end: 'female' });
     const stock = usePlanStore.getState().stock;
     expect(stock.map((c) => c.code)).toEqual(['S01', 'S02']);
     expect(stock[0]).toMatchObject({ len: 800, end: 'male' });
@@ -191,8 +191,8 @@ describe('usePlanStore — physical stock', () => {
   it('updates and removes a stock entry by id', () => {
     usePlanStore.getState().addStock({ len: 800, end: 'male' });
     const { id } = usePlanStore.getState().stock[0];
-    usePlanStore.getState().updateStock(id, { len: 950, end: 'rien' });
-    expect(usePlanStore.getState().stock[0]).toMatchObject({ len: 950, end: 'rien' });
+    usePlanStore.getState().updateStock(id, { len: 950, end: 'none' });
+    expect(usePlanStore.getState().stock[0]).toMatchObject({ len: 950, end: 'none' });
     usePlanStore.getState().removeStock(id);
     expect(usePlanStore.getState().stock).toHaveLength(0);
   });

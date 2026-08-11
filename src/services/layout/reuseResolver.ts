@@ -6,10 +6,10 @@ import type { Cut, CutType, ReuseResult, Slot } from '../../types/engine';
  * from geometry so `LayoutEngine.compute` stays readable.
  *
  * End-joint convention (fixed by the plank product, not a free choice): every
- * plank carries a mâle tongue at its downstream (high-u) end and a femelle
- * groove upstream (low-u). A row's first piece therefore keeps a mâle joint
- * (`R`), its last piece a femelle joint (`L`); the wall ends are raw cuts. The
- * whole plan follows this single orientation — the départ corner is chosen via
+ * plank carries a male tongue at its downstream (high-u) end and a female
+ * groove upstream (low-u). A row's first piece therefore keeps a male joint
+ * (`R`), its last piece a female joint (`L`); the wall ends are raw cuts. The
+ * whole plan follows this single orientation — the starting corner is chosen via
  * the form's wall settings, not here.
  */
 
@@ -44,7 +44,7 @@ export function resolveReuse(
   const fits = (slot: Slot, o: Cut): boolean => {
     if (o.len < slot.need - EPS) return false;
     if (o.stock && slot.ripped) return false; // don't rip stock for an edge row
-    // Never recut a row's own off-cut inside that same row (its chute feeds a
+    // Never recut a row's own off-cut inside that same row (its offcut feeds a
     // later row). Stock codes never match a row name, so real stock is exempt.
     if (avoidSelfReuse && !o.stock && o.fromRow === slot.row) return false;
     const want = wants(slot.role);
@@ -89,7 +89,7 @@ export function resolveReuse(
     if (ei != null) {
       const o = existing[ei];
       o.usedBy = row;
-      piece.src = 'chute';
+      piece.src = 'offcut';
       piece.from = o.fromRow ?? null;
       piece.fromStock = !!o.stock;
       reused++;
@@ -113,14 +113,14 @@ export function resolveReuse(
     if (gi >= 0) {
       const o = gen[gi];
       o.usedBy = row;
-      piece.src = 'chute';
+      piece.src = 'offcut';
       piece.from = o.fromRow ?? null;
       reused++;
       piece.prod = emit(o.len - need, 'X', row, true);
     } else {
       fresh++;
       // Fresh piece keeps its joint end; the off-cut carries the opposite factory
-      // end (first sheds the femelle upstream, last the mâle downstream).
+      // end (first sheds the female upstream, last the male downstream).
       const shed: CutType = role === 'first' ? PLANK_END.upstream : PLANK_END.downstream;
       piece.prod = emit(L - need, shed, row);
     }

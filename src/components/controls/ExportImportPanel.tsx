@@ -51,7 +51,7 @@ export function ExportImportPanel(): JSX.Element {
       const b = new Blob([text], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b);
-      a.download = `calepinage-${doc.piece.largeur}x${doc.piece.profondeur}.json`;
+      a.download = `calepinage-${doc.room.width}x${doc.room.depth}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

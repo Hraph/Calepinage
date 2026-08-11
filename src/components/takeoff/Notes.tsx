@@ -9,10 +9,10 @@ import type { LayoutResult } from '../../types/engine';
  * rendered via `dangerouslySetInnerHTML`.
  */
 export function Notes({ d }: { d: LayoutResult }): JSX.Element {
-  const dec = usePlanStore((s) => s.form.dec);
+  const offsetFrac = usePlanStore((s) => s.form.offsetFrac);
   const unit = usePlanStore((s) => s.form.unit);
   const gapMin = 2 * d.W;
-  const boutKO = d.minBout < MIN_BOUT - EPS;
+  const endKO = d.minBout < MIN_BOUT - EPS;
   const gapKO = d.minGap < gapMin - EPS;
   const cst = d.mode === 'const';
 
@@ -20,7 +20,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
   n.push(
     `Fais glisser les piliers sur le plan, poignée bleue pour redimensionner. Un pilier ne raccourcit un rang que s'il le traverse sur toute sa largeur ; s'il n'en mord qu'une partie, la lame est entaillée et compte pour une lame entière.`,
   );
-  if (boutKO) n.push(`<b>Coupe de bout de ${fmtLen(d.minBout, unit)}</b> — sous 300 mm, hors tolérance DTU 51.2.`);
+  if (endKO) n.push(`<b>Coupe de bout de ${fmtLen(d.minBout, unit)}</b> — sous 300 mm, hors tolérance DTU 51.2.`);
   if (gapKO)
     n.push(
       `<b>Décalage de ${fmtLen(d.minGap, unit)} entre deux joints voisins</b> — la règle est 2 × la largeur de lame, soit ${fmtLen(gapMin, unit)}. Passe en bouts équilibrés, ou allonge la pièce.`,
@@ -29,7 +29,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
     n.push(
       `<b>${d.forced} bande${d.forced > 1 ? 's' : ''} forcée${d.forced > 1 ? 's' : ''}</b> : une bande plus courte que le mini subsiste entre un mur et un pilier. Ce n'est pas le calepinage, c'est la géométrie — décale le pilier de quelques centimètres ou prolonge-le jusqu'au mur.`,
     );
-  if (cst && dec === 0.5)
+  if (cst && offsetFrac === 0.5)
     n.push(
       `Coupe de pierre : avec ${Math.ceil(d.U / d.L)} lames en longueur, les joints s'alignent un rang sur deux — effet damier.`,
     );

@@ -8,13 +8,13 @@ import { asUnit } from '../utils/units';
 /** A rectangular room as a CCW polygon spanning `lar × pro`. */
 export type { StoredGeometry };
 
-export function rectGeometry(lar: number, pro: number): StoredGeometry {
+export function rectGeometry(width: number, depth: number): StoredGeometry {
   return {
     vertices: [
       { id: 1, x: 0, y: 0 },
-      { id: 2, x: lar, y: 0 },
-      { id: 3, x: lar, y: pro },
-      { id: 4, x: 0, y: pro },
+      { id: 2, x: width, y: 0 },
+      { id: 3, x: width, y: depth },
+      { id: 4, x: 0, y: depth },
     ],
     openings: [],
     lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
@@ -26,9 +26,9 @@ export function rectGeometry(lar: number, pro: number): StoredGeometry {
  * reproducing the historical out-of-square outline. Only used to rebuild the
  * polygon for pre-v5 snapshots that stored obliquity in the legacy `f.skew`.
  */
-function skewedRect(lar: number, pro: number, skew: number): StoredGeometry {
-  const g = rectGeometry(lar, pro);
-  g.vertices[3] = { id: 4, x: 0, y: pro - Math.abs(skew) };
+function skewedRect(width: number, depth: number, skew: number): StoredGeometry {
+  const g = rectGeometry(width, depth);
+  g.vertices[3] = { id: 4, x: 0, y: depth - Math.abs(skew) };
   return g;
 }
 
@@ -37,19 +37,19 @@ function skewedRect(lar: number, pro: number, skew: number): StoredGeometry {
  * now edited on the plan canvas, so these seed the demo rectangle instead of
  * living on the form — keeping the pure-form engine fallback byte-identical.
  */
-export const DEFAULT_ROOM = { lar: 3350, pro: 3530 } as const;
+export const DEFAULT_ROOM = { width: 3350, depth: 3530 } as const;
 
 /** Factory defaults (the original index.html input values). */
 export const DEFAULT_FORM: PlanForm = {
-  jeu: 8,
-  lameL: 2200,
-  lameW: 180,
+  gap: 8,
+  plankL: 2200,
+  plankW: 180,
   minL: 300,
   minLAuto: true,
   mode: 'bal',
-  dec: 0.3333,
-  amo: 0,
-  pas: 5,
+  offsetFrac: 0.3333,
+  seed: 0,
+  adjustStep: 5,
   sym: true,
   lbls: false,
   avoidSelfReuse: true,
@@ -64,7 +64,7 @@ export const DEFAULT_BLOCKS: Block[] = [
 export const DEFAULT_SEQ = 3;
 
 /** Default room shape: a clean rectangle from the factory dimensions. */
-export const DEFAULT_GEOMETRY: StoredGeometry = rectGeometry(DEFAULT_ROOM.lar, DEFAULT_ROOM.pro);
+export const DEFAULT_GEOMETRY: StoredGeometry = rectGeometry(DEFAULT_ROOM.width, DEFAULT_ROOM.depth);
 
 /** No physical stock by default; codes start at S01. */
 export const DEFAULT_STOCK: StockCut[] = [];
@@ -86,14 +86,14 @@ export function buildSnapshot(
     v: SNAPSHOT_VERSION,
     geo: geometry,
     f: {
-      jeu: String(form.jeu),
-      lameL: String(form.lameL),
-      lameW: String(form.lameW),
+      gap: String(form.gap),
+      plankL: String(form.plankL),
+      plankW: String(form.plankW),
       minL: String(form.minL),
       mode: form.mode,
-      dec: String(form.dec),
-      amo: String(form.amo),
-      pas: String(form.pas),
+      offsetFrac: String(form.offsetFrac),
+      seed: String(form.seed),
+      adjustStep: String(form.adjustStep),
       unit: form.unit,
     },
     b: { sym: form.sym, lbls: form.lbls, avoidSelfReuse: form.avoidSelfReuse, minLAuto: form.minLAuto },
@@ -124,14 +124,14 @@ export function readSnapshot(s: Snapshot): {
   const num = (k: keyof PlanForm, d: number): number =>
     f[k] !== undefined && f[k] !== '' ? Number(f[k]) : d;
   const form: PlanForm = {
-    jeu: num('jeu', DEFAULT_FORM.jeu),
-    lameL: num('lameL', DEFAULT_FORM.lameL),
-    lameW: num('lameW', DEFAULT_FORM.lameW),
+    gap: num('gap', DEFAULT_FORM.gap),
+    plankL: num('plankL', DEFAULT_FORM.plankL),
+    plankW: num('plankW', DEFAULT_FORM.plankW),
     minL: num('minL', DEFAULT_FORM.minL),
     mode: (f.mode as Mode) || DEFAULT_FORM.mode,
-    dec: num('dec', DEFAULT_FORM.dec),
-    amo: num('amo', DEFAULT_FORM.amo),
-    pas: num('pas', DEFAULT_FORM.pas),
+    offsetFrac: num('offsetFrac', DEFAULT_FORM.offsetFrac),
+    seed: num('seed', DEFAULT_FORM.seed),
+    adjustStep: num('adjustStep', DEFAULT_FORM.adjustStep),
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
     avoidSelfReuse: b.avoidSelfReuse ?? DEFAULT_FORM.avoidSelfReuse,
@@ -142,15 +142,15 @@ export function readSnapshot(s: Snapshot): {
   // form for pre-v5 snapshots. `lar/pro/skew` are no longer form fields, so read
   // them straight from the stored map to rebuild the room outline (the same
   // pattern the removed `skew` field already used for the slanted far wall).
-  const legacyLar = Number(f.lar) || DEFAULT_ROOM.lar;
-  const legacyPro = Number(f.pro) || DEFAULT_ROOM.pro;
+  const legacyWidth = Number(f.lar) || DEFAULT_ROOM.width;
+  const legacyDepth = Number(f.pro) || DEFAULT_ROOM.depth;
   const legacySkew = f.skew !== undefined && f.skew !== '' ? Number(f.skew) : 0;
   const geometry: StoredGeometry =
     s.geo && Array.isArray(s.geo.vertices) && s.geo.vertices.length >= 3
       ? s.geo
       : legacySkew
-        ? skewedRect(legacyLar, legacyPro, legacySkew)
-        : rectGeometry(legacyLar, legacyPro);
+        ? skewedRect(legacyWidth, legacyDepth, legacySkew)
+        : rectGeometry(legacyWidth, legacyDepth);
   return {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],

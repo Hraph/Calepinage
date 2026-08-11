@@ -11,7 +11,7 @@ describe('toEngineState', () => {
     expect(s.uHoriz).toBe(true); // perp + bay 'E'
     expect(s.flipV).toBe(true); // pure-form path defaults the first-row side
     expect(s.flipU).toBe(false); // pure-form path defaults the lengths-start side
-    expect(s.MIN).toBe(360); // minLAuto default → 2× lameW (180)
+    expect(s.MIN).toBe(360); // minLAuto default → 2× plankW (180)
     expect(s.step).toBe(Math.round(2200 * 0.3333));
     expect(s.U).toBe(3350 - 16);
     expect(s.V).toBe(3530 - 16);
@@ -34,15 +34,15 @@ describe('toEngineState', () => {
   });
 
   it('derives MIN as 2× the plank width when minLAuto is on', () => {
-    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: true, lameW: 200, minL: 300 }).MIN).toBe(400);
+    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: true, plankW: 200, minL: 300 }).MIN).toBe(400);
   });
 
   it('uses the manual minL when minLAuto is off', () => {
-    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: false, lameW: 200, minL: 300 }).MIN).toBe(300);
+    expect(toEngineState({ ...DEFAULT_FORM, minLAuto: false, plankW: 200, minL: 300 }).MIN).toBe(300);
   });
 
   it('a default rectangle geometry (startWall 0) reproduces the form polyLay', () => {
-    const geom = rectGeometry(DEFAULT_ROOM.lar, DEFAULT_ROOM.pro);
+    const geom = rectGeometry(DEFAULT_ROOM.width, DEFAULT_ROOM.depth);
     const withGeo = toEngineState(DEFAULT_FORM, geom);
     const fromForm = toEngineState(DEFAULT_FORM);
     expect(withGeo.U).toBeCloseTo(fromForm.U, 6);
@@ -67,7 +67,7 @@ describe('toEngineState', () => {
       openings: [],
       lay: { angle: 0, ox: 0, oy: 0, startWall: 2 },
     };
-    const form = { ...DEFAULT_FORM, jeu: 0 };
+    const form = { ...DEFAULT_FORM, gap: 0 };
     const s = toEngineState(form, geom);
     expect(s.uHoriz).toBe(true); // top edge is horizontal
     expect(s.flipV).toBe(true); // wall sits at high v → reflected so it's the origin
@@ -94,9 +94,9 @@ describe('toEngineState', () => {
       openings: [],
       lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
     };
-    const s = toEngineState({ ...DEFAULT_FORM, jeu: 0 }, geom);
-    expect(s.lar).toBeCloseTo(3000, 6);
-    expect(s.pro).toBeCloseTo(3000, 6);
+    const s = toEngineState({ ...DEFAULT_FORM, gap: 0 }, geom);
+    expect(s.roomW).toBeCloseTo(3000, 6);
+    expect(s.roomD).toBeCloseTo(3000, 6);
     // polyLay is not a plain rectangle (it has the notch): more than 4 vertices.
     expect(s.polyLay.length).toBeGreaterThan(4);
   });

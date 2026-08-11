@@ -10,13 +10,13 @@ export function makePx(d: LayoutResult): Px {
   return (u, v) => {
     const a = d.flipU ? d.U - u : u;
     const b = d.flipV ? d.V - v : v;
-    return d.uHoriz ? [d.jeu + a, d.jeu + b] : [d.jeu + b, d.jeu + a];
+    return d.uHoriz ? [d.gap + a, d.gap + b] : [d.gap + b, d.gap + a];
   };
 }
 
 /** Inverse of the u-axis projection, for pointer-driven trame drags. */
 export function uFromMM(pt: { x: number; y: number }, d: LayoutResult): number {
-  const ax = (d.uHoriz ? pt.x : pt.y) - d.jeu;
+  const ax = (d.uHoriz ? pt.x : pt.y) - d.gap;
   return d.flipU ? d.U - ax : ax;
 }
 
@@ -28,8 +28,8 @@ export function outlinePath(d: LayoutResult, px: Px): string {
 
 /** Viewbox string sized to the plan orientation. */
 export function viewBox(d: LayoutResult, M = 680): string {
-  const Wm = d.lar;
-  const Pm = d.pro;
+  const Wm = d.roomW;
+  const Pm = d.roomD;
   return d.uHoriz
     ? `${-M} ${-M * 0.55} ${Wm + M * 2.5} ${Pm + M * 1.7}`
     : `${-M} ${-M * 1.15} ${Wm + M * 1.8} ${Pm + M * 2.3}`;

@@ -5,7 +5,7 @@ import { analyzeCuts } from '../../domain/cutQuality';
 import { optimize, type OptReport } from '../../domain/optimize';
 import { NARROW_CUT_W, SMALL_CUT_AREA, SMALL_CUT_LEN } from '../../domain/constants';
 
-/** "Améliorer les découpes": slide the motif to minimize problematic cuts. */
+/** "Improve cuts": slide the motif to minimize problematic cuts. */
 export function OptimizePanel(): JSX.Element {
   const d = useLayout();
   const form = usePlanStore((s) => s.form);

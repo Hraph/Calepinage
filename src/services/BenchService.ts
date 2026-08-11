@@ -6,15 +6,15 @@ export interface BenchRun {
   nm: string;
   planks: number;
   /** Purchased surface (m²). */
-  achat: number;
+  purchased: number;
   /** Loss = purchased − laid (m²). */
-  perte: number;
+  waste: number;
   /** Loss as a percentage of purchase. */
   pct: number;
   /** Smallest gap between neighbouring joints (mm). */
   gap: number;
   /** Smallest end cut (mm). */
-  bout: number;
+  minEnd: number;
 }
 
 export interface BenchResult {
@@ -34,15 +34,15 @@ export class BenchService {
     ];
     const runs = vars.map(([nm, mode, step]) => {
       const r = this.engine.compute({ ...base, mode, step }, blocks, rowOv);
-      const achat = (r.planks * base.L * base.W) / 1e6;
+      const purchased = (r.planks * base.L * base.W) / 1e6;
       return {
         nm,
         planks: r.planks,
-        achat,
-        perte: achat - r.posed,
-        pct: (100 * (achat - r.posed)) / achat,
+        purchased,
+        waste: purchased - r.posed,
+        pct: (100 * (purchased - r.posed)) / purchased,
         gap: r.minGap,
-        bout: r.minBout,
+        minEnd: r.minBout,
       };
     });
     return { runs };

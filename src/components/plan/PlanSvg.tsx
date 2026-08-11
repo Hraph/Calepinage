@@ -60,7 +60,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       const dd = dRef.current;
       const store = usePlanStore.getState();
       const pt = toMM(e);
-      const q = e.shiftKey ? 1 : store.form.pas || 5;
+      const q = e.shiftKey ? 1 : store.form.adjustStep || 5;
       // Dragging the first joint = resizing plank 0 of the interval.
       const newLen = Math.round((uFromMM(pt, dd) - drag.a) / q) * q;
       store.setPieceLength(drag.key, 0, newLen, drag.baselineLens, drag.total, drag.min);
@@ -123,11 +123,11 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           laid={!!laid[rk]}
           validated={validated.includes(rk)}
           ripped={r.ripped}
-          reuse={p.src === 'chute'}
+          reuse={p.src === 'offcut'}
           stockReuse={!!p.fromStock}
           code={p.from}
           flag={pieceFlag(p, r.w)}
-          showReuseSymbol={p.src === 'chute' && !showLabels}
+          showReuseSymbol={p.src === 'offcut' && !showLabels}
           onSelect={() => setSel(rk)}
           onEdit={(e) => onEdit(rk, e.clientX, e.clientY, p)}
         />,
@@ -155,7 +155,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
               pointerEvents="none"
             >
               <tspan x={cx}>
-                {p.src === 'chute' ? '↻' : ''}
+                {p.src === 'offcut' ? '↻' : ''}
                 {L(p.len)}
               </tspan>
               {stockCode && (

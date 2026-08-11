@@ -19,14 +19,14 @@ import type {
 /**
  * Calepinage engine — pure domain service.
  *
- * Computes the row distribution, end-joint trame, cuts and off-cut reuse for a
+ * Computes the row distribution, end-joint pattern, cuts and off-cut reuse for a
  * given room. `compute` is pure: all inputs are parameters, no side effects.
  */
 export class LayoutEngine {
   /**
    * @param s      room and laying state
    * @param blocks placards and setbacks
-   * @param OV     manual trame overrides, keyed by "row:interval"
+   * @param OV     manual pattern overrides, keyed by "row:interval"
    * @param seed   physical off-cuts owned by the user; assigned by best global
    *               fit across all still-computed rows (not the frozen, laid ones)
    * @param laid   frozen geometry of laid ("posé") rows, keyed by row name; these
@@ -43,28 +43,28 @@ export class LayoutEngine {
     laid: Record<string, Row> = {},
     validated: Set<string> = new Set(),
   ): LayoutResult {
-    const { L, W, U, V, jeu, uHoriz, sym, mode, step, amorce, flipU, flipV, MIN, polyLay } = s;
+    const { L, W, U, V, gap, uHoriz, sym, mode, step, seed: patternSeed, flipU, flipV, MIN, polyLay } = s;
     const { originX, originY } = s;
     const gapMin = 2 * W;
     // Rows tile the full V; an out-of-square wall is expressed by the polygon
     // (`polyLay`) and clipped per row via `bandIntervals`, not by narrowing rows.
     const Vw = V;
     const n = Math.floor(Vw / W);
-    const reste = Vw - n * W;
+    const rest = Vw - n * W;
     const widths: number[] =
-      reste < EPS
+      rest < EPS
         ? Array(n).fill(W)
         : sym
-          ? [(W + reste) / 2, ...Array(Math.max(n - 1, 0)).fill(W), (W + reste) / 2]
-          : [...Array(n).fill(W), reste];
+          ? [(W + rest) / 2, ...Array(Math.max(n - 1, 0)).fill(W), (W + rest) / 2]
+          : [...Array(n).fill(W), rest];
 
     // Blocks projected into the (u, v) laying frame — normalised by the polygon
     // origin so they line up with `polyLay` (which starts at the bbox min).
     const bs = blocks.map((b) => {
       const bx = b.x - originX;
       const by = b.y - originY;
-      const ax = (uHoriz ? bx : by) - jeu;
-      const av = (uHoriz ? by : bx) - jeu;
+      const ax = (uHoriz ? bx : by) - gap;
+      const av = (uHoriz ? by : bx) - gap;
       const lu = uHoriz ? b.w : b.h;
       const lv = uHoriz ? b.h : b.w;
       const u0 = flipU ? U - (ax + lu) : ax;
@@ -84,7 +84,7 @@ export class LayoutEngine {
         if (!worthCutting(f)) continue;
         const e = (total - f) % L;
         // e < EPS ⇒ last plank is full (no cut). Otherwise the last plank must
-        // be a usable bout (>= MIN) that is itself worth cutting.
+        // be a usable interval (>= MIN) that is itself worth cutting.
         if (e < EPS || (e >= MIN && worthCutting(e))) o.push(f);
       }
       return o;
@@ -195,7 +195,7 @@ export class LayoutEngine {
         frozen.pieces.forEach((p) => {
           posed += p.len * frozen.w;
           if (notchedBy(p.u, p.len)) notched++;
-          if (p.src === 'chute') reused++;
+          if (p.src === 'offcut') reused++;
           else fresh++;
           if (p.prod) {
             if (p.prod.lostBit) lost += p.prod.len;
@@ -214,7 +214,7 @@ export class LayoutEngine {
       const target =
         mode === 'bal'
           ? MIN + ((i * 0.6180339887) % 1) * (L - MIN)
-          : (L - ((amorce + i * step) % L)) % L || L;
+          : (L - ((patternSeed + i * step) % L)) % L || L;
       const pieces: Piece[] = [];
       const mine: number[] = [];
       const ivInfo: IvInfo[] = [];
@@ -309,7 +309,7 @@ export class LayoutEngine {
           const piece: Piece = {
             u: cut[k],
             len: p,
-            src: 'neuve',
+            src: 'new',
             from: null,
             fromStock: false,
             first,
@@ -344,7 +344,7 @@ export class LayoutEngine {
 
     // ── Phase 2: reuse resolution (see `resolveReuse`) ──────────────────────
     // Assigns the existing pool + generated off-cuts to the reuse slots, picks
-    // each tronçon's end direction, and stamps every piece's end profiles.
+    // each interval's end direction, and stamps every piece's end profiles.
     const { cuts, reused: reused2, fresh: fresh2, lost: lost2 } = resolveReuse(
       slots,
       existing,

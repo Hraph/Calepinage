@@ -6,13 +6,13 @@ import type { StockEnd } from '../../types/engine';
 
 const END_LABELS: Record<StockEnd, string> = {
   male: 'Mâle — languette (démarre un rang)',
-  femelle: 'Femelle — rainure (finit un rang)',
-  rien: 'Rien — deux bouts bruts',
+  female: 'Femelle — rainure (finit un rang)',
+  none: 'Rien — deux bouts bruts',
 };
 
-const END_SHORT: Record<StockEnd, string> = { male: 'Mâle', femelle: 'Femelle', rien: 'Rien' };
+const END_SHORT: Record<StockEnd, string> = { male: 'Mâle', female: 'Femelle', none: 'Rien' };
 
-const ENDS: StockEnd[] = ['male', 'femelle', 'rien'];
+const ENDS: StockEnd[] = ['male', 'female', 'none'];
 
 /**
  * Side-view schematic of a physical off-cut. The left end is always a raw saw
@@ -24,7 +24,7 @@ function StockSchema({ end }: { end: StockEnd }): JSX.Element {
     <svg className="schema" viewBox="0 0 120 38" role="img" aria-label={END_LABELS[end]}>
       {/* raw left end: hatched */}
       <rect x={6} y={9} width={6} height={20} fill="var(--rule)" />
-      {end === 'rien' && (
+      {end === 'none' && (
         // two raw saw cuts: plain body + hatched right end
         <>
           <rect x={12} y={9} width={92} height={20} fill="var(--oak-a)" stroke="var(--rule)" />
@@ -39,7 +39,7 @@ function StockSchema({ end }: { end: StockEnd }): JSX.Element {
           stroke="var(--rule)"
         />
       )}
-      {end === 'femelle' && (
+      {end === 'female' && (
         // inverse profile: top half recedes (the groove), bottom half protrudes
         <polygon
           points="12,9 98,9 98,19 114,19 114,29 12,29"

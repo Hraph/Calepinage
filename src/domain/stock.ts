@@ -3,14 +3,14 @@ import type { Cut, CutType, StockCut, StockEnd } from '../types/engine';
 /**
  * Maps a user-entered intact end onto the engine's off-cut type.
  * Mirrors the labels already used in the cut list (`CutList` `TY`):
- * `male → R` (mâle aval, starts a row), `femelle → L` (femelle amont, finishes
- * a row), `rien → X` (two raw ends, isolated strip only).
+ * `male → R` (male downstream, starts a row), `female → L` (female upstream, finishes
+ * a row), `none → X` (two raw ends, isolated strip only).
  */
 export function endToCutType(end: StockEnd): CutType {
   switch (end) {
     case 'male':
       return 'R';
-    case 'femelle':
+    case 'female':
       return 'L';
     default:
       return 'X';

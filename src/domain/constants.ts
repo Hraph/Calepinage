@@ -46,9 +46,9 @@ export const MIN_BOUT = 300;
 export const PLANK_END = { downstream: 'L', upstream: 'R' } as const;
 
 /** Compass letter of a plank edge, per the orientation above. */
-export function plankCompass(kind: 'long' | 'court', gender: 'mâle' | 'femelle'): 'N' | 'S' | 'E' | 'W' {
-  if (kind === 'long') return gender === 'mâle' ? 'E' : 'W';
-  return gender === 'mâle' ? 'S' : 'N';
+export function plankCompass(kind: 'long' | 'short', gender: 'male' | 'female'): 'N' | 'S' | 'E' | 'W' {
+  if (kind === 'long') return gender === 'male' ? 'E' : 'W';
+  return gender === 'male' ? 'S' : 'N';
 }
 
 /**
@@ -71,10 +71,10 @@ export function layPlankFaces(
   flipV: boolean,
   uHoriz: boolean,
 ): PlankFaces {
-  const N = { kind: 'court', compass: 'N', face: first ? 'coupe' : 'femelle' } as const;
-  const S = { kind: 'court', compass: 'S', face: last ? 'coupe' : 'mâle' } as const;
-  const E = { kind: 'long', compass: 'E', face: 'mâle' } as const;
-  const W = { kind: 'long', compass: 'W', face: 'femelle' } as const;
+  const N = { kind: 'short', compass: 'N', face: first ? 'cut' : 'female' } as const;
+  const S = { kind: 'short', compass: 'S', face: last ? 'cut' : 'male' } as const;
+  const E = { kind: 'long', compass: 'E', face: 'male' } as const;
+  const W = { kind: 'long', compass: 'W', face: 'female' } as const;
   if (uHoriz) {
     // Length ← → : short ends left/right, long edges top/bottom.
     return { top: flipV ? W : E, bottom: flipV ? E : W, left: flipU ? S : N, right: flipU ? N : S };
@@ -92,7 +92,7 @@ export function layPlankFaces(
 export const MIN_TRIM = 50;
 
 /** Current machine-snapshot schema version. Bump on shape changes. */
-export const SNAPSHOT_VERSION = 8;
+export const SNAPSHOT_VERSION = 9;
 
 // Cut-quality thresholds (parquet). A fragment breaching any of these is flagged
 // red on the plan and counted by the optimizer. Tune here if norms differ.

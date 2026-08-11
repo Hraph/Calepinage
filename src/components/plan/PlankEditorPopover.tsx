@@ -49,7 +49,7 @@ const poly = (pts: number[][]): string => pts.map((p) => `${p[0]},${p[1]}`).join
 /** A short end: mâle tongue (protruding), femelle groove (recessed) or raw cut (saw-tooth). */
 function ShortEnd({ B, side, face }: { B: Rect; side: Side; face: EndFace }): JSX.Element {
   const g = sideGeom(B, side);
-  if (face === 'coupe') {
+  if (face === 'cut') {
     const n = 8;
     const pts: number[][] = [];
     for (let i = 0; i <= n; i++) {
@@ -60,39 +60,41 @@ function ShortEnd({ B, side, face }: { B: Rect; side: Side; face: EndFace }): JS
     return <polyline points={poly(pts)} fill="none" stroke="var(--rule)" strokeWidth={2} />;
   }
   const hs = Math.min(11, g.len * 0.32);
-  const d = face === 'mâle' ? 14 : -13; // outward tongue vs inward socket
+  const d = face === 'male' ? 14 : -13; // outward tongue vs inward socket
   const p1 = [g.cx + g.tx * hs, g.cy + g.ty * hs];
   const p2 = [g.cx - g.tx * hs, g.cy - g.ty * hs];
   return (
     <polygon
       points={poly([p1, p2, [p2[0] + g.nx * d, p2[1] + g.ny * d], [p1[0] + g.nx * d, p1[1] + g.ny * d]])}
-      fill={face === 'mâle' ? 'var(--oak-c)' : 'var(--panel)'}
+      fill={face === 'male' ? 'var(--oak-c)' : 'var(--panel)'}
       stroke="var(--rule)"
     />
   );
 }
 
 /** A long edge: mâle tongue (protruding strip) or femelle groove (recessed strip). */
-function LongEdge({ B, side, gender }: { B: Rect; side: Side; gender: 'mâle' | 'femelle' }): JSX.Element {
+function LongEdge({ B, side, gender }: { B: Rect; side: Side; gender: 'male' | 'female' }): JSX.Element {
   const g = sideGeom(B, side);
   const half = g.len / 2 - 10;
-  const d = gender === 'mâle' ? 5 : -4;
+  const d = gender === 'male' ? 5 : -4;
   const p1 = [g.cx + g.tx * half, g.cy + g.ty * half];
   const p2 = [g.cx - g.tx * half, g.cy - g.ty * half];
   return (
     <polygon
       points={poly([p1, p2, [p2[0] + g.nx * d, p2[1] + g.ny * d], [p1[0] + g.nx * d, p1[1] + g.ny * d]])}
-      fill={gender === 'mâle' ? 'var(--oak-c)' : 'var(--panel)'}
-      stroke={gender === 'mâle' ? 'var(--rule)' : 'none'}
+      fill={gender === 'male' ? 'var(--oak-c)' : 'var(--panel)'}
+      stroke={gender === 'male' ? 'var(--rule)' : 'none'}
     />
   );
 }
 
+const FACE_FR: Record<EndFace, string> = { male: 'mâle', female: 'femelle', cut: 'coupe' };
+
 const edgeText = (e: PlankEdge): string => {
   const kind = e.kind === 'long' ? 'long' : 'court';
-  if (e.face === 'coupe') return `${kind} · coupe`;
-  const role = e.face === 'mâle' ? 'donneur' : 'receveur';
-  return `${kind} · ${e.face} (${role}) · ${e.compass}`;
+  if (e.face === 'cut') return `${kind} · coupe`;
+  const role = e.face === 'male' ? 'donneur' : 'receveur';
+  return `${kind} · ${FACE_FR[e.face]} (${role}) · ${e.compass}`;
 };
 
 /** Label placed outside a side, rotated upright on the vertical (left/right) sides. */
@@ -109,7 +111,7 @@ function EdgeLabel({ B, side, edge }: { B: Rect; side: Side; edge: PlankEdge }):
       textAnchor="middle"
       dominantBaseline="middle"
       fontSize={9}
-      fill={edge.face === 'coupe' ? 'var(--flag)' : 'var(--dim)'}
+      fill={edge.face === 'cut' ? 'var(--flag)' : 'var(--dim)'}
       transform={vertical ? `rotate(-90 ${lx} ${ly})` : undefined}
     >
       {edgeText(edge)}
@@ -131,7 +133,7 @@ function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
       {sides.map((s) => {
         const e = f[s];
         return e.kind === 'long' ? (
-          <LongEdge key={s} B={B} side={s} gender={e.face === 'coupe' ? 'femelle' : e.face} />
+          <LongEdge key={s} B={B} side={s} gender={e.face === 'cut' ? 'female' : e.face} />
         ) : (
           <ShortEnd key={s} B={B} side={s} face={e.face} />
         );
@@ -147,7 +149,7 @@ function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
 function PieceInfo({ piece, L, rowName }: { piece: Piece; L: number; rowName: string }): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
   const full = piece.len >= L - EPS;
-  const reused = piece.src === 'chute';
+  const reused = piece.src === 'offcut';
   // An off-cut is only ever reused after it exists: a chute from an EARLIER row,
   // or — within the same row — from a plank already cut upstream (the row's first
   // plank feeds its tail). Spell that out so same-row reuse doesn't read circular.
@@ -217,7 +219,7 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
     <div style={{ margin: '0 0 8px' }}>
       <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 2px' }}>
         Découpe — lame {fmtLen(d.L, unit)} × {fmtLen(d.W, unit)}
-        {piece.src === 'chute' ? ` · chute ${piece.from ?? ''}` : ''}
+        {piece.src === 'offcut' ? ` · chute ${piece.from ?? ''}` : ''}
       </div>
       <svg viewBox="0 0 236 88" style={{ width: '100%', display: 'block' }} role="img" aria-label="Schéma de découpe">
         {ripped && (
@@ -281,7 +283,7 @@ function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; row: Row
  * which freezes (or releases) the row's full geometry.
  */
 export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
-  const pas = usePlanStore((s) => s.form.pas);
+  const adjustStep = usePlanStore((s) => s.form.adjustStep);
   const unit = usePlanStore((s) => s.form.unit);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
   const isValidated = usePlanStore((s) => s.validated.includes(editKey));
@@ -340,7 +342,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
                   <input
                     type="number"
                     value={toDisplay(Math.round(p.len), unit)}
-                    step={scale(pas, unit)}
+                    step={scale(adjustStep, unit)}
                     min={0}
                     onChange={(e) => {
                       const v = e.target.valueAsNumber;

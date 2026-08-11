@@ -1,84 +1,84 @@
 import type { CutType } from './engine';
 import type { Snapshot } from './snapshot';
 
-export interface ExportPieceInfo {
-  largeur: number;
-  profondeur: number;
-  jeuPeripherique: number;
+export interface ExportRoomInfo {
+  width: number;
+  depth: number;
+  perimeterGap: number;
 }
 
-export interface ExportLameInfo {
-  longueur: number;
-  largeur: number;
-  longueurMiniCoupe: number;
+export interface ExportPlankInfo {
+  length: number;
+  width: number;
+  minCutLength: number;
 }
 
-export interface ExportPoseInfo {
-  premierRangContre: string;
-  departLongueurs: string;
+export interface ExportLayingInfo {
+  firstRowAgainst: string;
+  lengthsStart: string;
   mode: string;
   /** Constant offset (mm), or null in balanced mode. */
-  decalage: number | null;
-  repartitionSymetrique: boolean;
-  pasDeReglage: number;
+  offset: number | null;
+  symmetricDistribution: boolean;
+  adjustmentStep: number;
 }
 
-export interface ExportBloc {
-  nom: string;
+export interface ExportBlock {
+  name: string;
   x: number;
   y: number;
-  largeur: number;
-  profondeur: number;
+  width: number;
+  depth: number;
 }
 
 /** Off-cut produced when cutting a segment. */
 export interface ExportOffcut {
-  longueur: number;
+  length: number;
   type: CutType;
   destination: string;
 }
 
 export interface ExportSegment {
-  longueur: number;
-  origine: string;
-  chuteEngendree: ExportOffcut | null;
+  length: number;
+  origin: string;
+  offcutProduced: ExportOffcut | null;
 }
 
-export interface ExportTroncon {
-  longueur: number;
+export interface ExportInterval {
+  length: number;
   /** First-piece length (position of the first joint), or null. */
-  premierePiece: number | null;
+  firstPiece: number | null;
   pieces: ExportSegment[];
 }
 
-export interface ExportRang {
-  nom: string;
-  largeur: number;
-  refendu: boolean;
-  ajusteManuellement: boolean;
-  troncons: ExportTroncon[];
+export interface ExportRow {
+  name: string;
+  width: number;
+  ripped: boolean;
+  manuallyAdjusted: boolean;
+  intervals: ExportInterval[];
 }
 
-export interface ExportChuteLog {
-  origine: string | undefined;
-  longueur: number;
+export interface ExportOffcutLog {
+  origin: string | undefined;
+  length: number;
   type: CutType;
-  recoupee: boolean;
+  reCut: boolean;
   destination: string;
 }
 
-export interface ExportMetre {
-  lamesNeuves: number;
-  coupesDansChute: number;
-  surfacePosee: number;
-  surfaceAchetee: number;
-  pertePct: number;
-  chutesJamaisReutilisees: { nombre: number; metresLineaires: number };
-  chutesTropCourtesMetresLineaires: number;
-  decalageMiniEntreJoints: number;
-  plusPetiteCoupe: number;
-  rangDeRive: number;
-  controleSommeRangs: string;
+export interface ExportTakeoff {
+  newPlanks: number;
+  cutsFromOffcuts: number;
+  laidArea: number;
+  purchasedArea: number;
+  wastePct: number;
+  unusedOffcuts: { count: number; linearMeters: number };
+  tooShortOffcutsLinearMeters: number;
+  minJointStagger: number;
+  smallestCut: number;
+  edgeRowWidth: number;
+  rowSumCheck: string;
 }
 
 /** Full, typed exchange document produced by `ExportService`. */
@@ -87,18 +87,18 @@ export interface ExportDocument {
   version: number;
   date: string;
   /** Display unit chosen in the app ('mm' | 'cm'). */
-  unite: string;
+  unit: string;
   /** Unit of the numeric length values in this document (always 'mm'). */
-  uniteValeurs: string;
-  piece: ExportPieceInfo;
-  lame: ExportLameInfo;
-  pose: ExportPoseInfo;
-  blocs: ExportBloc[];
-  rangs: ExportRang[];
-  chutes: ExportChuteLog[];
-  metre: ExportMetre;
+  valueUnit: string;
+  room: ExportRoomInfo;
+  plank: ExportPlankInfo;
+  laying: ExportLayingInfo;
+  blocks: ExportBlock[];
+  rows: ExportRow[];
+  offcuts: ExportOffcutLog[];
+  takeoff: ExportTakeoff;
   /** Machine state for a faithful round-trip re-import. */
-  _etat: Snapshot;
+  _state: Snapshot;
 }
 
 /** Result of a successful import. */

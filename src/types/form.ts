@@ -7,28 +7,28 @@ import type { Unit } from '../utils/units';
  */
 export interface PlanForm {
   /** Perimeter expansion gap (mm). */
-  jeu: number;
+  gap: number;
   /** Plank length (mm). */
-  lameL: number;
+  plankL: number;
   /** Plank width (mm). */
-  lameW: number;
+  plankW: number;
   /** Minimum cut length (mm), used when `minLAuto` is off. */
   minL: number;
   /** Derive the minimum cut length automatically as 2× the plank width. Default true. */
   minLAuto: boolean;
   mode: Mode;
   /** Constant-offset fraction of a plank (0.3333 | 0.5 | 0.25). */
-  dec: number;
+  offsetFrac: number;
   /** First-row recalibration (mm). */
-  amo: number;
+  seed: number;
   /** Adjustment step (mm): 1 | 5 | 10 | 25. */
-  pas: number;
+  adjustStep: number;
   /** Symmetric width distribution. */
   sym: boolean;
   /** Label each plank + show the cut list. */
   lbls: boolean;
   /**
-   * Never recut a row's own off-cut inside that same row — its chute only feeds
+   * Never recut a row's own off-cut inside that same row — its offcut only feeds
    * a LATER row (avoids two pieces of the same board in one row). Default true.
    */
   avoidSelfReuse: boolean;
@@ -37,4 +37,4 @@ export interface PlanForm {
 }
 
 /** Numeric form fields (used by generic number inputs). */
-export type NumericField = 'jeu' | 'lameL' | 'lameW' | 'minL' | 'amo';
+export type NumericField = 'gap' | 'plankL' | 'plankW' | 'minL' | 'seed';

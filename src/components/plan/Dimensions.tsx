@@ -22,8 +22,8 @@ export function Dimensions({ d, px }: DimensionsProps): JSX.Element {
   /** Bare cote in the active unit (no suffix — plan overlay). */
   const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const els: JSX.Element[] = [];
-  const Wm = d.lar;
-  const Pm = d.pro;
+  const Wm = d.roomW;
+  const Pm = d.roomD;
 
   // Grain-direction arrow through the centre.
   const [a1, b1] = px(d.U * 0.3, d.V * 0.5);

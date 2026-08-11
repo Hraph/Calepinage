@@ -13,9 +13,9 @@ export type CutType = 'R' | 'L' | 'X';
 
 /**
  * Intact end of a user-supplied physical off-cut, mapped onto `CutType`:
- * `male → R` (starts a row), `femelle → L` (finishes a row), `rien → X`.
+ * `male → R` (starts a row), `female → L` (finishes a row), `none → X`.
  */
-export type StockEnd = 'male' | 'femelle' | 'rien';
+export type StockEnd = 'male' | 'female' | 'none';
 
 /** A physical off-cut the user already owns, entered by hand and reused first. */
 export interface StockCut {
@@ -79,11 +79,11 @@ export interface EngineState {
   /** Plank width (mm). */
   W: number;
   /** Room width (mm). */
-  lar: number;
+  roomW: number;
   /** Room depth (mm). */
-  pro: number;
+  roomD: number;
   /** Perimeter expansion gap (mm). */
-  jeu: number;
+  gap: number;
   /** Do the planks run along the plan's horizontal axis? */
   uHoriz: boolean;
   mode: Mode;
@@ -96,10 +96,10 @@ export interface EngineState {
   /** Constant offset between rows (mm), `const` mode. */
   step: number;
   /** First-row recalibration (mm). */
-  amorce: number;
+  seed: number;
   /** Symmetric width distribution. */
   sym: boolean;
-  /** Never recut a row's own off-cut inside that same row (chute feeds a later row). */
+  /** Never recut a row's own off-cut inside that same row (offcut feeds a later row). */
   avoidSelfReuse: boolean;
   /** Usable laying length (mm). */
   U: number;
@@ -127,15 +127,15 @@ export interface Cut {
 
 /** A short end (or long edge) as it appears once laid: a tongue, a groove, or a
  *  raw saw cut, tagged with the fixed compass letter of the physical edge there. */
-export type EndFace = 'mâle' | 'femelle' | 'coupe';
+export type EndFace = 'male' | 'female' | 'cut';
 
 /** One edge of a laid plank, placed on a plan-screen side. */
 export interface PlankEdge {
-  /** `long` = a long edge (tongue/groove side), `court` = a short end. */
-  kind: 'long' | 'court';
+  /** `long` = a long edge (tongue/groove side), `short` = a short end. */
+  kind: 'long' | 'short';
   /** Fixed compass letter of the physical edge there. */
   compass: 'N' | 'S' | 'E' | 'W';
-  /** Joint gender; `coupe` only for a raw-cut short end (long edges never coupe). */
+  /** Joint gender; `cut` only for a raw-cut short end (long edges never cut). */
   face: EndFace;
 }
 
@@ -159,7 +159,7 @@ export interface Piece {
   u: number;
   /** Piece length (mm). */
   len: number;
-  src: 'neuve' | 'chute';
+  src: 'new' | 'offcut';
   /** Origin row if taken from an off-cut, or stock code if from user stock. */
   from: string | null;
   /** Piece cut from a user-supplied stock off-cut. */

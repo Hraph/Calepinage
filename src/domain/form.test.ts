@@ -10,7 +10,7 @@ describe('snapshot geometry round-trip', () => {
     const geom = rectGeometry(4000, 2500);
     geom.vertices[2] = { id: 3, x: 3200, y: 2500 }; // make it non-rectangular
     const snap = buildSnapshot(DEFAULT_FORM, [], {}, 3, {}, [], [], 1, geom);
-    expect(snap.v).toBe(8);
+    expect(snap.v).toBe(9);
     expect(readSnapshot(snap).geometry.vertices).toEqual(geom.vertices);
   });
 
@@ -27,7 +27,7 @@ describe('snapshot geometry round-trip', () => {
       stockSeq: 1,
     };
     const migrated = migrator.migrate(legacy) as Snapshot;
-    expect(migrated.v).toBe(8);
+    expect(migrated.v).toBe(9);
     expect(migrated.geo).toBeUndefined();
     const { geometry } = readSnapshot(migrated);
     // The legacy `f.skew` slants the far wall (y = pro) inward on the x = 0 side.
@@ -57,7 +57,7 @@ describe('unit round-trip', () => {
       stockSeq: 1,
     };
     const migrated = migrator.migrate(legacy) as Snapshot;
-    expect(migrated.v).toBe(8);
+    expect(migrated.v).toBe(9);
     expect(readSnapshot(migrated).form.unit).toBe('mm');
   });
 });

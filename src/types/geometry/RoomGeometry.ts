@@ -15,5 +15,5 @@ export interface RoomGeometry {
   pillars: Pillar[];
   lay: LayFrame;
   /** Perimeter expansion gap (mm), inset from the walls. */
-  jeu: number;
+  gap: number;
 }

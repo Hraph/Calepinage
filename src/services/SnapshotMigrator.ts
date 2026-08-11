@@ -5,6 +5,104 @@ import type { Snapshot } from '../types/snapshot';
 
 type RawSnapshot = Record<string, unknown>;
 
+/** French → English rename of the form field keys stored in `f`/`b` (v8 → v9). */
+const FIELD_RENAMES: Record<string, string> = {
+  lameL: 'plankL',
+  lameW: 'plankW',
+  jeu: 'gap',
+  amo: 'seed',
+  pas: 'adjustStep',
+  dec: 'offsetFrac',
+};
+
+/** French → English rename of the persisted enum VALUES (v8 → v9). */
+const FACE_RENAMES: Record<string, string> = { mâle: 'male', femelle: 'female', coupe: 'cut' };
+const KIND_RENAMES: Record<string, string> = { court: 'short', long: 'long' };
+const SRC_RENAMES: Record<string, string> = { neuve: 'new', chute: 'offcut' };
+const STOCK_END_RENAMES: Record<string, string> = { femelle: 'female', rien: 'none', male: 'male' };
+
+/** Rename the keys of a flat record per `map`, leaving unmapped keys untouched. */
+function renameKeys(rec: unknown, map: Record<string, string>): Record<string, unknown> {
+  if (!rec || typeof rec !== 'object') return {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rec as Record<string, unknown>)) out[map[k] ?? k] = v;
+  return out;
+}
+
+/** Remap a value via `map` when it is a mapped string; otherwise return it unchanged. */
+function remapVal(v: unknown, map: Record<string, string>): unknown {
+  return typeof v === 'string' && map[v] !== undefined ? map[v] : v;
+}
+
+/** Deep-remap the French enum values inside a persisted, frozen `laid` piece face. */
+function migrateFace(face: unknown): unknown {
+  if (!face || typeof face !== 'object') return face;
+  const f = face as Record<string, unknown>;
+  return { ...f, kind: remapVal(f.kind, KIND_RENAMES), face: remapVal(f.face, FACE_RENAMES) };
+}
+
+/** Deep-remap the French enum values inside the persisted, frozen `laid` rows. */
+function migrateLaid(laid: unknown): unknown {
+  if (!laid || typeof laid !== 'object') return laid ?? {};
+  const out: Record<string, unknown> = {};
+  for (const [name, row] of Object.entries(laid as Record<string, unknown>)) {
+    if (!row || typeof row !== 'object') {
+      out[name] = row;
+      continue;
+    }
+    const r = row as Record<string, unknown>;
+    const pieces = Array.isArray(r.pieces)
+      ? r.pieces.map((p) => {
+          if (!p || typeof p !== 'object') return p;
+          const pc = p as Record<string, unknown>;
+          const faces = pc.faces && typeof pc.faces === 'object' ? (pc.faces as Record<string, unknown>) : null;
+          return {
+            ...pc,
+            src: remapVal(pc.src, SRC_RENAMES),
+            faces: faces
+              ? {
+                  ...faces,
+                  top: migrateFace(faces.top),
+                  bottom: migrateFace(faces.bottom),
+                  left: migrateFace(faces.left),
+                  right: migrateFace(faces.right),
+                }
+              : pc.faces,
+          };
+        })
+      : r.pieces;
+    out[name] = { ...r, pieces };
+  }
+  return out;
+}
+
+/** Remap the persisted `end` of each physical stock off-cut (French → English). */
+function migrateStock(stock: unknown): unknown {
+  if (!Array.isArray(stock)) return stock;
+  return stock.map((c) => {
+    if (!c || typeof c !== 'object') return c;
+    const cut = c as Record<string, unknown>;
+    return { ...cut, end: remapVal(cut.end, STOCK_END_RENAMES) };
+  });
+}
+
+/**
+ * v8 → v9: rename every French code identifier baked into the persisted state to
+ * its English equivalent — form field keys (`f`/`b`), and the enum VALUES frozen
+ * inside `laid` rows and physical `stock`. Legacy `f.lar/pro/skew` are left as-is
+ * (read straight by `readSnapshot` to rebuild pre-v5 geometry).
+ */
+function migrateV8toV9(d: RawSnapshot): RawSnapshot {
+  return {
+    ...d,
+    v: 9,
+    f: renameKeys(d.f, FIELD_RENAMES),
+    b: renameKeys(d.b, FIELD_RENAMES),
+    laid: migrateLaid(d.laid),
+    stock: migrateStock(d.stock),
+  };
+}
+
 /**
  * Upgrades untrusted snapshots (from storage or an imported file, possibly from
  * an older or newer app version) to the current shape.
@@ -36,6 +134,9 @@ export class SnapshotMigrator {
     // Pre-existing plans keep their explicit `f.minL`, so pin auto off for them;
     // new plans default it on via DEFAULT_FORM.
     7: (d) => ({ ...d, v: 8, b: { ...((d.b as Record<string, boolean>) ?? {}), minLAuto: false } }),
+    // v8 → v9: French → English rename of persisted code identifiers (form field
+    // keys in `f`/`b`, and the enum values frozen in `laid` rows and `stock`).
+    8: (d) => migrateV8toV9(d),
   };
 
   /**

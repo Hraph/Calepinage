@@ -26,8 +26,8 @@ export function pieceFlag(piece: Piece, rowW: number): CutFlag {
 
 /** Laying loss as a % of purchased surface — mirrors BenchService's formula. */
 export function lossPct(d: LayoutResult): number {
-  const achat = (d.planks * d.L * d.W) / 1e6;
-  return achat > 0 ? (100 * (achat - d.posed)) / achat : 0;
+  const purchased = (d.planks * d.L * d.W) / 1e6;
+  return purchased > 0 ? (100 * (purchased - d.posed)) / purchased : 0;
 }
 
 /** Count small/narrow cuts across every piece and compute the loss percentage. */

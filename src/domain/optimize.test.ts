@@ -69,9 +69,9 @@ describe('optimize', () => {
 
   it('explores both joint modes even when starting balanced', async () => {
     const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal' };
-    const step = Math.max(form.pas, 10);
-    const sweep = Math.floor((form.lameL - 100) / step) + 1;
-    const expected = 1 + 3 * sweep; // balanced + 3 dec fractions × amorce sweep
+    const step = Math.max(form.adjustStep, 10);
+    const sweep = Math.floor((form.plankL - 100) / step) + 1;
+    const expected = 1 + 3 * sweep; // balanced + 3 offsetFrac fractions × seed sweep
     const rep = await optimize(form, undefined, DEFAULT_BLOCKS, {}, {}, new Set());
     expect(rep.evaluated).toBe(expected);
   });
@@ -94,7 +94,7 @@ describe('optimize', () => {
     for (const { form, geometry } of cases) {
       const rep = await optimize(form, geometry, [], {}, {}, new Set());
       if (rep.patch) {
-        expect(Object.keys(rep.patch).sort()).toEqual(['amo', 'dec', 'mode']);
+        expect(Object.keys(rep.patch).sort()).toEqual(['mode', 'offsetFrac', 'seed']);
       }
     }
   });

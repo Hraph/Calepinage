@@ -2,7 +2,7 @@ import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import type { LayoutResult, StockEnd } from '../../types/engine';
 
-const END_SHORT: Record<StockEnd, string> = { male: 'mâle', femelle: 'femelle', rien: 'rien' };
+const END_SHORT: Record<StockEnd, string> = { male: 'mâle', female: 'femelle', none: 'rien' };
 
 /**
  * Métré section tracking the user's physical off-cut stock: which entries were

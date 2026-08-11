@@ -524,7 +524,7 @@ export function PlanCanvas(): JSX.Element {
       }
       return;
     }
-    // Sélection
+    // Selection
     if (h.kind === 'pillar' || h.kind === 'pillarHandle') {
       setSelPillar(h.id);
       setSelOpening(null);

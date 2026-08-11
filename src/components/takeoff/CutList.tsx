@@ -17,7 +17,7 @@ const TY: Record<CutType, string> = {
  */
 export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
-  const [tab, setTab] = useState<'coupes' | 'chutes'>('coupes');
+  const [tab, setTab] = useState<'cuts' | 'offcuts'>('cuts');
   /** Bare length in the active unit (no suffix — the table is dense). */
   const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const li = d.rows
@@ -26,7 +26,7 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
       const one = (p: Piece): string =>
         p.len >= d.L - EPS
           ? `<i>${L(p.len)}</i>`
-          : `${L(p.len)}${p.src === 'chute' ? `<b class="re">↻${p.from}</b>` : ''}`;
+          : `${L(p.len)}${p.src === 'offcut' ? `<b class="re">↻${p.from}</b>` : ''}`;
       const groups = r.ivs
         .map((iv, ix) => {
           const pp = r.pieces.filter((p) => p.iv === ix);
@@ -80,12 +80,12 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const dLin = dead.reduce((a, o) => a + o.len, 0);
   const dSum = `<div class="cut"><span>Total</span><span>${dead.length} chute${dead.length > 1 ? 's' : ''} · ${(dLin / 1000).toFixed(2)} m linéaires · ${((dLin * d.W) / 1e6).toFixed(2)} m²</span></div>`;
 
-  const coupesHtml = `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un pilier · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}`;
-  const chutesHtml =
+  const cutsHtml = `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un pilier · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}`;
+  const offcutsHtml =
     `<h2>Chutes jamais réutilisées — à jeter, ou à garder pour un autre chantier</h2>${dl}${dSum}` +
     `<h2 style="border-top:1px solid var(--rule)">Journal des chutes</h2>${jl}`;
 
-  const tabBtn = (id: 'coupes' | 'chutes', label: string): JSX.Element => (
+  const tabBtn = (id: 'cuts' | 'offcuts', label: string): JSX.Element => (
     <button
       onClick={() => setTab(id)}
       style={{
@@ -101,10 +101,10 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   return (
     <div className="metre">
       <div className="duo" style={{ padding: 9 }}>
-        {tabBtn('coupes', 'Coupes')}
-        {tabBtn('chutes', `Chutes${dead.length ? ` · ${dead.length} perdue${dead.length > 1 ? 's' : ''}` : ''}`)}
+        {tabBtn('cuts', 'Coupes')}
+        {tabBtn('offcuts', `Chutes${dead.length ? ` · ${dead.length} perdue${dead.length > 1 ? 's' : ''}` : ''}`)}
       </div>
-      <div dangerouslySetInnerHTML={{ __html: tab === 'coupes' ? coupesHtml : chutesHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: tab === 'cuts' ? cutsHtml : offcutsHtml }} />
     </div>
   );
 }

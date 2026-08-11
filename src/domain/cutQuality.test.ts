@@ -64,7 +64,7 @@ describe('analyzeCuts', () => {
   it('counts narrow cuts when a thin edge row is forced', () => {
     // Depth chosen so the last (asymmetric) row is ~30 mm wide → narrow.
     const form = { ...DEFAULT_FORM, sym: false };
-    const d = engine.compute(toEngineState(form, roomGeo(DEFAULT_ROOM.lar, 1846)), [], {});
+    const d = engine.compute(toEngineState(form, roomGeo(DEFAULT_ROOM.width, 1846)), [], {});
     expect(analyzeCuts(d).narrowCuts).toBeGreaterThan(0);
   });
 });

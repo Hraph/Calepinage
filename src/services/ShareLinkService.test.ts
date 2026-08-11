@@ -5,7 +5,7 @@ import type { Snapshot } from '../types/snapshot';
 
 const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   v: SNAPSHOT_VERSION,
-  f: { lar: '3350', pro: '3530', baie: 'E', lameL: '2200', lameW: '180' },
+  f: { lar: '3350', pro: '3530', baie: 'E', plankL: '2200', plankW: '180' },
   b: { sym: true, lbls: false },
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
   rowOv: { '0:0': [{ len: 900, touched: true }, { len: 1300, touched: false }] },

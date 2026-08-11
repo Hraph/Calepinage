@@ -9,7 +9,7 @@ const migrator = new SnapshotMigrator();
 
 const sampleSnapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   v: SNAPSHOT_VERSION,
-  f: { lar: '3350', pro: '3530', baie: 'E', lameL: '2200', lameW: '180' },
+  f: { lar: '3350', pro: '3530', baie: 'E', plankL: '2200', plankW: '180' },
   b: { sym: true, lbls: false },
   blocks: [{ id: 1, x: 0, y: 0, w: 600, h: 900, nm: 'Bloc' }],
   rowOv: { '0:0': [{ len: 900, touched: true }, { len: 1300, touched: false }] },
@@ -100,8 +100,8 @@ describe('ImportService', () => {
       format: 'calepinage-parquet',
       version: 1,
       date: '2026-08-08T10:00:00.000Z',
-      piece: { largeur: 3350 },
-      _etat: sampleSnapshot(),
+      room: { width: 3350 },
+      _state: sampleSnapshot(),
     };
     const res = importer.parse(JSON.stringify(doc));
     expect(res.sourceVersion).toBe(1);
@@ -118,16 +118,16 @@ describe('ImportService', () => {
   });
 
   it('imports a document declaring a future version', () => {
-    const doc = { format: 'calepinage-parquet', version: 42, _etat: sampleSnapshot({ v: 42 }) };
+    const doc = { format: 'calepinage-parquet', version: 42, _state: sampleSnapshot({ v: 42 }) };
     const res = importer.parse(JSON.stringify(doc));
     expect(res.sourceVersion).toBe(42);
     expect(res.snapshot.v).toBe(SNAPSHOT_VERSION);
-    expect(res.snapshot.f.lameW).toBe('180');
+    expect(res.snapshot.f.plankW).toBe('180');
   });
 
   it('round-trips a snapshot through JSON', () => {
     const original = sampleSnapshot();
-    const res = importer.parse(JSON.stringify({ _etat: original }));
+    const res = importer.parse(JSON.stringify({ _state: original }));
     expect(res.snapshot).toEqual(original);
   });
 

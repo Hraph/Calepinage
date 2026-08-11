@@ -84,7 +84,7 @@ export function VerticalToolbar(): JSX.Element {
       const text = JSON.stringify(doc, null, 2);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      a.download = `calepinage-${doc.piece.largeur}x${doc.piece.profondeur}.json`;
+      a.download = `calepinage-${doc.room.width}x${doc.room.depth}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

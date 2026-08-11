@@ -7,7 +7,7 @@ import type { Pt, Vertex } from '../types/geometry';
 /** Free-form room shape fed to `toEngineState` (when editing a polygon). */
 export interface GeometryInput {
   vertices: Vertex[];
-  /** Laying frame — only the départ wall index is used here. */
+  /** Laying frame — only the starting wall index is used here. */
   lay?: { startWall: number };
 }
 
@@ -16,33 +16,33 @@ export interface GeometryInput {
  * `state()`, reading `form` instead of the DOM. Pure and testable.
  *
  * The room floor polygon is passed to the engine as `polyLay` (laying frame,
- * already inset by `jeu`, bbox at the origin, spanning `U × V`). The engine
+ * already inset by `gap`, bbox at the origin, spanning `U × V`). The engine
  * carves each row band against it (`bandIntervals`).
  *
  * - Without `geometry`: a plain rectangular room from `DEFAULT_ROOM` (pure-form/
  *   test path). Obliquity, if any, must come through an explicit `geometry`.
  * - With `geometry`: the free-form polygon (vertices in room mm) drives the
- *   shape — inset by `jeu`, mapped into the (unflipped) laying frame. `lar/pro`
+ *   shape — inset by `gap`, mapped into the (unflipped) laying frame. `roomW/roomD`
  *   become the polygon's bounding box (obliquity is a vertex).
  *
  * For the pure-form path `flipU/flipV` stay a rendering concern (applied by
  * `makePx`), so `polyLay` is not pre-flipped. For the polygon path they encode
- * the départ-wall origin and ARE baked into `polyLay` (see below).
+ * the starting-wall origin and ARE baked into `polyLay` (see below).
  */
 export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineState {
-  const L = form.lameL;
-  const W = form.lameW;
-  const { jeu } = form;
+  const L = form.plankL;
+  const W = form.plankW;
+  const { gap } = form;
 
   // Pure-form path only (tests): a nominal orientation. The real app takes the
-  // polygon path, which recomputes `uHoriz`, `flipU` and `flipV` from the départ
+  // polygon path, which recomputes `uHoriz`, `flipU` and `flipV` from the starting
   // wall below.
   let uHoriz = true;
   let flipU = false;
   let flipV = true;
 
-  let lar: number;
-  let pro: number;
+  let roomW: number;
+  let roomD: number;
   let polyLay: Pt[];
   let surfGross: number;
   let originX = 0;
@@ -51,7 +51,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
   if (geometry && geometry.vertices.length >= 3) {
     const verts = geometry.vertices.map((v) => ({ x: v.x, y: v.y }));
     const nv = verts.length;
-    // Planks run parallel to the départ wall. The départ wall is also the pose
+    // Planks run parallel to the starting wall. The starting wall is also the pose
     // origin: the first, full plank sits flush against it and cuts fall toward
     // the opposite wall. We bake that into `polyLay` by reflecting the laying
     // frame so the wall lands at v = 0 (and its start corner at u = 0); `flipU/
@@ -63,14 +63,14 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     uHoriz = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
 
     const bb = bbox(verts);
-    lar = bb.w;
-    pro = bb.h;
+    roomW = bb.w;
+    roomD = bb.h;
     originX = bb.minX;
     originY = bb.minY;
-    const Uw = (uHoriz ? bb.w : bb.h) - 2 * jeu;
-    const Vw = (uHoriz ? bb.h : bb.w) - 2 * jeu;
+    const Uw = (uHoriz ? bb.w : bb.h) - 2 * gap;
+    const Vw = (uHoriz ? bb.h : bb.w) - 2 * gap;
 
-    // The départ wall's distance along v (perpendicular) puts the first row at
+    // The starting wall's distance along v (perpendicular) puts the first row at
     // the frame origin (`flipV`); its start corner (`a`, the wall's first vertex)
     // sets the length origin — `flipU = uA > uB` lands `a` at u = 0, so the pose
     // starts from that corner. These flips only orient the plan (`makePx`) and the
@@ -84,46 +84,46 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     flipU = uA > uB;
 
     // Normalise to the origin, inset by the perimeter gap, map room → laying
-    // frame (uHoriz swaps the axes; jeu offsets to the usable area), then reflect
-    // per flipU/flipV so the départ wall is at the frame origin.
+    // frame (uHoriz swaps the axes; gap offsets to the usable area), then reflect
+    // per flipU/flipV so the starting wall is at the frame origin.
     const norm = verts.map((p) => ({ x: p.x - bb.minX, y: p.y - bb.minY }));
-    const inset = insetPolygon(norm, jeu);
+    const inset = insetPolygon(norm, gap);
     polyLay = inset.map((p) => {
-      const u = (uHoriz ? p.x : p.y) - jeu;
-      const v = (uHoriz ? p.y : p.x) - jeu;
+      const u = (uHoriz ? p.x : p.y) - gap;
+      const v = (uHoriz ? p.y : p.x) - gap;
       return { x: flipU ? Uw - u : u, y: flipV ? Vw - v : v };
     });
     surfGross = polygonArea(verts);
   } else {
-    lar = DEFAULT_ROOM.lar;
-    pro = DEFAULT_ROOM.pro;
-    const U0 = (uHoriz ? lar : pro) - 2 * jeu;
-    const V0 = (uHoriz ? pro : lar) - 2 * jeu;
+    roomW = DEFAULT_ROOM.width;
+    roomD = DEFAULT_ROOM.depth;
+    const U0 = (uHoriz ? roomW : roomD) - 2 * gap;
+    const V0 = (uHoriz ? roomD : roomW) - 2 * gap;
     polyLay = [
       { x: 0, y: 0 },
       { x: U0, y: 0 },
       { x: U0, y: V0 },
       { x: 0, y: V0 },
     ];
-    surfGross = lar * pro;
+    surfGross = roomW * roomD;
   }
 
-  const U = (uHoriz ? lar : pro) - 2 * jeu;
-  const V = (uHoriz ? pro : lar) - 2 * jeu;
+  const U = (uHoriz ? roomW : roomD) - 2 * gap;
+  const V = (uHoriz ? roomD : roomW) - 2 * gap;
 
   return {
     L,
     W,
-    lar,
-    pro,
-    jeu,
+    roomW,
+    roomD,
+    gap,
     uHoriz,
     mode: form.mode,
     MIN: Math.max(80, form.minLAuto ? 2 * W : form.minL || 300),
     flipV,
     flipU,
-    step: Math.round(L * form.dec),
-    amorce: form.amo,
+    step: Math.round(L * form.offsetFrac),
+    seed: form.seed,
     sym: form.sym,
     avoidSelfReuse: form.avoidSelfReuse,
     U,

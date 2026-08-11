@@ -23,7 +23,7 @@ export function PoseControls(): JSX.Element {
     <fieldset>
       <legend>Pose</legend>
       <span className="lbl">Jeu périphérique ({form.unit})</span>
-      <NumberField field="jeu" min={0} max={20} step={1} />
+      <NumberField field="gap" min={0} max={20} step={1} />
       <button style={{ width: '100%', marginBottom: 4 }} disabled={!hasOverrides} onClick={askResetOverrides}>
         Réinitialiser les rangs ajustés
       </button>
@@ -33,22 +33,22 @@ export function PoseControls(): JSX.Element {
         <option value="const">Décalage constant</option>
       </select>
       <span className="lbl">Décalage (mode constant)</span>
-      <select value={String(form.dec)} disabled={!cst} onChange={(e) => setField('dec', Number(e.target.value))}>
+      <select value={String(form.offsetFrac)} disabled={!cst} onChange={(e) => setField('offsetFrac', Number(e.target.value))}>
         <option value="0.3333">1/3 de lame</option>
         <option value="0.5">1/2 lame — coupe de pierre</option>
         <option value="0.25">1/4 de lame</option>
       </select>
       <span className="lbl">
-        Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.amo, form.unit)}</span>
+        Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.seed, form.unit)}</span>
       </span>
       <input
         type="range"
-        value={form.amo}
+        value={form.seed}
         min={0}
-        max={form.lameL - 100}
-        step={form.pas}
+        max={form.plankL - 100}
+        step={form.adjustStep}
         disabled={!cst}
-        onChange={(e) => setField('amo', e.target.valueAsNumber || 0)}
+        onChange={(e) => setField('seed', e.target.valueAsNumber || 0)}
       />
       <CheckField field="sym" id="sym" label="Répartition symétrique en largeur" />
       <CheckField field="avoidSelfReuse" id="avoidSelfReuse" label="Chute réemployée seulement dans un rang suivant" />

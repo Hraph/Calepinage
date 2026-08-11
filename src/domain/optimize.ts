@@ -5,11 +5,11 @@ import type { Block, Row, RowOverrides } from '../types/engine';
 import type { PlanForm } from '../types/form';
 
 /**
- * The subset of the form the optimizer may change: it only *slides* the motif
- * (joint mode, offset fraction, amorce). The départ wall — which fixes the
+ * The subset of the form the optimizer may change: it only *slides* the pattern
+ * (joint mode, offset fraction, seed). The starting wall — which fixes the
  * first/ripped row side and the plank orientation — is left untouched.
  */
-export type OptPatch = Pick<PlanForm, 'mode' | 'dec' | 'amo'>;
+export type OptPatch = Pick<PlanForm, 'mode' | 'offsetFrac' | 'seed'>;
 
 export interface OptReport {
   /** Metrics of the current (baseline) placement. */
@@ -26,7 +26,7 @@ export interface OptReport {
 
 const engine = new LayoutEngine();
 /** Constant-offset fractions offered by the UI (see PoseControls). */
-const DECS = [0.3333, 0.5, 0.25];
+const OFFSET_FRACS = [0.3333, 0.5, 0.25];
 
 /** Lexicographic score: fewer problematic cuts first, then less loss. */
 export const problemCount = (m: CutMetrics): number => m.smallCuts + m.narrowCuts;
@@ -50,21 +50,21 @@ function evaluate(
 }
 
 /**
- * Build the candidate patches by sliding the motif only (walls fixed):
- * - the balanced placement (auto joints — amorce/dec have no effect);
- * - constant-offset placements across every dec fraction and the full amorce
+ * Build the candidate patches by sliding the pattern only (walls fixed):
+ * - the balanced placement (auto joints — seed/offsetFrac have no effect);
+ * - constant-offset placements across every offsetFrac fraction and the full seed
  *   range. This lets the optimizer switch mode when a cleaner placement exists.
  */
 function candidates(form: PlanForm): OptPatch[] {
-  const step = Math.max(form.pas, 10);
-  const amoValues = Array.from({ length: Math.floor((form.lameL - 100) / step) + 1 }, (_, i) => i * step);
-  const out: OptPatch[] = [{ mode: 'bal', dec: form.dec, amo: form.amo }];
-  for (const dec of DECS) for (const amo of amoValues) out.push({ mode: 'const', dec, amo });
+  const step = Math.max(form.adjustStep, 10);
+  const seedValues = Array.from({ length: Math.floor((form.plankL - 100) / step) + 1 }, (_, i) => i * step);
+  const out: OptPatch[] = [{ mode: 'bal', offsetFrac: form.offsetFrac, seed: form.seed }];
+  for (const offsetFrac of OFFSET_FRACS) for (const seed of seedValues) out.push({ mode: 'const', offsetFrac, seed });
   return out;
 }
 
 /**
- * Search for the best placement by sliding the motif (amorce + wall mirrors)
+ * Search for the best placement by sliding the pattern (seed + wall mirrors)
  * without changing plank size, angle or joint mode. Compares every candidate
  * against the current layout and keeps the strictly-better best.
  *

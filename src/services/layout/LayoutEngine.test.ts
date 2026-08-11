@@ -65,7 +65,7 @@ describe('LayoutEngine — Σ rows invariant', () => {
   it('rows fill the full usable depth (rows tile V, no skew narrowing)', () => {
     const d = engine.compute(st(), defaultBlocks(), {});
     const S = d.rows.reduce((a, r) => a + r.w, 0);
-    expect(S + 2 * d.jeu).toBeCloseTo(d.pro, 3);
+    expect(S + 2 * d.gap).toBeCloseTo(d.roomD, 3);
   });
 });
 
@@ -77,9 +77,9 @@ describe('LayoutEngine — Σ rows invariant', () => {
 const skewedGeo = (mm: number): StoredGeometry => ({
   vertices: [
     { id: 1, x: 0, y: 0 },
-    { id: 2, x: DEFAULT_ROOM.lar, y: 0 },
-    { id: 3, x: DEFAULT_ROOM.lar, y: DEFAULT_ROOM.pro },
-    { id: 4, x: 0, y: DEFAULT_ROOM.pro - Math.abs(mm) },
+    { id: 2, x: DEFAULT_ROOM.width, y: 0 },
+    { id: 3, x: DEFAULT_ROOM.width, y: DEFAULT_ROOM.depth },
+    { id: 4, x: 0, y: DEFAULT_ROOM.depth - Math.abs(mm) },
   ],
   openings: [],
   lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
@@ -191,20 +191,20 @@ describe('LayoutEngine — physical stock reuse', () => {
     // except on refendu edge rows, which never rip a stock piece down.
     const stock: StockCut[] = [];
     let id = 0;
-    for (const end of ['male', 'femelle', 'rien'] as const)
+    for (const end of ['male', 'female', 'none'] as const)
       for (let k = 0; k < 30; k++) stock.push({ id: ++id, code: `S${id}`, len: 2200, end });
     const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(stock));
     const fullWidthReused = d.rows
       .filter((r) => !r.ripped)
       .flatMap((r) => r.pieces)
-      .filter((p) => p.src === 'chute');
+      .filter((p) => p.src === 'offcut');
     expect(fullWidthReused.length).toBeGreaterThan(0);
     expect(fullWidthReused.every((p) => p.fromStock)).toBe(true);
     // Refendu rows fall back to generated off-cuts / fresh planks, never stock.
     const rippedReused = d.rows
       .filter((r) => r.ripped)
       .flatMap((r) => r.pieces)
-      .filter((p) => p.src === 'chute');
+      .filter((p) => p.src === 'offcut');
     expect(rippedReused.every((p) => !p.fromStock)).toBe(true);
     expect(d.planks).toBeLessThanOrEqual(base.planks);
   });
@@ -222,7 +222,7 @@ describe('LayoutEngine — stock-neutral validated rows', () => {
 
     const pieces = d.rows.flatMap((r) => r.pieces);
     expect(d.reused).toBe(0);
-    expect(pieces.every((p) => p.src === 'neuve')).toBe(true);
+    expect(pieces.every((p) => p.src === 'new')).toBe(true);
     expect(pieces.every((p) => p.from === null)).toBe(true);
     expect(pieces.every((p) => p.prod === null)).toBe(true);
     expect(pieces.some((p) => p.fromStock)).toBe(false);
@@ -249,7 +249,7 @@ describe('LayoutEngine — stock-neutral validated rows', () => {
 });
 
 describe('LayoutEngine — fixed end-joint convention', () => {
-  const bigStock = (end: 'male' | 'femelle' | 'rien'): StockCut[] =>
+  const bigStock = (end: 'male' | 'female' | 'none'): StockCut[] =>
     Array.from({ length: 30 }, (_, k) => ({ id: k + 1, code: `S${k}`, len: 2200, end }));
 
   it('a mâle off-cut finishes a row (donneur upstream), never starts one', () => {
@@ -263,7 +263,7 @@ describe('LayoutEngine — fixed end-joint convention', () => {
   });
 
   it('a femelle off-cut starts a row (receveur downstream), never finishes one', () => {
-    const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(bigStock('femelle')));
+    const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(bigStock('female')));
     const stockPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.fromStock);
     expect(stockPieces.length).toBeGreaterThan(0);
     expect(stockPieces.every((p) => !(p.last && !p.first))).toBe(true); // never a pure last

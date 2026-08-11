@@ -99,7 +99,7 @@ export interface PlanState {
   resetOverrides: () => void;
   /** Toggle a row's "laid" state, freezing (or releasing) its full geometry. */
   toggleLock: (row: Row) => void;
-  /** Toggle a row's stock-neutral "validated" state (posé à la main, hors stock). */
+  /** Toggle a row's stock-neutral "validated" state (laid by hand, stock-neutral). */
   toggleValidated: (name: string) => void;
   unlockAll: () => void;
   setSel: (name: string | null) => void;
@@ -165,7 +165,7 @@ type Tracked = Pick<
 >;
 
 /** Changing these inputs must NOT reset manual row overrides. */
-const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
+const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['adjustStep', 'lbls']);
 
 /** Cap on remembered history entries; older ones are dropped. */
 const HISTORY_LIMIT = 100;
