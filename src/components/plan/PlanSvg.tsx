@@ -98,6 +98,17 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       const y = Math.min(y1, y2);
       const w = Math.abs(x2 - x1);
       const h = Math.abs(y2 - y1);
+      // Boundary plank against a slanted/stepped wall: OVERSHOOT to the furthest
+      // reach (min start, max end over the two edges) and let the floor clipPath
+      // trim the exact outline — this fills any slant, step or concave notch with
+      // no gap. The popover reads the true edge crossings for the angle, not this box.
+      let points: string | undefined;
+      if (p.bevel) {
+        const uL = Math.min(p.bevel.s0, p.bevel.s1);
+        const uR = Math.max(p.bevel.e0, p.bevel.e1);
+        const c = [px(uL, r.v0), px(uR, r.v0), px(uR, vEnd), px(uL, vEnd)];
+        points = c.map((q) => q.join(',')).join(' ');
+      }
       const tone = ['var(--oak-a)', 'var(--oak-b)', 'var(--oak-c)'][(i * 2 + k) % 3];
       const rk = r.name;
       planks.push(
@@ -107,6 +118,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           y={y}
           w={w}
           h={h}
+          points={points}
           tone={tone}
           dataKey={rk}
           selected={!!sel && sel === rk}
@@ -253,7 +265,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       </defs>
       <g clipPath="url(#floor)">{planks}</g>
       <g clipPath="url(#floor)">{voidEls}</g>
-      {labels}
       {rowNums &&
         d.rows.map((r) => {
           const [lx, ly] = px(140, r.v0 + r.w / 2);
@@ -288,6 +299,9 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       ))}
       {handles}
       <Dimensions d={d} px={px} />
+      {/* Plank length labels last, so no overlay line (grain arrow, départ wall,
+          outline) can hide a dimension. */}
+      {labels}
     </svg>
   );
 }

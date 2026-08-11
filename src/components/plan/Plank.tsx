@@ -24,33 +24,56 @@ export interface PlankProps {
   showReuseSymbol: boolean;
   /** Quality breach (small/narrow cut) — tinted red when set. */
   flag?: CutFlag;
+  /** SVG polygon points for a bevelled (slanted-wall) cut; rect when absent. */
+  points?: string;
   onSelect: () => void;
   onEdit: (e: MouseEvent) => void;
 }
 
-/** A single plank segment: base rect + optional rip hatch / reuse / laid / flag marker. */
+/** A single plank segment: base rect/polygon + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, onSelect, onEdit } = props;
+  const { x, y, w, h, tone, dataKey, selected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, points, onSelect, onEdit } = props;
   const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected ? 'var(--cote)' : '#0F1A21';
+  // A slanted-wall plank is a polygon; otherwise a plain rect. `cover` reuses the
+  // same footprint for every full-face overlay (flag / hatch / laid / validated).
+  const cover = (fill: string, opacity?: number): JSX.Element =>
+    points ? (
+      <polygon points={points} fill={fill} opacity={opacity} pointerEvents="none" />
+    ) : (
+      <rect x={x} y={y} width={w} height={h} fill={fill} opacity={opacity} pointerEvents="none" />
+    );
   return (
     <>
-      <rect
-        className="pk"
-        data-key={dataKey}
-        x={x}
-        y={y}
-        width={w}
-        height={h}
-        fill={tone}
-        stroke={stroke}
-        strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
-        onPointerDown={onSelect}
-        onDoubleClick={onEdit}
-      />
-      {flag && <rect x={x} y={y} width={w} height={h} fill="var(--flag)" opacity={0.3} pointerEvents="none" />}
-      {ripped && <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" pointerEvents="none" />}
-      {laid && <rect x={x} y={y} width={w} height={h} fill="var(--ok)" opacity={0.22} pointerEvents="none" />}
-      {validated && <rect x={x} y={y} width={w} height={h} fill="var(--cote)" opacity={0.22} pointerEvents="none" />}
+      {points ? (
+        <polygon
+          className="pk"
+          data-key={dataKey}
+          points={points}
+          fill={tone}
+          stroke={stroke}
+          strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
+          onPointerDown={onSelect}
+          onDoubleClick={onEdit}
+        />
+      ) : (
+        <rect
+          className="pk"
+          data-key={dataKey}
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          fill={tone}
+          stroke={stroke}
+          strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
+          onPointerDown={onSelect}
+          onDoubleClick={onEdit}
+        />
+      )}
+      {flag && cover('var(--flag)', 0.3)}
+      {ripped && cover('url(#hatch)')}
+      {laid && cover('var(--ok)', 0.22)}
+      {validated && cover('var(--cote)', 0.22)}
       {reuse && (
         <rect
           x={x + SC * 1.5}

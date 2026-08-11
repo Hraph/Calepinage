@@ -151,6 +151,14 @@ export interface Piece {
   prod: Cut | null;
   /** Interval index the piece belongs to. */
   iv: number;
+  /**
+   * Bevel (angled/miter end) when a piece's start or end lands on a slanted wall:
+   * the u of its start/end edges at the row's v0 (`s0`/`e0`) and v1 (`s1`/`e1`)
+   * borders. Corners run (s0,v0)→(e0,v0)→(e1,v1)→(s1,v1). Absent ⇒ plain square
+   * cut. The renderer overshoots these to fill any shape (clipped to the outline);
+   * the popover reads the edge shift to draw the bevel and its cut angle.
+   */
+  bevel?: { s0: number; s1: number; e0: number; e1: number };
 }
 
 /**

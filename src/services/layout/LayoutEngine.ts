@@ -129,6 +129,9 @@ export class LayoutEngine {
       // Row coverage carved from the room polygon (a rectangle yields [[0, U]]),
       // then pillars carve their full-span footprint out of it.
       let ivs: Array<[number, number]> = bandIntervals(polyLay, v0, v1, U);
+      // Polygon wall spans at the centreline BEFORE block carving — their ends
+      // are the real walls (block edges, carved below, never become bevels).
+      const wallSpans = ivs.map((s2) => [...s2] as [number, number]);
       let part = false;
       bs.forEach((b) => {
         const full = b.v0 <= v0 + EPS && b.v1 >= v1 - EPS;
@@ -147,6 +150,19 @@ export class LayoutEngine {
         }
       });
       if (part) notched++;
+
+      // Bevelled cuts. A boundary plank whose end wall is slanted gets an angled
+      // (miter) end: we read the wall coverage at the row's v0 and v1 borders (not
+      // just the centreline) so the end edge's shift top-to-bottom gives the cut
+      // angle. The plank is rendered by OVERSHOOTING to the furthest reach and
+      // letting the floor clipPath trim the exact shape — so any corner/notch
+      // fills with no gap, while the popover reads the shift for the bevel angle.
+      const ends0 = bandIntervals(polyLay, v0, v0, U).flat();
+      const ends1 = bandIntervals(polyLay, v1, v1, U).flat();
+      const onWall = (x: number): boolean =>
+        wallSpans.some(([a2, c2]) => Math.abs(a2 - x) < EPS || Math.abs(c2 - x) < EPS);
+      const nearU = (arr: number[], x: number): number =>
+        arr.length ? arr.reduce((b, u2) => (Math.abs(u2 - x) < Math.abs(b - x) ? u2 : b), arr[0]) : x;
 
       // Laid row: replay its frozen geometry instead of recomputing. Its planks
       // never change; only the still-open rows below adapt. Uncovered floor
@@ -198,6 +214,20 @@ export class LayoutEngine {
         const total = c - a;
         const key = i + ':' + ivx;
         if (total < MIN - EPS) forced++;
+        // Where this interval's ends meet the wall, read at the row's v0 and v1
+        // borders (not just the centreline). `onWall` excludes block edges.
+        const aWall = onWall(a);
+        const cWall = onWall(c);
+        const aC0 = aWall ? nearU(ends0, a) : a;
+        const aC1 = aWall ? nearU(ends1, a) : a;
+        const cC0 = cWall ? nearU(ends0, c) : c;
+        const cC1 = cWall ? nearU(ends1, c) : c;
+        // A boundary plank ALWAYS reaches its wall (no triangular gap): we carry
+        // the top/bottom wall crossings so the end edge's shift gives the bevel
+        // angle, and the renderer OVERSHOOTS to the furthest wall reach, letting
+        // the floor clipPath trim the exact shape — filling any pentagon/notch.
+        const startMoves = aWall && (Math.abs(aC0 - a) > EPS || Math.abs(aC1 - a) > EPS);
+        const endMoves = cWall && (Math.abs(cC0 - c) > EPS || Math.abs(cC1 - c) > EPS);
         // Per-plank lengths for the interval. An override lays explicit lengths
         // verbatim; otherwise the auto trame picks a first joint and full planks.
         let lens: number[];
@@ -250,8 +280,21 @@ export class LayoutEngine {
           const p = lens[k];
           const first = k === 0;
           const last = k === segs - 1;
+          // Bevel corners = the true wall crossings at v0/v1 (a wall start applies
+          // to the first piece, a wall end to the last; interior joints stay
+          // vertical). The renderer overshoots them to fill; the popover reads the
+          // edge shift for the angle.
+          const wallStart = first && startMoves;
+          const wallEnd = last && endMoves;
+          const s0 = wallStart ? aC0 : cut[k];
+          const s1 = wallStart ? aC1 : cut[k];
+          const e0 = wallEnd ? cC0 : cut[k + 1];
+          const e1 = wallEnd ? cC1 : cut[k + 1];
+          const bevel = wallStart || wallEnd ? { s0, s1, e0, e1 } : undefined;
           // Count only floor actually covered — an overflow piece past the wall
-          // must not inflate `posed`/`surf`.
+          // must not inflate `posed`/`surf`. Centreline length is the honest
+          // measure (a bevel's two edges average to it; an overshoot must not be
+          // counted), so use it uniformly.
           posed += Math.max(0, Math.min(cut[k + 1], c) - cut[k]) * w;
           // Geometry only here; the reuse source (fresh / off-cut) is resolved
           // in phase 2 once the whole layout — and every reuse slot — is known.
@@ -266,6 +309,7 @@ export class LayoutEngine {
             segs,
             prod: null,
             iv: ivx,
+            ...(bevel ? { bevel } : {}),
           };
           pieces.push(piece);
           if (neutral || p >= L - EPS) {

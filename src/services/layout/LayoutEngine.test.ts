@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LayoutEngine } from './LayoutEngine';
+import { BEVEL_MIN } from '../../domain/constants';
 import { toEngineState } from '../../domain/engineState';
 import { DEFAULT_FORM } from '../../domain/form';
 import { seedCuts } from '../../domain/stock';
 import type { Block, EngineState, LayoutResult, Row, StockCut } from '../../types/engine';
+import type { StoredGeometry } from '../../types/geometry';
 
 const engine = new LayoutEngine();
 
@@ -74,6 +76,42 @@ describe('LayoutEngine — out-of-square (skew via clipping)', () => {
     // Rows still tile the full depth; only their covered length shrinks.
     expect(skewed.rows.length).toBe(square.rows.length);
     expect(skewed.posed).toBeLessThan(square.posed);
+  });
+
+  it('bevels boundary planks reaching a slanted wall', () => {
+    // A square room never bevels a boundary plank.
+    const square = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 0 }), [], {});
+    expect(square.rows.flatMap((r) => r.pieces).some((p) => p.bevel)).toBe(false);
+
+    const skewed = engine.compute(toEngineState({ ...DEFAULT_FORM, skew: 600 }), [], {});
+    const bevels = skewed.rows.flatMap((r) => r.pieces).filter((p) => p.bevel);
+    expect(bevels.length).toBeGreaterThan(0);
+    // The bevel carries the wall crossings; a steep slant shifts an end edge from
+    // the row's v0 to its v1 border by more than the miter threshold.
+    const startShift = (p: (typeof bevels)[number]): number => Math.abs(p.bevel!.s1 - p.bevel!.s0);
+    expect(bevels.some((p) => startShift(p) > BEVEL_MIN)).toBe(true);
+  });
+
+  it('fills to a barely out-of-square wall but keeps the edges within tolerance', () => {
+    // Right wall ~50 mm out over the full 3530 mm depth → a few mm per row. The
+    // boundary planks still reach the wall (bevel geometry, no gap), but the slant
+    // is within tolerance so no plank is a genuine miter.
+    const near: StoredGeometry = {
+      vertices: [
+        { id: 1, x: 0, y: 0 },
+        { id: 2, x: 3350, y: 0 },
+        { id: 3, x: 3300, y: 3530 },
+        { id: 4, x: 0, y: 3530 },
+      ],
+      openings: [],
+      lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+    };
+    const d = engine.compute(toEngineState(DEFAULT_FORM, near), [], {});
+    const pieces = d.rows.flatMap((r) => r.pieces);
+    expect(pieces.some((p) => p.bevel)).toBe(true); // geometry still fills the wall
+    expect(pieces.every((p) => !p.bevel || Math.abs(p.bevel.s1 - p.bevel.s0) <= BEVEL_MIN)).toBe(
+      true,
+    );
   });
 });
 

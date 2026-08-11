@@ -68,3 +68,12 @@ export const SMALL_CUT_LEN = 100;
 export const NARROW_CUT_W = 50;
 /** A fragment smaller than this area also counts as a "small cut", in mm². */
 export const SMALL_CUT_AREA = 5000;
+
+/**
+ * Minimum shift of a plank's end edge between the row's two borders (mm) to saw
+ * it as a bevel (angled/miter end) rather than a square end. Below this the slant
+ * is within laying tolerance — a room a hair out of square must not bevel every
+ * boundary plank; only a real angle (e.g. a diagonal wall) crosses the threshold.
+ * See `LayoutEngine`'s bevel detection.
+ */
+export const BEVEL_MIN = 10;
