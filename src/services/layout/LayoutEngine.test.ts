@@ -136,7 +136,9 @@ describe('LayoutEngine — forced cuts', () => {
     const blocks: Block[] = [{ id: 1, x: 0, y: 0, w: 3150, h: 400, nm: 'B' }];
     const d = engine.compute(st({ flipV: false, step: 733 }), blocks, {});
     expect(d.forced).toBe(2);
-    expect(d.notched).toBe(1);
+    // `notched` counts planks (not rows): the near-full-width block bites every
+    // plank of the one row it doesn't fully span.
+    expect(d.notched).toBe(3);
   });
 });
 

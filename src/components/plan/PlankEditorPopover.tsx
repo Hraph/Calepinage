@@ -370,7 +370,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       )}
       {!isLaid && !isValidated && !editable && (
         <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 6px' }}>
-          Rang sans joint réglable (lames entières ou coupé par un placard).
+          Rang sans joint réglable (lames entières ou coupé par un pilier).
         </div>
       )}
 

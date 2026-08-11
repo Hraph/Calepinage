@@ -43,8 +43,8 @@ export function MetreTable({ d }: { d: LayoutResult }): JSX.Element {
       `Décalage mini entre joints voisins (≥ ${fmtLen(gapMin, unit)})`,
       <span className={gapKO ? 'flag' : 'ok'}>{fmtLen(d.minGap, unit)}</span>,
     ],
-    ['Coupes imposées par un placard', <span className={d.forced ? 'flag' : undefined}>{d.forced}</span>],
-    ["Lames entaillées autour d'un placard", `${d.notched}`],
+    ['Bandes forcées (< mini)', <span className={d.forced ? 'flag' : undefined}>{d.forced}</span>],
+    ["Lames entaillées autour d'un pilier", `${d.notched}`],
     [`Lames ${fmtLen(d.L, unit, { suffix: false })} × ${fmtLen(d.W, unit)} à acheter`, `${d.planks}`],
     ['Coupes prises dans une chute', `${d.reused}`],
     [

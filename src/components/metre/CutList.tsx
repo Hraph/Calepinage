@@ -80,7 +80,7 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   const dLin = dead.reduce((a, o) => a + o.len, 0);
   const dSum = `<div class="cut"><span>Total</span><span>${dead.length} chute${dead.length > 1 ? 's' : ''} · ${(dLin / 1000).toFixed(2)} m linéaires · ${((dLin * d.W) / 1e6).toFixed(2)} m²</span></div>`;
 
-  const coupesHtml = `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un placard · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}`;
+  const coupesHtml = `<h2>Liste de coupes — longueurs du départ vers l'arrivée puis somme du rang · ‖ sépare deux tronçons de part et d'autre d'un pilier · R bout mâle, L bout femelle, X deux bouts bruts</h2>${li}`;
   const chutesHtml =
     `<h2>Chutes jamais réutilisées — à jeter, ou à garder pour un autre chantier</h2>${dl}${dSum}` +
     `<h2 style="border-top:1px solid var(--rule)">Journal des chutes</h2>${jl}`;

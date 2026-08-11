@@ -133,10 +133,14 @@ export class LayoutEngine {
       // Polygon wall spans at the centreline BEFORE block carving — their ends
       // are the real walls (block edges, carved below, never become bevels).
       const wallSpans = ivs.map((s2) => [...s2] as [number, number]);
-      let part = false;
+      // Placards that poke into this row without spanning its full width: they do
+      // NOT carve the row, so planks run over them and get NOTCHED. Collected here
+      // to count each notched plank (not the row) once the pieces are known.
+      const partBlocks: Array<{ u0: number; u1: number }> = [];
       bs.forEach((b) => {
         const full = b.v0 <= v0 + EPS && b.v1 >= v1 - EPS;
-        if (b.v0 < v1 - EPS && b.v1 > v0 + EPS && b.u0 < U - EPS && b.u1 > EPS && !full) part = true;
+        if (b.v0 < v1 - EPS && b.v1 > v0 + EPS && b.u0 < U - EPS && b.u1 > EPS && !full)
+          partBlocks.push({ u0: b.u0, u1: b.u1 });
         if (full) {
           const out: Array<[number, number]> = [];
           ivs.forEach(([a, c]) => {
@@ -150,7 +154,9 @@ export class LayoutEngine {
           ivs = out.filter(([a, c]) => c - a > EPS);
         }
       });
-      if (part) notched++;
+      // A plank is notched when a partial placard overlaps its u-span.
+      const notchedBy = (u: number, len: number): boolean =>
+        partBlocks.some((pb) => pb.u1 > u + EPS && pb.u0 < u + len - EPS);
 
       // Bevelled cuts. A boundary plank whose end wall is slanted gets an angled
       // (miter) end: we read the wall coverage at the row's v0 and v1 borders (not
@@ -188,6 +194,7 @@ export class LayoutEngine {
         const mineF: number[] = [];
         frozen.pieces.forEach((p) => {
           posed += p.len * frozen.w;
+          if (notchedBy(p.u, p.len)) notched++;
           if (p.src === 'chute') reused++;
           else fresh++;
           if (p.prod) {
@@ -313,6 +320,7 @@ export class LayoutEngine {
             ...(bevel ? { bevel } : {}),
           };
           pieces.push(piece);
+          if (notchedBy(cut[k], p)) notched++;
           if (neutral || p >= L - EPS) {
             // Full plank, or any plank of a validated (stock-neutral) row: fresh,
             // no reuse slot. A neutral cut plank keeps `prod: null` — its off-cut
