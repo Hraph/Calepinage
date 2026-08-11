@@ -24,11 +24,6 @@ export function PoseControls(): JSX.Element {
       <button style={{ width: '100%', marginBottom: 4 }} onClick={() => resetOverrides()}>
         Réinitialiser les rangs ajustés
       </button>
-      <span className="lbl">Premier rang contre le mur</span>
-      <select value={form.wRow} onChange={(e) => setField('wRow', e.target.value as WallFlip)}>
-        <option value="0">{uH ? 'Haut' : 'Gauche'}</option>
-        <option value="1">{uH ? 'Bas' : 'Droite'}</option>
-      </select>
       <span className="lbl">Départ des longueurs</span>
       <select value={form.wCol} onChange={(e) => setField('wCol', e.target.value as WallFlip)}>
         <option value="0">{uH ? 'Gauche' : 'Droite'}</option>

@@ -35,7 +35,9 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
 
   let uHoriz = sens === 'perp' ? baie === 'E' || baie === 'W' : !(baie === 'E' || baie === 'W');
   let flipU = form.wCol === '1';
-  let flipV = form.wRow === '1';
+  // Rectangular/pure-form path only: default the first-row side. For the polygon
+  // path (the real app) `flipV` is recomputed from the départ wall below.
+  let flipV = true;
 
   let lar: number;
   let pro: number;
@@ -69,8 +71,8 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     // Where the départ wall sits in the (unflipped) laying frame decides the
     // reflection: its distance along v (perpendicular) puts it at the row origin;
     // its start corner along u sets the length origin. The départ wall alone
-    // fixes the first-row side (so `wRow` is not applied here); `wCol` stays a
-    // user override for which end the lengths start from.
+    // fixes the first-row side; `wCol` stays a user override for which end the
+    // lengths start from.
     const na = { x: a.x - bb.minX, y: a.y - bb.minY };
     const nbv = { x: b.x - bb.minX, y: b.y - bb.minY };
     const vExtent = uHoriz ? bb.h : bb.w;

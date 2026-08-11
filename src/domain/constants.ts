@@ -34,8 +34,8 @@ export const MIN_BOUT = 300;
  *   N (Nord)  bord court · femelle · receveur  — bout « amont » (low-u, départ des longueurs)
  *
  * The genders above NEVER move relative to the board; only which physical wall
- * is E and which end is N depends on the form's wall settings (`wRow`, `wCol` →
- * `flipV`, `flipU`). The `PlankEditorPopover` schematic draws exactly this.
+ * is E and which end is N depends on the départ wall and the lengths-start side
+ * (`wCol` → `flipV`, `flipU`). The `PlankEditorPopover` schematic draws exactly this.
  *
  * Off-cut reuse (phase 2) keys off the SHORT ends only: an off-cut that keeps
  * its intact mâle end (S) is `CutType` `R`, one that keeps its femelle end (N)

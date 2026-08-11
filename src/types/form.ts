@@ -1,7 +1,7 @@
 import type { Baie, Mode, Sens } from './engine';
 import type { Unit } from '../utils/units';
 
-/** First-row / lengths-start toggle values (mirror the original selects). */
+/** Lengths-start toggle values (mirror the original select). */
 export type WallFlip = '0' | '1';
 
 /**
@@ -34,8 +34,6 @@ export interface PlanForm {
   amo: number;
   /** Adjustment step (mm): 1 | 5 | 10 | 25. */
   pas: number;
-  /** First row against the wall. */
-  wRow: WallFlip;
   /** Lengths start side. */
   wCol: WallFlip;
   /** Symmetric width distribution. */

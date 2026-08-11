@@ -71,14 +71,13 @@ describe('optimize', () => {
   it('never changes the wall settings (only slides the motif)', async () => {
     // Try several starting configs; the patch must never carry wall fields.
     const forms: PlanForm[] = [
-      { ...DEFAULT_FORM, mode: 'const', wRow: '1', wCol: '1' },
-      { ...DEFAULT_FORM, mode: 'bal', wRow: '0', wCol: '1', lar: 4550, pro: 2400, skew: 0 },
+      { ...DEFAULT_FORM, mode: 'const', wCol: '1' },
+      { ...DEFAULT_FORM, mode: 'bal', wCol: '1', lar: 4550, pro: 2400, skew: 0 },
     ];
     for (const form of forms) {
       const rep = await optimize(form, undefined, [], {}, {}, new Set());
       if (rep.patch) {
         expect(Object.keys(rep.patch).sort()).toEqual(['amo', 'dec', 'mode']);
-        expect(rep.patch).not.toHaveProperty('wRow');
         expect(rep.patch).not.toHaveProperty('wCol');
       }
     }

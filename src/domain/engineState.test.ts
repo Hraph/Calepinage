@@ -9,7 +9,7 @@ describe('toEngineState', () => {
     expect(s.L).toBe(2200);
     expect(s.W).toBe(180);
     expect(s.uHoriz).toBe(true); // perp + bay 'E'
-    expect(s.flipV).toBe(true); // wRow '1'
+    expect(s.flipV).toBe(true); // pure-form path defaults the first-row side
     expect(s.flipU).toBe(false); // wCol '0'
     expect(s.MIN).toBe(360); // minLAuto default → 2× lameW (180)
     expect(s.step).toBe(Math.round(2200 * 0.3333));
@@ -43,8 +43,8 @@ describe('toEngineState', () => {
     expect(withGeo.U).toBeCloseTo(fromForm.U, 6);
     expect(withGeo.V).toBeCloseTo(fromForm.V, 6);
     // startWall 0 is the bbox-origin wall → no reflection baked, so polyLay
-    // matches the form path exactly (flipV differs: the départ wall, not wRow,
-    // sets the row side for polygons).
+    // matches the form path exactly (flipV differs: the départ wall sets the
+    // row side for polygons).
     expect(withGeo.flipU).toBe(false);
     expect(withGeo.flipV).toBe(false);
     expect(withGeo.polyLay).toEqual(fromForm.polyLay);
@@ -62,7 +62,7 @@ describe('toEngineState', () => {
       openings: [],
       lay: { angle: 0, ox: 0, oy: 0, startWall: 2 },
     };
-    const form = { ...DEFAULT_FORM, jeu: 0, wRow: '0' as const, wCol: '0' as const };
+    const form = { ...DEFAULT_FORM, jeu: 0, wCol: '0' as const };
     const s = toEngineState(form, geom);
     expect(s.uHoriz).toBe(true); // top edge is horizontal
     expect(s.flipV).toBe(true); // wall sits at high v → reflected so it's the origin
