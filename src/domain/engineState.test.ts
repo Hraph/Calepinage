@@ -17,13 +17,6 @@ describe('toEngineState', () => {
     expect(s.V).toBe(3530 - 16);
   });
 
-  it('swaps U/V and orientation for a bay on a horizontal wall', () => {
-    const s = toEngineState({ ...DEFAULT_FORM, baie: 'N' });
-    expect(s.uHoriz).toBe(false);
-    expect(s.U).toBe(3530 - 16);
-    expect(s.V).toBe(3350 - 16);
-  });
-
   it('clamps MIN to a floor of 80 mm', () => {
     expect(toEngineState({ ...DEFAULT_FORM, minLAuto: false, minL: 10 }).MIN).toBe(80);
   });

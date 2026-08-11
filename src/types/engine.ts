@@ -1,9 +1,6 @@
 import type { PlankCut } from './plankCut';
 
-/** Possible walls for the bay window. */
-export type Baie = 'E' | 'W' | 'N' | 'S';
-
-/** Plank orientation relative to the bay. */
+/** Plank orientation relative to the départ wall. */
 export type Sens = 'perp' | 'para';
 
 /** End-joint handling mode. */
@@ -90,7 +87,6 @@ export interface EngineState {
   pro: number;
   /** Perimeter expansion gap (mm). */
   jeu: number;
-  baie: Baie;
   sens: Sens;
   /** Do the planks run along the plan's horizontal axis? */
   uHoriz: boolean;

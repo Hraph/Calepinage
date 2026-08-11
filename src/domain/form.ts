@@ -1,5 +1,5 @@
 import { SNAPSHOT_VERSION } from './constants';
-import type { Baie, Block, Mode, Row, RowOverrides, Sens, StockCut } from '../types/engine';
+import type { Block, Mode, Row, RowOverrides, Sens, StockCut } from '../types/engine';
 import type { PlanForm, WallFlip } from '../types/form';
 import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
@@ -42,7 +42,6 @@ export const DEFAULT_ROOM = { lar: 3350, pro: 3530 } as const;
 /** Factory defaults (the original index.html input values). */
 export const DEFAULT_FORM: PlanForm = {
   jeu: 8,
-  baie: 'E',
   lameL: 2200,
   lameW: 180,
   minL: 300,
@@ -90,7 +89,6 @@ export function buildSnapshot(
     geo: geometry,
     f: {
       jeu: String(form.jeu),
-      baie: form.baie,
       lameL: String(form.lameL),
       lameW: String(form.lameW),
       minL: String(form.minL),
@@ -131,7 +129,6 @@ export function readSnapshot(s: Snapshot): {
     f[k] !== undefined && f[k] !== '' ? Number(f[k]) : d;
   const form: PlanForm = {
     jeu: num('jeu', DEFAULT_FORM.jeu),
-    baie: (f.baie as Baie) || DEFAULT_FORM.baie,
     lameL: num('lameL', DEFAULT_FORM.lameL),
     lameW: num('lameW', DEFAULT_FORM.lameW),
     minL: num('minL', DEFAULT_FORM.minL),

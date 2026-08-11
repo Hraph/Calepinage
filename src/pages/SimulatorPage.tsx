@@ -4,7 +4,6 @@ import { useHistoryShortcuts } from '../hooks/useHistoryShortcuts';
 import { usePlanStore } from '../store/usePlanStore';
 import { HistoryControls } from '../components/controls/HistoryControls';
 import { SettingsControls } from '../components/controls/SettingsControls';
-import { PieceControls } from '../components/controls/PieceControls';
 import { LameControls } from '../components/controls/LameControls';
 import { PoseControls } from '../components/controls/PoseControls';
 import { OptimizePanel } from '../components/controls/OptimizePanel';
@@ -38,7 +37,6 @@ export function SimulatorPage(): JSX.Element {
       <div className="wrap">
         <div>
           <SettingsControls />
-          <PieceControls />
           <LameControls />
           <PoseControls />
           <OptimizePanel />

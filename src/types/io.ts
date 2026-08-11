@@ -1,11 +1,10 @@
-import type { Baie, CutType } from './engine';
+import type { CutType } from './engine';
 import type { Snapshot } from './snapshot';
 
 export interface ExportPieceInfo {
   largeur: number;
   profondeur: number;
   jeuPeripherique: number;
-  murBaie: Baie;
 }
 
 export interface ExportLameInfo {

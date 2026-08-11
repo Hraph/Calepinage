@@ -32,9 +32,11 @@ export interface GeometryInput {
 export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineState {
   const L = form.lameL;
   const W = form.lameW;
-  const { jeu, baie, sens } = form;
+  const { jeu, sens } = form;
 
-  let uHoriz = sens === 'perp' ? baie === 'E' || baie === 'W' : !(baie === 'E' || baie === 'W');
+  // Pure-form path only (tests): a nominal orientation. The real app takes the
+  // polygon path, which recomputes `uHoriz` from the départ wall below.
+  let uHoriz = sens === 'perp';
   let flipU = form.wCol === '1';
   // Rectangular/pure-form path only: default the first-row side. For the polygon
   // path (the real app) `flipV` is recomputed from the départ wall below.
@@ -117,7 +119,6 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     lar,
     pro,
     jeu,
-    baie,
     sens,
     uHoriz,
     mode: form.mode,

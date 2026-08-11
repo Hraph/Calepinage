@@ -7,7 +7,7 @@ import { SC, makePx, outlinePath, uFromMM, viewBox } from './projection';
 import { Plank } from './Plank';
 import { PhaseHandle } from './PhaseHandle';
 import { Dimensions } from './Dimensions';
-import type { Baie, IvInfo, LayoutResult, Piece } from '../../types/engine';
+import type { IvInfo, LayoutResult, Piece } from '../../types/engine';
 
 /** Only the trame joint handle is draggable here; pillars are edited in "mode plan". */
 type Drag = {
@@ -77,8 +77,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   }, []);
 
   const px = makePx(d);
-  const Wm = d.lar;
-  const Pm = d.pro;
   const outline = outlinePath(d, px);
   // Pillars are stored in room coords; the plan is drawn normalised by the
   // polygon origin, so shift them to match the floor/planks.
@@ -171,15 +169,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
       }
     }),
   );
-
-  const bw = (
-    {
-      E: [Wm, Pm * 0.12, Wm, Pm * 0.85],
-      W: [0, Pm * 0.12, 0, Pm * 0.85],
-      N: [Wm * 0.12, 0, Wm * 0.85, 0],
-      S: [Wm * 0.12, Pm, Wm * 0.85, Pm],
-    } as Record<Baie, number[]>
-  )[d.baie];
 
   const startHandle = (e: ReactPointerEvent, iv: IvInfo): void => {
     e.preventDefault();
@@ -287,7 +276,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
           );
         })}
       <path d={outline} fill="none" stroke="var(--chalk)" strokeWidth={SC * 3} />
-      <line x1={bw[0]} y1={bw[1]} x2={bw[2]} y2={bw[3]} stroke="var(--cote)" strokeWidth={SC * 7} />
       {/* Pillars: static here (edited in "mode plan"), shown with their size. */}
       {nblocks.map((b) => (
         <g key={b.id} pointerEvents="none">

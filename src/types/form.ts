@@ -1,4 +1,4 @@
-import type { Baie, Mode, Sens } from './engine';
+import type { Mode, Sens } from './engine';
 import type { Unit } from '../utils/units';
 
 /** Lengths-start toggle values (mirror the original select). */
@@ -11,7 +11,6 @@ export type WallFlip = '0' | '1';
 export interface PlanForm {
   /** Perimeter expansion gap (mm). */
   jeu: number;
-  baie: Baie;
   /** Plank length (mm). */
   lameL: number;
   /** Plank width (mm). */

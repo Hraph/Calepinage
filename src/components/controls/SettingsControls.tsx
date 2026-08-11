@@ -1,9 +1,10 @@
 import { usePlanStore } from '../../store/usePlanStore';
 import type { Unit } from '../../utils/units';
 
-/** Global display/entry settings — currently the length unit (mm / cm). */
+/** Global display/entry settings — length unit (mm / cm) and slider step. */
 export function SettingsControls(): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
+  const pas = usePlanStore((s) => s.form.pas);
   const setField = usePlanStore((s) => s.setField);
   return (
     <fieldset>
@@ -12,6 +13,14 @@ export function SettingsControls(): JSX.Element {
       <select value={unit} onChange={(e) => setField('unit', e.target.value as Unit)}>
         <option value="mm">Millimètres (mm)</option>
         <option value="cm">Centimètres (cm)</option>
+      </select>
+      <span className="lbl">Réglage du pas du slider de longueur (mm)</span>
+      {/* The adjustment step stays in mm (internal slide granularity). */}
+      <select value={String(pas)} onChange={(e) => setField('pas', Number(e.target.value))}>
+        <option value="1">1 — au millimètre</option>
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="25">25</option>
       </select>
     </fieldset>
   );

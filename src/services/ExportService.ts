@@ -42,11 +42,10 @@ export class ExportService {
         largeur: d.lar,
         profondeur: d.pro,
         jeuPeripherique: d.jeu,
-        murBaie: d.baie,
       },
       lame: { longueur: d.L, largeur: d.W, longueurMiniCoupe: d.MIN },
       pose: {
-        sens: d.sens === 'perp' ? 'perpendiculaire a la baie' : 'parallele a la baie',
+        sens: d.sens === 'perp' ? 'perpendiculaire au mur de depart' : 'parallele au mur de depart',
         premierRangContre: wRowTexts[d.flipV ? 1 : 0],
         departLongueurs: wColTexts[form.wCol === '1' ? 1 : 0],
         mode: d.mode === 'bal' ? 'bouts equilibres' : 'decalage constant',
