@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ExportService } from '../../services/ExportService';
 import { ImportService, ImportError } from '../../services/ImportService';
+import { buildShareUrl } from '../../services/ShareLinkService';
+import { buildSnapshot } from '../../domain/form';
 import { useLayout } from '../../hooks/useLayout';
 import { usePlanStore } from '../../store/usePlanStore';
 
@@ -72,6 +74,19 @@ export function ExportImportPanel(): JSX.Element {
     }
   };
 
+  const onShare = async (): Promise<void> => {
+    const snap = buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq, geometry);
+    const url = buildShareUrl(snap);
+    const long = url.length > 8000 ? ' — lien très long, certains outils peuvent le tronquer' : '';
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus(`Lien copié (${url.length} caractères)${long}`);
+    } catch {
+      setJio(url);
+      setStatus('Copie bloquée — lien affiché ci-dessus, fais Ctrl+C');
+    }
+  };
+
   const onImport = (): void => {
     try {
       const { snapshot, date } = importer.parse(jio);
@@ -89,6 +104,9 @@ export function ExportImportPanel(): JSX.Element {
         <button onClick={onExport}>Exporter JSON</button>
         <button onClick={() => void onCopy()}>Copier</button>
       </div>
+      <button style={{ width: '100%', marginTop: 6 }} onClick={() => void onShare()}>
+        Partager le lien
+      </button>
       <textarea
         spellCheck={false}
         placeholder="Le JSON exporté apparaît ici. Colle-en un et clique Appliquer pour le recharger."

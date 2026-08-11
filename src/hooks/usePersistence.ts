@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { StorageService } from '../services/StorageService';
+import { clearShareHash, readSnapshotFromLocation } from '../services/ShareLinkService';
 import { buildSnapshot } from '../domain/form';
 import { usePlanStore } from '../store/usePlanStore';
 
@@ -26,9 +27,20 @@ export function usePersistence(): void {
   useEffect(() => {
     let active = true;
     void (async () => {
+      const store = usePlanStore.getState();
+      // A shared link takes precedence over the local save: apply it, drop the
+      // hash so a refresh/edit won't replay it, and let auto-save persist it.
+      const shared = readSnapshotFromLocation();
+      if (shared) {
+        if (!active) return;
+        store.applySnapshot(shared);
+        clearShareHash();
+        store.setSaveStatus('Plan ouvert depuis un lien partagé');
+        store.setLoading(false);
+        return;
+      }
       const snapshot = await storage.load();
       if (!active) return;
-      const store = usePlanStore.getState();
       if (snapshot) {
         store.applySnapshot(snapshot);
         store.setSaveStatus('Plan restauré depuis la sauvegarde');
