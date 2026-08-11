@@ -9,10 +9,6 @@ export type WallFlip = '0' | '1';
  * Mirrors the fields the original vanilla app read from the DOM.
  */
 export interface PlanForm {
-  /** Room width (mm). */
-  lar: number;
-  /** Room depth (mm). */
-  pro: number;
   /** Perimeter expansion gap (mm). */
   jeu: number;
   baie: Baie;
@@ -48,4 +44,4 @@ export interface PlanForm {
 }
 
 /** Numeric form fields (used by generic number inputs). */
-export type NumericField = 'lar' | 'pro' | 'jeu' | 'lameL' | 'lameW' | 'minL' | 'amo';
+export type NumericField = 'jeu' | 'lameL' | 'lameW' | 'minL' | 'amo';

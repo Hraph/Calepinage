@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toEngineState } from './engineState';
-import { DEFAULT_FORM, rectGeometry } from './form';
+import { DEFAULT_FORM, DEFAULT_ROOM, rectGeometry } from './form';
 import type { StoredGeometry } from '../types/geometry';
 
 describe('toEngineState', () => {
@@ -37,7 +37,7 @@ describe('toEngineState', () => {
   });
 
   it('a default rectangle geometry (startWall 0) reproduces the form polyLay', () => {
-    const geom = rectGeometry(DEFAULT_FORM.lar, DEFAULT_FORM.pro);
+    const geom = rectGeometry(DEFAULT_ROOM.lar, DEFAULT_ROOM.pro);
     const withGeo = toEngineState(DEFAULT_FORM, geom);
     const fromForm = toEngineState(DEFAULT_FORM);
     expect(withGeo.U).toBeCloseTo(fromForm.U, 6);

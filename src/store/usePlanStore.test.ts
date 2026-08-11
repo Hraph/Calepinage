@@ -40,8 +40,8 @@ describe('usePlanStore — laying (lock)', () => {
 
   it('drops joint overrides when a layout field changes (laid rows are separate)', () => {
     usePlanStore.setState({ rowOv: { '0:0': ov(640), '1:0': ov(700) } });
-    usePlanStore.getState().setField('lar', 4000);
-    expect(usePlanStore.getState().form.lar).toBe(4000);
+    usePlanStore.getState().setField('jeu', 12);
+    expect(usePlanStore.getState().form.jeu).toBe(12);
     expect(usePlanStore.getState().rowOv).toEqual({});
   });
 
@@ -88,38 +88,38 @@ describe('usePlanStore — undo/redo', () => {
   beforeEach(reset);
 
   it('records a step and clears the redo stack on a mutation', () => {
-    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('jeu', 12);
     expect(usePlanStore.getState().past).toHaveLength(1);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
   it('undo restores the previous state and fills the redo stack', () => {
-    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('jeu', 12);
     usePlanStore.getState().undo();
-    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
     expect(usePlanStore.getState().past).toHaveLength(0);
     expect(usePlanStore.getState().future).toHaveLength(1);
   });
 
   it('redo re-applies the undone state', () => {
-    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('jeu', 12);
     usePlanStore.getState().undo();
     usePlanStore.getState().redo();
-    expect(usePlanStore.getState().form.lar).toBe(4000);
+    expect(usePlanStore.getState().form.jeu).toBe(12);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
   it('coalesces consecutive edits of the same field into one step', () => {
-    usePlanStore.getState().setField('lar', 4000);
-    usePlanStore.getState().setField('lar', 4200);
+    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('jeu', 14);
     expect(usePlanStore.getState().past).toHaveLength(1);
     usePlanStore.getState().undo();
-    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
   });
 
   it('keeps edits of different fields as separate steps', () => {
-    usePlanStore.getState().setField('lar', 4000);
-    usePlanStore.getState().setField('pro', 4000);
+    usePlanStore.getState().setField('jeu', 12);
+    usePlanStore.getState().setField('lameW', 200);
     expect(usePlanStore.getState().past).toHaveLength(2);
   });
 
@@ -137,13 +137,13 @@ describe('usePlanStore — undo/redo', () => {
     usePlanStore.getState().undo();
     expect(usePlanStore.getState().past).toHaveLength(0);
     expect(usePlanStore.getState().future).toHaveLength(0);
-    expect(usePlanStore.getState().form.lar).toBe(DEFAULT_FORM.lar);
+    expect(usePlanStore.getState().form.jeu).toBe(DEFAULT_FORM.jeu);
   });
 
   it('a new mutation after undo drops the redo stack', () => {
-    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('jeu', 12);
     usePlanStore.getState().undo();
-    usePlanStore.getState().setField('pro', 5000);
+    usePlanStore.getState().setField('lameW', 200);
     expect(usePlanStore.getState().future).toHaveLength(0);
   });
 
@@ -158,7 +158,7 @@ describe('usePlanStore — undo/redo', () => {
   });
 
   it('applySnapshot resets the history', () => {
-    usePlanStore.getState().setField('lar', 4000);
+    usePlanStore.getState().setField('jeu', 12);
     usePlanStore.getState().applySnapshot({
       v: 4,
       f: {},

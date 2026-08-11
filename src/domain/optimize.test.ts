@@ -2,6 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { better, optimize, problemCount } from './optimize';
 import { DEFAULT_BLOCKS, DEFAULT_FORM } from './form';
 import type { PlanForm } from '../types/form';
+import type { StoredGeometry } from '../types/geometry';
+
+/**
+ * A rectangular room whose départ wall is the FAR (top) edge, so the geometry
+ * path reproduces the historical pure-form orientation (`flipV = true`). Used to
+ * feed a custom room size now that `lar/pro` are no longer form fields.
+ */
+const roomGeo = (lar: number, pro: number): StoredGeometry => ({
+  vertices: [
+    { id: 1, x: 0, y: 0 },
+    { id: 2, x: lar, y: 0 },
+    { id: 3, x: lar, y: pro },
+    { id: 4, x: 0, y: pro },
+  ],
+  openings: [],
+  lay: { angle: 0, ox: 0, oy: 0, startWall: 2 },
+});
 
 describe('better (lexicographic score)', () => {
   it('prefers fewer problematic cuts regardless of loss', () => {
@@ -61,8 +78,8 @@ describe('optimize', () => {
 
   it('may switch to constant offset when it yields a cleaner placement', async () => {
     // A layout with a small end cut that a constant offset can avoid.
-    const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal', lar: 4550, pro: 2400 };
-    const rep = await optimize(form, undefined, [], {}, {}, new Set());
+    const form: PlanForm = { ...DEFAULT_FORM, mode: 'bal' };
+    const rep = await optimize(form, roomGeo(4550, 2400), [], {}, {}, new Set());
     if (rep.improved) expect(rep.patch).not.toBeNull();
     // Whatever the outcome, the result is never worse than the baseline.
     expect(problemCount(rep.after)).toBeLessThanOrEqual(problemCount(rep.before));
@@ -70,12 +87,12 @@ describe('optimize', () => {
 
   it('never changes the wall settings (only slides the motif)', async () => {
     // Try several starting configs; the patch must never carry wall fields.
-    const forms: PlanForm[] = [
-      { ...DEFAULT_FORM, mode: 'const', wCol: '1' },
-      { ...DEFAULT_FORM, mode: 'bal', wCol: '1', lar: 4550, pro: 2400 },
+    const cases: { form: PlanForm; geometry?: StoredGeometry }[] = [
+      { form: { ...DEFAULT_FORM, mode: 'const', wCol: '1' } },
+      { form: { ...DEFAULT_FORM, mode: 'bal', wCol: '1' }, geometry: roomGeo(4550, 2400) },
     ];
-    for (const form of forms) {
-      const rep = await optimize(form, undefined, [], {}, {}, new Set());
+    for (const { form, geometry } of cases) {
+      const rep = await optimize(form, geometry, [], {}, {}, new Set());
       if (rep.patch) {
         expect(Object.keys(rep.patch).sort()).toEqual(['amo', 'dec', 'mode']);
         expect(rep.patch).not.toHaveProperty('wCol');

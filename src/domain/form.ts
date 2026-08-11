@@ -32,10 +32,15 @@ function skewedRect(lar: number, pro: number, skew: number): StoredGeometry {
   return g;
 }
 
+/**
+ * Fixed default room size (the original index.html width × depth). The shape is
+ * now edited on the plan canvas, so these seed the demo rectangle instead of
+ * living on the form — keeping the pure-form engine fallback byte-identical.
+ */
+export const DEFAULT_ROOM = { lar: 3350, pro: 3530 } as const;
+
 /** Factory defaults (the original index.html input values). */
 export const DEFAULT_FORM: PlanForm = {
-  lar: 3350,
-  pro: 3530,
   jeu: 8,
   baie: 'E',
   lameL: 2200,
@@ -62,7 +67,7 @@ export const DEFAULT_BLOCKS: Block[] = [
 export const DEFAULT_SEQ = 3;
 
 /** Default room shape: a clean rectangle from the factory dimensions. */
-export const DEFAULT_GEOMETRY: StoredGeometry = rectGeometry(DEFAULT_FORM.lar, DEFAULT_FORM.pro);
+export const DEFAULT_GEOMETRY: StoredGeometry = rectGeometry(DEFAULT_ROOM.lar, DEFAULT_ROOM.pro);
 
 /** No physical stock by default; codes start at S01. */
 export const DEFAULT_STOCK: StockCut[] = [];
@@ -78,14 +83,12 @@ export function buildSnapshot(
   validated: string[],
   stock: StockCut[],
   stockSeq: number,
-  geometry: StoredGeometry = rectGeometry(form.lar, form.pro),
+  geometry: StoredGeometry = DEFAULT_GEOMETRY,
 ): Snapshot {
   return {
     v: SNAPSHOT_VERSION,
     geo: geometry,
     f: {
-      lar: String(form.lar),
-      pro: String(form.pro),
       jeu: String(form.jeu),
       baie: form.baie,
       lameL: String(form.lameL),
@@ -127,8 +130,6 @@ export function readSnapshot(s: Snapshot): {
   const num = (k: keyof PlanForm, d: number): number =>
     f[k] !== undefined && f[k] !== '' ? Number(f[k]) : d;
   const form: PlanForm = {
-    lar: num('lar', DEFAULT_FORM.lar),
-    pro: num('pro', DEFAULT_FORM.pro),
     jeu: num('jeu', DEFAULT_FORM.jeu),
     baie: (f.baie as Baie) || DEFAULT_FORM.baie,
     lameL: num('lameL', DEFAULT_FORM.lameL),
@@ -146,16 +147,19 @@ export function readSnapshot(s: Snapshot): {
     minLAuto: b.minLAuto ?? DEFAULT_FORM.minLAuto,
     unit: asUnit(f.unit),
   };
-  // Geometry: use the stored polygon, or derive a rectangle from the form for
-  // pre-v5 snapshots. Those may carry obliquity in the legacy `f.skew` field
-  // (no longer a form field) — read it raw here to preserve the slanted far wall.
+  // Geometry: use the stored polygon, or derive a rectangle from the RAW legacy
+  // form for pre-v5 snapshots. `lar/pro/skew` are no longer form fields, so read
+  // them straight from the stored map to rebuild the room outline (the same
+  // pattern the removed `skew` field already used for the slanted far wall).
+  const legacyLar = Number(f.lar) || DEFAULT_ROOM.lar;
+  const legacyPro = Number(f.pro) || DEFAULT_ROOM.pro;
   const legacySkew = f.skew !== undefined && f.skew !== '' ? Number(f.skew) : 0;
   const geometry: StoredGeometry =
     s.geo && Array.isArray(s.geo.vertices) && s.geo.vertices.length >= 3
       ? s.geo
       : legacySkew
-        ? skewedRect(form.lar, form.pro, legacySkew)
-        : rectGeometry(form.lar, form.pro);
+        ? skewedRect(legacyLar, legacyPro, legacySkew)
+        : rectGeometry(legacyLar, legacyPro);
   return {
     form,
     blocks: Array.isArray(s.blocks) ? s.blocks : [],

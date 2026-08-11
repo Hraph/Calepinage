@@ -8,7 +8,6 @@ import {
   DEFAULT_STOCK,
   DEFAULT_STOCK_SEQ,
   readSnapshot,
-  rectGeometry,
   type StoredGeometry,
 } from '../domain/form';
 import { materialize, resetPiece as resetPieceOv, setPiece as setPieceOv } from '../domain/ivOverride';
@@ -155,7 +154,7 @@ export interface PlanState {
   deleteSelected: () => void;
   /** Translate the selected vertices (or all when none selected) by (dx, dy). */
   moveSelectedBy: (dx: number, dy: number) => void;
-  /** Reset the room to a rectangle of the current form size ("Tout effacer"). */
+  /** Reset the room to the default demo rectangle ("Tout effacer"). */
   clearAll: () => void;
 }
 
@@ -167,11 +166,6 @@ type Tracked = Pick<
 
 /** Changing these inputs must NOT reset manual row overrides. */
 const KEEP_OVERRIDES: ReadonlySet<keyof PlanForm> = new Set(['pas', 'lbls']);
-
-/** Same room outline (vertex-by-vertex)? Used to detect an untouched auto-rectangle. */
-const sameGeometry = (a: StoredGeometry, b: StoredGeometry): boolean =>
-  a.vertices.length === b.vertices.length &&
-  a.vertices.every((v, i) => v.x === b.vertices[i].x && v.y === b.vertices[i].y);
 
 /** Cap on remembered history entries; older ones are dropped. */
 const HISTORY_LIMIT = 100;
@@ -288,15 +282,6 @@ export const usePlanStore = create<PlanState>((set) => ({
         // re-flows them. Laid rows are frozen separately (`laid`), untouched.
         rowOv: KEEP_OVERRIDES.has(key) ? s.rowOv : {},
       };
-      // The numeric room-size fields re-shape the auto-rectangle — but only when
-      // the polygon still IS that auto-rectangle. Once the user has hand-edited
-      // the shape in the plan editor, lar/pro leave the geometry untouched (never
-      // clobber a custom polygon).
-      if (key === 'lar' || key === 'pro') {
-        if (sameGeometry(s.geometry, rectGeometry(s.form.lar, s.form.pro))) {
-          patch.geometry = rectGeometry(form.lar, form.pro);
-        }
-      }
       return commit(s, patch, `field:${key}`);
     }),
 
@@ -663,7 +648,7 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   clearAll: () =>
     set((s) => ({
-      ...commit(s, { geometry: rectGeometry(s.form.lar, s.form.pro), rowOv: {} }),
+      ...commit(s, { geometry: DEFAULT_GEOMETRY, rowOv: {} }),
       selectedVertices: [],
       multi: false,
     })),

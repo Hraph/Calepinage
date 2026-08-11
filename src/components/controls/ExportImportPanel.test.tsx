@@ -7,7 +7,7 @@ import { DEFAULT_FORM, buildSnapshot } from '../../domain/form';
 describe('ExportImportPanel', () => {
   it('applies a pasted export document to the store', () => {
     render(<ExportImportPanel />);
-    const snap = buildSnapshot({ ...DEFAULT_FORM, lar: 5000 }, [], {}, 7, {}, [], [], 1);
+    const snap = buildSnapshot({ ...DEFAULT_FORM, lameW: 200 }, [], {}, 7, {}, [], [], 1);
     // args: form, blocks, rowOv, seq, laid ({}), validated ([]), stock ([]), stockSeq.
     const doc = { format: 'calepinage-parquet', version: 1, _etat: snap };
 
@@ -16,7 +16,7 @@ describe('ExportImportPanel', () => {
     });
     fireEvent.click(screen.getByText('Appliquer le JSON collé'));
 
-    expect(usePlanStore.getState().form.lar).toBe(5000);
+    expect(usePlanStore.getState().form.lameW).toBe(200);
     expect(usePlanStore.getState().blocks).toHaveLength(0);
     expect(screen.getByText(/Plan importé/)).toBeInTheDocument();
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LayoutEngine } from './LayoutEngine';
 import { BEVEL_MIN } from '../../domain/constants';
 import { toEngineState } from '../../domain/engineState';
-import { DEFAULT_FORM } from '../../domain/form';
+import { DEFAULT_FORM, DEFAULT_ROOM } from '../../domain/form';
 import { seedCuts } from '../../domain/stock';
 import type { Block, EngineState, LayoutResult, Row, StockCut } from '../../types/engine';
 import type { StoredGeometry } from '../../types/geometry';
@@ -77,9 +77,9 @@ describe('LayoutEngine — Σ rows invariant', () => {
 const skewedGeo = (mm: number): StoredGeometry => ({
   vertices: [
     { id: 1, x: 0, y: 0 },
-    { id: 2, x: DEFAULT_FORM.lar, y: 0 },
-    { id: 3, x: DEFAULT_FORM.lar, y: DEFAULT_FORM.pro },
-    { id: 4, x: 0, y: DEFAULT_FORM.pro - Math.abs(mm) },
+    { id: 2, x: DEFAULT_ROOM.lar, y: 0 },
+    { id: 3, x: DEFAULT_ROOM.lar, y: DEFAULT_ROOM.pro },
+    { id: 4, x: 0, y: DEFAULT_ROOM.pro - Math.abs(mm) },
   ],
   openings: [],
   lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },

@@ -2,7 +2,7 @@ import { usePlanStore } from '../../store/usePlanStore';
 import { NumberField } from './fields';
 import type { Baie } from '../../types/engine';
 
-/** Room dimensions, bay wall and expansion gap. */
+/** Bay wall and expansion gap (the room shape is edited on the plan canvas). */
 export function PieceControls(): JSX.Element {
   const baie = usePlanStore((s) => s.form.baie);
   const unit = usePlanStore((s) => s.form.unit);
@@ -10,11 +10,6 @@ export function PieceControls(): JSX.Element {
   return (
     <fieldset>
       <legend>Pièce</legend>
-      <span className="lbl">Largeur × profondeur ({unit})</span>
-      <div className="duo">
-        <NumberField field="lar" min={800} max={15000} step={10} />
-        <NumberField field="pro" min={800} max={15000} step={10} />
-      </div>
       <span className="lbl">Mur de la baie vitrée</span>
       <select value={baie} onChange={(e) => setField('baie', e.target.value as Baie)}>
         <option value="E">Droite</option>

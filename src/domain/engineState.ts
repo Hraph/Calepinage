@@ -1,3 +1,4 @@
+import { DEFAULT_ROOM } from './form';
 import { bbox, insetPolygon, polygonArea } from './geometry';
 import type { EngineState } from '../types/engine';
 import type { PlanForm } from '../types/form';
@@ -18,8 +19,8 @@ export interface GeometryInput {
  * already inset by `jeu`, bbox at the origin, spanning `U × V`). The engine
  * carves each row band against it (`bandIntervals`).
  *
- * - Without `geometry`: a plain rectangular room from `lar/pro` (pure-form/test
- *   path). Obliquity, if any, must come through an explicit `geometry`.
+ * - Without `geometry`: a plain rectangular room from `DEFAULT_ROOM` (pure-form/
+ *   test path). Obliquity, if any, must come through an explicit `geometry`.
  * - With `geometry`: the free-form polygon (vertices in room mm) drives the
  *   shape — inset by `jeu`, mapped into the (unflipped) laying frame. `lar/pro`
  *   become the polygon's bounding box (obliquity is a vertex).
@@ -94,8 +95,8 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     });
     surfGross = polygonArea(verts);
   } else {
-    lar = form.lar;
-    pro = form.pro;
+    lar = DEFAULT_ROOM.lar;
+    pro = DEFAULT_ROOM.pro;
     const U0 = (uHoriz ? lar : pro) - 2 * jeu;
     const V0 = (uHoriz ? pro : lar) - 2 * jeu;
     polyLay = [
