@@ -131,15 +131,22 @@ function PlankFaces({ piece, flipU, flipV }: { piece: Piece; flipU: boolean; fli
 }
 
 /** Provenance of the clicked plank: fresh vs reused (and from where), + the off-cut it makes. */
-function PieceInfo({ piece, L }: { piece: Piece; L: number }): JSX.Element {
+function PieceInfo({ piece, L, rowName }: { piece: Piece; L: number; rowName: string }): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
   const full = piece.len >= L - EPS;
   const reused = piece.src === 'chute';
-  const source = reused
-    ? `réemploi : chute ${piece.fromStock ? 'du stock' : 'du rang'} ${piece.from ?? '?'}`
-    : full
+  // An off-cut is only ever reused after it exists: a chute from an EARLIER row,
+  // or — within the same row — from a plank already cut upstream (the row's first
+  // plank feeds its tail). Spell that out so same-row reuse doesn't read circular.
+  const source = !reused
+    ? full
       ? 'lame entière (neuve)'
-      : 'lame neuve, coupée';
+      : 'lame neuve, coupée'
+    : piece.fromStock
+      ? `réemploi : chute du stock ${piece.from ?? '?'}`
+      : piece.from === rowName
+        ? `réemploi : chute d'une lame déjà coupée de ce rang`
+        : `réemploi : chute du rang ${piece.from ?? '?'}`;
   const prod = piece.prod;
   return (
     <div style={{ fontSize: 11, lineHeight: 1.5, margin: '0 0 8px' }}>
@@ -279,7 +286,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       </div>
 
       <PlankFaces piece={piece} flipU={d.flipU} flipV={d.flipV} />
-      <PieceInfo piece={piece} L={d.L} />
+      <PieceInfo piece={piece} L={d.L} rowName={row.name} />
       <CutDiagram piece={piece} d={d} row={row} />
 
       {editable && iv && (

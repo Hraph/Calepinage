@@ -125,6 +125,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     step: Math.round(L * form.dec),
     amorce: form.amo,
     sym: form.sym,
+    avoidSelfReuse: form.avoidSelfReuse,
     skew: geometry ? 0 : form.skew || 0,
     U,
     V,

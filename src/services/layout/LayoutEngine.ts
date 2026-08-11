@@ -291,7 +291,13 @@ export class LayoutEngine {
     // ── Phase 2: reuse resolution (see `resolveReuse`) ──────────────────────
     // Assigns the existing pool + generated off-cuts to the reuse slots, picks
     // each tronçon's end direction, and stamps every piece's end profiles.
-    const { cuts, reused: reused2, fresh: fresh2, lost: lost2 } = resolveReuse(slots, existing, L, MIN);
+    const { cuts, reused: reused2, fresh: fresh2, lost: lost2 } = resolveReuse(
+      slots,
+      existing,
+      L,
+      MIN,
+      s.avoidSelfReuse,
+    );
     reused += reused2;
     fresh += fresh2;
     lost += lost2;

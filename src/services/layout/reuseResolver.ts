@@ -22,7 +22,13 @@ const wants = (role: Slot['role']): CutType | null =>
  * fall back to off-cuts generated top-down. Mutates the slots' pieces in place
  * (`src` / `from` / `fromStock` / `prod`).
  */
-export function resolveReuse(slots: Slot[], existing: Cut[], L: number, MIN: number): ReuseResult {
+export function resolveReuse(
+  slots: Slot[],
+  existing: Cut[],
+  L: number,
+  MIN: number,
+  avoidSelfReuse = false,
+): ReuseResult {
   let reused = 0;
   let fresh = 0;
   let lost = 0;
@@ -38,6 +44,9 @@ export function resolveReuse(slots: Slot[], existing: Cut[], L: number, MIN: num
   const fits = (slot: Slot, o: Cut): boolean => {
     if (o.len < slot.need - EPS) return false;
     if (o.stock && slot.ripped) return false; // don't rip stock for an edge row
+    // Never recut a row's own off-cut inside that same row (its chute feeds a
+    // later row). Stock codes never match a row name, so real stock is exempt.
+    if (avoidSelfReuse && !o.stock && o.fromRow === slot.row) return false;
     const want = wants(slot.role);
     return want == null || o.type === want;
   };
@@ -93,6 +102,7 @@ export function resolveReuse(slots: Slot[], existing: Cut[], L: number, MIN: num
     let gBest = Infinity;
     gen.forEach((o, i) => {
       if (o.usedBy != null || o.len < need - EPS) return;
+      if (avoidSelfReuse && o.fromRow === row) return; // no self-row recut
       if (want != null && o.type !== want) return;
       const slack = o.len - need;
       if (slack < gBest - EPS) {

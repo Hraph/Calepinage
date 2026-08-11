@@ -40,6 +40,11 @@ export interface PlanForm {
   sym: boolean;
   /** Label each plank + show the cut list. */
   lbls: boolean;
+  /**
+   * Never recut a row's own off-cut inside that same row — its chute only feeds
+   * a LATER row (avoids two pieces of the same board in one row). Default true.
+   */
+  avoidSelfReuse: boolean;
   /** Display/entry unit for lengths (engine stays mm). Default 'mm'. */
   unit: Unit;
 }

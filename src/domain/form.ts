@@ -43,6 +43,7 @@ export const DEFAULT_FORM: PlanForm = {
   wCol: '0',
   sym: true,
   lbls: false,
+  avoidSelfReuse: true,
   unit: 'mm',
 };
 
@@ -93,7 +94,7 @@ export function buildSnapshot(
       wCol: form.wCol,
       unit: form.unit,
     },
-    b: { sym: form.sym, lbls: form.lbls },
+    b: { sym: form.sym, lbls: form.lbls, avoidSelfReuse: form.avoidSelfReuse },
     blocks,
     rowOv,
     laid,
@@ -138,6 +139,7 @@ export function readSnapshot(s: Snapshot): {
     wCol: (f.wCol as WallFlip) || DEFAULT_FORM.wCol,
     sym: b.sym ?? DEFAULT_FORM.sym,
     lbls: b.lbls ?? DEFAULT_FORM.lbls,
+    avoidSelfReuse: b.avoidSelfReuse ?? DEFAULT_FORM.avoidSelfReuse,
     unit: asUnit(f.unit),
   };
   // Geometry: use the stored polygon, or derive a rectangle from the form
