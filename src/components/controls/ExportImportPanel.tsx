@@ -18,6 +18,7 @@ export function ExportImportPanel(): JSX.Element {
   const seq = usePlanStore((s) => s.seq);
   const stock = usePlanStore((s) => s.stock);
   const stockSeq = usePlanStore((s) => s.stockSeq);
+  const geometry = usePlanStore((s) => s.geometry);
   const applySnapshot = usePlanStore((s) => s.applySnapshot);
 
   const [jio, setJio] = useState('');
@@ -35,6 +36,7 @@ export function ExportImportPanel(): JSX.Element {
       new Date().toISOString(),
       stock,
       stockSeq,
+      geometry,
     );
     return { doc, text: JSON.stringify(doc, null, 2) };
   };

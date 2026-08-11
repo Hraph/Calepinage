@@ -1,4 +1,4 @@
-import { EPS } from '../../domain/constants';
+import { EPS, plankCompass } from '../../domain/constants';
 import { wallCrossings } from '../../domain/geometry';
 import { fmt } from '../../utils/format';
 import { usePlanStore } from '../../store/usePlanStore';
@@ -14,10 +14,12 @@ interface PlankEditorPopoverProps {
 }
 
 /**
- * Side-view schematic of the double-clicked plank: fixed long edges (femelle
- * on top, mâle on bottom) and the two short ends — amont (upstream) and aval
- * (downstream) — each a femelle groove, a mâle tongue, or a raw saw cut. See
- * `PLANK_END` in `domain/constants`.
+ * Side-view schematic of the double-clicked plank, oriented like the plan: the
+ * long edge against the départ wall is the mâle (donneur) tongue, the opposite
+ * one the femelle (receveur) groove — so `flipV` decides which is on top and
+ * `flipU` which short end is left/right. The two short ends — amont (upstream)
+ * and aval (downstream) — are each a femelle groove, a mâle tongue, or a raw saw
+ * cut. See `PLANK_END` in `domain/constants`.
  */
 type Face = 'femelle' | 'mâle' | 'coupe';
 
@@ -49,12 +51,39 @@ function endShape(face: Face, ex: number, dir: -1 | 1): JSX.Element {
   return <rect x={dir === 1 ? ex - 13 : ex} y={42} width={13} height={16} fill="var(--panel)" stroke="var(--rule)" />;
 }
 
-function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
+/** One long edge: a mâle tongue (protruding) or a femelle groove (recessed). */
+function longEdge(face: 'femelle' | 'mâle', side: 'top' | 'bottom', bodyL: number, bodyR: number): JSX.Element {
+  const x = bodyL + 12;
+  const w = bodyR - bodyL - 24;
+  if (face === 'mâle') {
+    // Tongue sticking OUT past the body edge.
+    return <rect x={x} y={side === 'top' ? 29 : 66} width={w} height={5} fill="var(--oak-c)" stroke="var(--rule)" />;
+  }
+  // Femelle: a groove/socket recessed INTO the body.
+  return <rect x={x} y={side === 'top' ? 34 : 62} width={w} height={4} fill="var(--panel)" />;
+}
+
+const longWord = (f: 'femelle' | 'mâle'): string =>
+  `bord long · ${f} (${f === 'mâle' ? 'donneur' : 'receveur'}) · ${plankCompass('long', f)}`;
+
+function PlankFaces({ piece, flipU, flipV }: { piece: Piece; flipU: boolean; flipV: boolean }): JSX.Element {
   // The outer ends of an interval butt a wall or placard, so they are raw cuts —
   // only the interior ends carry a real mâle/femelle joint. (`wall ends are raw
   // cuts`, see PLANK_END in domain/constants.)
-  const left: Face = piece.first ? 'coupe' : 'mâle'; //     short end, toward départ / obstacle
-  const right: Face = piece.last ? 'coupe' : 'femelle'; //  short end, toward next / obstacle
+  // A plank's languette (mâle) sits on two adjacent edges — the long edge against
+  // the départ wall AND the short end facing the laying direction (high-u, away
+  // from the length départ); the rainure (femelle) on the opposite two. So the
+  // interior low-u end is femelle (receveur), the high-u end mâle (donneur).
+  const lowU: Face = piece.first ? 'coupe' : 'femelle'; // short end toward départ / low-u
+  const highU: Face = piece.last ? 'coupe' : 'mâle'; //    short end toward next / high-u
+  // The schematic mirrors the plan: `flipU` swaps which end is drawn left/right,
+  // `flipV` swaps which long edge is on top. The départ wall carries the mâle
+  // (donneur) long edge (see PLANK_END in domain/constants) and lands on top of
+  // the plan when `flipV` is false, so `topLong` is mâle exactly then.
+  const left: Face = flipU ? highU : lowU;
+  const right: Face = flipU ? lowU : highU;
+  const topLong: 'femelle' | 'mâle' = flipV ? 'femelle' : 'mâle';
+  const botLong: 'femelle' | 'mâle' = flipV ? 'mâle' : 'femelle';
   const word = (f: Face): string => (f === 'coupe' ? 'coupe' : f);
   const bodyL = 60;
   const bodyR = 180;
@@ -62,14 +91,12 @@ function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
     <svg viewBox="0 0 240 96" style={{ width: '100%', display: 'block' }} role="img" aria-label="Bouts de la lame">
         {/* top long edge label */}
         <text x={120} y={16} textAnchor="middle" fontSize={11} fill="var(--dim)">
-          bord long · femelle (receveur)
+          {longWord(topLong)}
         </text>
         {/* board body */}
         <rect x={bodyL} y={34} width={bodyR - bodyL} height={32} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
-        {/* top long edge = femelle groove (recessed channel) */}
-        <rect x={bodyL + 12} y={34} width={bodyR - bodyL - 24} height={4} fill="var(--panel)" />
-        {/* bottom long edge = mâle tongue (protruding) */}
-        <rect x={bodyL + 12} y={66} width={bodyR - bodyL - 24} height={5} fill="var(--oak-c)" stroke="var(--rule)" />
+        {longEdge(topLong, 'top', bodyL, bodyR)}
+        {longEdge(botLong, 'bottom', bodyL, bodyR)}
         {endShape(left, bodyL, -1)}
         {endShape(right, bodyR, 1)}
         {/* short-end labels, outside each end */}
@@ -79,9 +106,9 @@ function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
         <text x={30} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
           {word(left)}
         </text>
-        {left === 'mâle' && (
+        {left !== 'coupe' && (
           <text x={30} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
-            donneur
+            {left === 'mâle' ? 'donneur' : 'receveur'} · {plankCompass('court', left)}
           </text>
         )}
         <text x={210} y={44} textAnchor="middle" fontSize={9} fill="var(--dim)">
@@ -90,14 +117,14 @@ function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
         <text x={210} y={57} textAnchor="middle" fontSize={12} fill="var(--cote)">
           {word(right)}
         </text>
-        {right === 'femelle' && (
+        {right !== 'coupe' && (
           <text x={210} y={69} textAnchor="middle" fontSize={9} fill="var(--dim)">
-            receveur
+            {right === 'mâle' ? 'donneur' : 'receveur'} · {plankCompass('court', right)}
           </text>
         )}
         {/* bottom long edge label */}
         <text x={120} y={88} textAnchor="middle" fontSize={11} fill="var(--dim)">
-          bord long · mâle (donneur)
+          {longWord(botLong)}
         </text>
       </svg>
   );
@@ -248,7 +275,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         </button>
       </div>
 
-      <PlankFaces piece={piece} />
+      <PlankFaces piece={piece} flipU={d.flipU} flipV={d.flipV} />
       <PieceInfo piece={piece} L={d.L} />
       <CutDiagram piece={piece} d={d} row={row} />
 

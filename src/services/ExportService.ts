@@ -2,6 +2,7 @@ import { EPS } from '../domain/constants';
 import { buildSnapshot } from '../domain/form';
 import type { Block, LayoutResult, Row, RowOverrides, StockCut } from '../types/engine';
 import type { PlanForm } from '../types/form';
+import type { StoredGeometry } from '../types/geometry';
 import type { ExportDocument } from '../types/io';
 
 /** Builds the rich, human-readable exchange document for a computed plan. */
@@ -20,6 +21,7 @@ export class ExportService {
     date: string,
     stock: StockCut[] = [],
     stockSeq = 1,
+    geometry?: StoredGeometry,
   ): ExportDocument {
     const SK2 = Math.abs(d.skew || 0);
     const S = d.rows.reduce((a, r) => a + r.w, 0);
@@ -97,7 +99,7 @@ export class ExportService {
         rangDeRive: rnd(d.edge),
         controleSommeRangs: `${Math.round(S)} + ${2 * d.jeu} + ${SK2} = ${Math.round(S + 2 * d.jeu + SK2)}`,
       },
-      _etat: buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq),
+      _etat: buildSnapshot(form, blocks, rowOv, seq, laid, validated, stock, stockSeq, geometry),
     };
   }
 }

@@ -12,27 +12,42 @@ export const SNAP = 10;
 export const MIN_BOUT = 300;
 
 /**
- * Physical plank shape — fixed by the product, the reference for the whole
- * calepinage. Each plank has a femelle (rainure) *receveur* edge on two adjacent
- * sides and a mâle (languette) *donneur* edge on the other two; it cannot be
- * flipped, so the end-joint sense is a single global convention (there is NO
- * per-tronçon / per-row direction to choose). Laying from the départ (low-u):
+ * PLANK ORIENTATION — the single reference "engraved" on every board of the
+ * calepinage. A plank cannot be flipped, so it is laid in ONE global
+ * orientation; we name its four edges by a fixed compass rose (N/S/E/W) so the
+ * convention never depends on the pose, the flips or the row. The languette
+ * (mâle · donneur) sits on the two ADJACENT edges S+E, the rainure
+ * (femelle · receveur) on the opposite two N+W:
  *
- *   long edges  : femelle receveur on top,        mâle donneur on bottom
- *   short ends  : mâle donneur    upstream / low-u  / "left"  → CutType `R`
- *                 femelle receveur downstream / high-u / "right" → CutType `L`
+ *                 N · bord court · femelle (rainure · receveur)
+ *               ┌────────────────────┐
+ *   W           │                    │           E
+ *   bord long · │        LAME        │ bord long ·
+ *   femelle     │                    │ mâle  ◄── TOUJOURS contre le mur de départ
+ *   (rainure)   │                    │ (languette)
+ *               └────────────────────┘
+ *                 S · bord court · mâle (languette · donneur)
  *
- * (donneur = plugs into the PREVIOUS plank, toward the départ; receveur =
- * receives the NEXT plank.) So a row's first piece keeps a femelle joint (`L`)
- * downstream, its last piece a mâle joint (`R`) upstream; wall ends are raw cuts.
- * A mâle off-cut is reused to FINISH a row (or a single piece), a femelle to
- * START one — not two directions. Enforced in `services/layout/reuseResolver.ts`.
+ *   E (Est)   bord long  · mâle    · languette — TOUJOURS contre le mur de départ
+ *   W (Ouest) bord long  · femelle · rainure   — mur opposé
+ *   S (Sud)   bord court · mâle    · donneur   — bout « aval »  (high-u, sens de pose)
+ *   N (Nord)  bord court · femelle · receveur  — bout « amont » (low-u, départ des longueurs)
  *
- * Manufacturer guideline: lay the mâle *donneur* long edge (bottom) against the
- * départ wall — a row-stacking guideline ("premier rang contre le mur" / wRow),
- * independent of the end-joint reuse convention above.
+ * The genders above NEVER move relative to the board; only which physical wall
+ * is E and which end is N depends on the form's wall settings (`wRow`, `wCol` →
+ * `flipV`, `flipU`). The `PlankEditorPopover` schematic draws exactly this.
+ *
+ * Off-cut reuse (phase 2) keys off the SHORT ends only: an off-cut that keeps
+ * its intact mâle end (S) is `CutType` `R`, one that keeps its femelle end (N)
+ * is `L`, two raw ends `X` (see `types/engine`, `stock.ts`, `reuseResolver.ts`).
  */
 export const PLANK_END = { downstream: 'L', upstream: 'R' } as const;
+
+/** Compass letter of a plank edge, per the orientation above. */
+export function plankCompass(kind: 'long' | 'court', gender: 'mâle' | 'femelle'): 'N' | 'S' | 'E' | 'W' {
+  if (kind === 'long') return gender === 'mâle' ? 'E' : 'W';
+  return gender === 'mâle' ? 'S' : 'N';
+}
 
 /**
  * Smallest amount worth trimming off a full plank, in mm. The engine never

@@ -80,7 +80,7 @@ export function VerticalToolbar(): JSX.Element {
 
   const onSave = (): void => {
     try {
-      const doc = exporter.build(s.form, d, s.blocks, s.rowOv, s.seq, s.laid, s.validated, new Date().toISOString(), s.stock, s.stockSeq);
+      const doc = exporter.build(s.form, d, s.blocks, s.rowOv, s.seq, s.laid, s.validated, new Date().toISOString(), s.stock, s.stockSeq, s.geometry);
       const text = JSON.stringify(doc, null, 2);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
