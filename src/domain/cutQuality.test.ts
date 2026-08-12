@@ -10,7 +10,7 @@ const piece = (len: number): Piece => ({ len }) as unknown as Piece;
 const engine = new LayoutEngine();
 
 /**
- * A rectangular room of the given size whose départ wall is the FAR (top) edge,
+ * A rectangular room of the given size whose starting wall is the FAR (top) edge,
  * so the geometry path reproduces the historical pure-form orientation
  * (`flipV = true`). Replaces the removed `lar/pro` form fields in these tests.
  */

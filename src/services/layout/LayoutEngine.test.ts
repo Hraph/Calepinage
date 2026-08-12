@@ -253,7 +253,7 @@ describe('LayoutEngine — fixed end-joint convention', () => {
     Array.from({ length: 30 }, (_, k) => ({ id: k + 1, code: `S${k}`, len: 2200, end }));
 
   it('a mâle off-cut finishes a row (donneur upstream), never starts one', () => {
-    // Fixed orientation: mâle donneur upstream (toward the départ), so a mâle (R)
+    // Fixed orientation: mâle donneur upstream (toward the starting wall), so a mâle (R)
     // off-cut only fills a last/single piece, a femelle (L) only a first/single.
     const d = engine.compute(st(), defaultBlocks(), {}, seedCuts(bigStock('male')));
     const stockPieces = d.rows.flatMap((r) => r.pieces).filter((p) => p.fromStock);

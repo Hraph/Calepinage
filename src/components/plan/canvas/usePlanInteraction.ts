@@ -29,7 +29,7 @@ export interface PlanInteraction {
 
 /**
  * All pointer interaction for the plan editor: hit-driven tool dispatch (walls,
- * départ, obstacles, openings, selection, inline length/angle edits), vertex &
+ * starting wall, obstacles, openings, selection, inline length/angle edits), vertex &
  * obstacle dragging, and the measure ruler. Konva shapes stay display-only; every
  * gesture is resolved here against our own geometric hit-test.
  */

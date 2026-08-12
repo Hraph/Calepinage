@@ -25,18 +25,18 @@ export const MIN_BOUT = 300;
  *               ┌────────────────────┐
  *   W           │                    │           E
  *   bord long · │        LAME        │ bord long ·
- *   femelle     │                    │ mâle  ◄── TOUJOURS contre le mur de départ
+ *   femelle     │                    │ mâle  ◄── ALWAYS against the starting wall
  *   (rainure)   │                    │ (languette)
  *               └────────────────────┘
  *                 S · bord court · mâle (languette · donneur)
  *
- *   E (Est)   bord long  · mâle    · languette — TOUJOURS contre le mur de départ
+ *   E (Est)   bord long  · mâle    · languette — ALWAYS against the starting wall
  *   W (Ouest) bord long  · femelle · rainure   — mur opposé
  *   S (Sud)   bord court · mâle    · donneur   — bout « aval »  (high-u, sens de pose)
- *   N (Nord)  bord court · femelle · receveur  — bout « amont » (low-u, départ des longueurs)
+ *   N (Nord)  bord court · femelle · receveur  — bout « amont » (low-u, start of the lengths)
  *
  * The genders above NEVER move relative to the board; only which physical wall
- * is E and which end is N is fixed by the départ wall (which forces both
+ * is E and which end is N is fixed by the starting wall (which forces both
  * `flipV` and `flipU`). The `PlankEditorPopover` schematic draws exactly this.
  *
  * Off-cut reuse (phase 2) keys off the SHORT ends only: an off-cut that keeps

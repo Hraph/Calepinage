@@ -4,7 +4,7 @@ import { C } from './canvasTheme';
 
 /**
  * HTML numeric editor overlaid at a wall/angle label's screen position, plus —
- * for the départ wall only — a "↔" button that rotates the whole polygon so
+ * for the starting wall only — a "↔" button that rotates the whole polygon so
  * that wall becomes horizontal.
  */
 export function EditOverlay({

@@ -17,7 +17,7 @@ describe('toEngineState', () => {
     expect(s.V).toBe(3530 - 16);
   });
 
-  it('reflects the frame from a vertical départ wall (start corner at u = 0)', () => {
+  it('reflects the frame from a vertical starting wall (start corner at u = 0)', () => {
     // Right edge (id2→id3) is vertical → uHoriz false; the wall sits at high v so
     // flipV reflects it to the origin, and flipU = uA > uB lands its first vertex
     // (the length origin) at u = 0.
@@ -48,15 +48,15 @@ describe('toEngineState', () => {
     expect(withGeo.U).toBeCloseTo(fromForm.U, 6);
     expect(withGeo.V).toBeCloseTo(fromForm.V, 6);
     // startWall 0 is the bbox-origin wall → no reflection baked, so polyLay
-    // matches the form path exactly (flipV differs: the départ wall sets the
+    // matches the form path exactly (flipV differs: the starting wall sets the
     // row side for polygons).
     expect(withGeo.flipU).toBe(false);
     expect(withGeo.flipV).toBe(false);
     expect(withGeo.polyLay).toEqual(fromForm.polyLay);
   });
 
-  it('lays from the départ wall: the far wall becomes v = 0 when startWall is on top', () => {
-    // Square room; départ wall 2 is the top edge (id3→id4 at y = 3000).
+  it('lays from the starting wall: the far wall becomes v = 0 when startWall is on top', () => {
+    // Square room; starting wall 2 is the top edge (id3→id4 at y = 3000).
     const geom: StoredGeometry = {
       vertices: [
         { id: 1, x: 0, y: 0 },
@@ -71,7 +71,7 @@ describe('toEngineState', () => {
     const s = toEngineState(form, geom);
     expect(s.uHoriz).toBe(true); // top edge is horizontal
     expect(s.flipV).toBe(true); // wall sits at high v → reflected so it's the origin
-    // In the baked frame the départ wall (plan y = 3000) is at v = 0.
+    // In the baked frame the starting wall (plan y = 3000) is at v = 0.
     const minY = Math.min(...s.polyLay.map((p) => p.y));
     const maxY = Math.max(...s.polyLay.map((p) => p.y));
     expect(minY).toBeCloseTo(0, 6);

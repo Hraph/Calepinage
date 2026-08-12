@@ -5,7 +5,7 @@ import type { PlanForm } from '../types/form';
 import type { StoredGeometry } from '../types/geometry';
 
 /**
- * A rectangular room whose départ wall is the FAR (top) edge, so the geometry
+ * A rectangular room whose starting wall is the FAR (top) edge, so the geometry
  * path reproduces the historical pure-form orientation (`flipV = true`). Used to
  * feed a custom room size now that `lar/pro` are no longer form fields.
  */

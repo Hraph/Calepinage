@@ -139,7 +139,7 @@ export function PlanSvg({ d, onEdit, selPiece }: PlanSvgProps): JSX.Element {
       ))}
       {handles}
       <Dimensions d={d} px={px} />
-      {/* Plank length labels last, so no overlay line (grain arrow, départ wall,
+      {/* Plank length labels last, so no overlay line (grain arrow, starting wall,
           outline) can hide a dimension. */}
       {labels}
     </svg>

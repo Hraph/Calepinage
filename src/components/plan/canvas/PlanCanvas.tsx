@@ -24,7 +24,7 @@ import { SettingsGear } from '../toolbar/SettingsGear';
  * The "mode plan" editor, rendered with react-konva. An infinite pan/zoom canvas
  * with an editable room polygon: draggable vertices, multi-point selection and
  * group move, editable wall lengths + interior angles (edit / lock), grid +
- * magnet snapping and a départ wall marker.
+ * magnet snapping and a starting-wall marker.
  *
  * This component is the thin orchestrator: the camera lives in
  * {@link useCanvasViewport}, all pointer/tool logic in {@link usePlanInteraction},

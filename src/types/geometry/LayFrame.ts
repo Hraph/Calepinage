@@ -9,6 +9,6 @@ export interface LayFrame {
   /** Origin in the room frame (mm) — the (u,v) = (0,0) corner. */
   ox: number;
   oy: number;
-  /** Index of the départ wall (edge) the first row starts against. */
+  /** Index of the starting wall (edge) the first row starts against. */
   startWall: number;
 }

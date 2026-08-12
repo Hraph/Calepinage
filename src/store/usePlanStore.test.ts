@@ -253,7 +253,7 @@ describe('usePlanStore — geometry (plan editor)', () => {
     expect(usePlanStore.getState().geometry.vertices).toHaveLength(3);
   });
 
-  it('sets the départ wall', () => {
+  it('sets the starting wall', () => {
     usePlanStore.getState().setStartWall(2);
     expect(usePlanStore.getState().geometry.lay.startWall).toBe(2);
   });
@@ -480,7 +480,7 @@ describe('usePlanStore — locked angles hold', () => {
   it('lengthens a free wall while other locks are held (linkage flex)', () => {
     usePlanStore.getState().toggleWallLock(1); // lock wall id2→id3 length
     usePlanStore.getState().toggleAngleLock(3); // lock corner id3 at 90°
-    usePlanStore.getState().setWallLength(0, 3500); // stretch the free départ wall id1→id2
+    usePlanStore.getState().setWallLength(0, 3500); // stretch the free starting wall id1→id2
     expect(usePlanStore.getState().planError).toBeNull();
     const vs = usePlanStore.getState().geometry.vertices;
     expect(locksSatisfied(vs)).toBe(true); // the locked wall + angle still hold
