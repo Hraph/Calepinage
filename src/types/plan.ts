@@ -41,6 +41,10 @@ export interface PlanState {
   multi: boolean;
   /** Ids of the vertices currently selected in multi-point mode. */
   selectedVertices: number[];
+  /** Id of the pillar (block) currently selected on the canvas, or null. */
+  selPillar: number | null;
+  /** Id of the opening (door/window) currently selected on the canvas, or null. */
+  selOpening: number | null;
   /** Transient error shown when an edit would break a locked angle. */
   planError: string | null;
   /** Next block id. */
@@ -108,6 +112,14 @@ export interface PlanState {
   toggleMagnet: () => void;
   setGridStep: (step: number) => void;
   setRowNums: (v: boolean) => void;
+  /** Select a pillar on the canvas (clears any opening selection). */
+  setSelPillar: (id: number | null) => void;
+  /** Select an opening on the canvas (clears any pillar selection). */
+  setSelOpening: (id: number | null) => void;
+  /** True when any deletable entity (opening, pillar, vertices) is selected. */
+  hasSelection: () => boolean;
+  /** Delete the current selection (opening → pillar → vertices); true if any was removed. */
+  deleteSelection: () => boolean;
   /** Move a polygon vertex (coalesced per vertex while dragging). */
   moveVertex: (id: number, x: number, y: number) => void;
   /** Insert a vertex after wall `wallIndex` (edge vertices[wallIndex] → next). */

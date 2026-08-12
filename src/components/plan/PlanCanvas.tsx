@@ -45,7 +45,7 @@ export function PlanCanvas(): JSX.Element {
   const toggleVertexSelection = usePlanStore((s) => s.toggleVertexSelection);
   const selectVertex = usePlanStore((s) => s.selectVertex);
   const clearSelection = usePlanStore((s) => s.clearSelection);
-  const deleteSelected = usePlanStore((s) => s.deleteSelected);
+  const deleteSelection = usePlanStore((s) => s.deleteSelection);
   const moveSelectedBy = usePlanStore((s) => s.moveSelectedBy);
   const blocks = usePlanStore((s) => s.blocks);
   const seq = usePlanStore((s) => s.seq);
@@ -72,8 +72,10 @@ export function PlanCanvas(): JSX.Element {
   const [edit, setEdit] = useState<Edit | null>(null);
   const [val, setVal] = useState('');
   const [hover, setHover] = useState<string | null>(null);
-  const [selPillar, setSelPillar] = useState<number | null>(null);
-  const [selOpening, setSelOpening] = useState<number | null>(null);
+  const selPillar = usePlanStore((s) => s.selPillar);
+  const setSelPillar = usePlanStore((s) => s.setSelPillar);
+  const selOpening = usePlanStore((s) => s.selOpening);
+  const setSelOpening = usePlanStore((s) => s.setSelOpening);
   // Transient measurement (measure tool): a live A→B ruler, never persisted.
   const [measure, setMeasure] = useState<{ a: Pt; b: Pt } | null>(null);
   const measureAnchor = useRef<Pt | null>(null);
@@ -184,28 +186,17 @@ export function PlanCanvas(): JSX.Element {
     setPos({ x: mid.x - worldPt.x * ns, y: mid.y - worldPt.y * ns });
   };
 
-  // Delete / Backspace removes the selected pillar or vertices (not while typing).
+  // Delete / Backspace removes the current selection (not while typing).
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      if (selOpening != null) {
-        e.preventDefault();
-        removeOpening(selOpening);
-        setSelOpening(null);
-      } else if (selPillar != null) {
-        e.preventDefault();
-        removeBlock(selPillar);
-        setSelPillar(null);
-      } else if (selectedVertices.length) {
-        e.preventDefault();
-        deleteSelected();
-      }
+      if (deleteSelection()) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedVertices, deleteSelected, selPillar, removeBlock, selOpening, removeOpening]);
+  }, [deleteSelection]);
 
   // Leaving the measure tool clears the transient ruler.
   useEffect(() => {
@@ -498,19 +489,16 @@ export function PlanCanvas(): JSX.Element {
       }
       return;
     }
-    // Selection
+    // Selection — the store setters make pillar/opening mutually exclusive.
     if (h.kind === 'pillar' || h.kind === 'pillarHandle') {
       setSelPillar(h.id);
-      setSelOpening(null);
       return;
     }
     if (h.kind === 'opening') {
       setSelOpening(h.id);
-      setSelPillar(null);
       return;
     }
     setSelPillar(null);
-    setSelOpening(null);
     if (h.kind === 'vertex') {
       if (multi) toggleVertexSelection(h.id);
       else selectVertex(h.id);
@@ -635,6 +623,10 @@ export function PlanCanvas(): JSX.Element {
         isStartWall={edit?.kind === 'wall' && edit.ref === geometry.lay.startWall % n}
         selPillar={selPillar}
         blocks={blocks}
+        selOpening={selOpening}
+        openings={geometry.openings}
+        openingSeg={openingSeg}
+        ccw={ccw}
         applyEdit={applyEdit}
         setVal={setVal}
         setEdit={setEdit}
@@ -643,6 +635,8 @@ export function PlanCanvas(): JSX.Element {
         fit={fit}
         removeBlock={removeBlock}
         setSelPillar={setSelPillar}
+        removeOpening={removeOpening}
+        setSelOpening={setSelOpening}
       />
     </div>
   );

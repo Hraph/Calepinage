@@ -114,7 +114,8 @@ export function VerticalToolbar(): JSX.Element {
       case 'multi': return s.toggleMulti();
       case 'undo': return s.undo();
       case 'redo': return s.redo();
-      case 'clear': return s.selectedVertices.length ? s.deleteSelected() : s.clearAll();
+      // Delete the current selection if any, otherwise wipe the whole plan.
+      case 'clear': return void (s.deleteSelection() || s.clearAll());
       case 'grid': return s.toggleGrid();
       case 'magnet': return s.toggleMagnet();
       case 'save': return onSave();
@@ -176,7 +177,7 @@ export function VerticalToolbar(): JSX.Element {
         const active = it.kind === 'tool' ? activeTool(it.tool) : !!toggleActive[it.id];
         const dis = it.kind === 'action' && disabled[it.id];
         const danger = it.kind === 'action' && it.id === 'clear';
-        const hasSel = s.selectedVertices.length > 0;
+        const hasSel = s.hasSelection();
         const label = it.kind === 'action' && it.id === 'clear' && hasSel ? 'Supprimer' : it.label;
         return (
           <button
