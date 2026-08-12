@@ -2,14 +2,8 @@ import { DEFAULT_ROOM } from './form';
 import { bbox, insetPolygon, polygonArea } from './geometry';
 import type { EngineState } from '../types/engine';
 import type { PlanForm } from '../types/form';
-import type { Pt, Vertex } from '../types/geometry';
-
-/** Free-form room shape fed to `toEngineState` (when editing a polygon). */
-export interface GeometryInput {
-  vertices: Vertex[];
-  /** Laying frame — only the starting wall index is used here. */
-  lay?: { startWall: number };
-}
+import type { Pt } from '../types/geometry';
+import type { GeometryInput } from '../types/engineState';
 
 /**
  * Derive the pure engine input from the typed form — port of the original

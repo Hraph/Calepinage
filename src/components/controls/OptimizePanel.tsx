@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useLayout } from '../../hooks/useLayout';
 import { usePlanStore } from '../../store/usePlanStore';
 import { analyzeCuts } from '../../domain/cutQuality';
-import { optimize, type OptReport } from '../../domain/optimize';
+import { optimize } from '../../domain/optimize';
+import type { OptReport } from '../../types/optimize';
 import { NARROW_CUT_W, SMALL_CUT_AREA, SMALL_CUT_LEN } from '../../domain/constants';
 
 /** "Improve cuts": slide the motif to minimize problematic cuts. */

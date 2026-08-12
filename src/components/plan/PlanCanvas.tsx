@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Arc, Circle, Group, Layer, Line, Path, Rect, Stage, Text } from 'react-konva';
+import { Layer, Line, Stage } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { bbox, interiorAngle, signedArea, snap } from '../../domain/geometry';
@@ -7,87 +7,18 @@ import { usePlanStore } from '../../store/usePlanStore';
 import { useIsCoarsePointer } from '../../hooks/useResponsive';
 import { getClientXY, touchCount } from '../../utils/pointer';
 import { fmtLen, toDisplay, fromDisplay } from '../../utils/units';
-import type { Block } from '../../types/engine';
 import type { Pt } from '../../types/geometry';
-
-/** Resize a block by dragging `corner` to (mx, my); the opposite corner is fixed. */
-function resizeBlock(b: Block, corner: Corner, mx: number, my: number): Partial<Block> {
-  let x1 = b.x;
-  let y1 = b.y;
-  let x2 = b.x + b.w;
-  let y2 = b.y + b.h;
-  if (corner === 'nw') {
-    x1 = mx;
-    y1 = my;
-  } else if (corner === 'ne') {
-    x2 = mx;
-    y1 = my;
-  } else if (corner === 'se') {
-    x2 = mx;
-    y2 = my;
-  } else {
-    x1 = mx;
-    y2 = my;
-  }
-  return {
-    x: Math.round(Math.min(x1, x2)),
-    y: Math.round(Math.min(y1, y2)),
-    w: Math.round(Math.max(Math.abs(x2 - x1), 100)),
-    h: Math.round(Math.max(Math.abs(y2 - y1), 100)),
-  };
-}
-
-/** Theme colours (Konva draws on canvas, so CSS variables can't be used). */
-const C = {
-  rule: '#2C4351',
-  chalk: '#C9D8E0',
-  dim: '#7C97A4',
-  cote: '#6BA8BE',
-  flag: '#FF6B4F',
-  sel: '#8B5CF6',
-  ok: '#7FC9A0',
-  panel2: '#111D25',
-};
-
-interface Size {
-  w: number;
-  h: number;
-}
-
-function projectOnEdge(p: Pt, a: Pt, b: Pt): Pt {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len2 = dx * dx + dy * dy || 1;
-  let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
-  t = Math.max(0, Math.min(1, t));
-  return { x: a.x + t * dx, y: a.y + t * dy };
-}
-
-type Edit = { kind: 'wall' | 'angle'; ref: number; wx: number; wy: number };
-
-type Corner = 'nw' | 'ne' | 'se' | 'sw';
-
-/** What lies under the pointer, from our own geometric hit-test. */
-type Hit =
-  | { kind: 'vertex'; id: number }
-  | { kind: 'angle'; id: number }
-  | { kind: 'lock'; id: number }
-  | { kind: 'wallLock'; wall: number }
-  | { kind: 'pillarHandle'; id: number; corner: Corner }
-  | { kind: 'pillar'; id: number }
-  | { kind: 'opening'; id: number }
-  | { kind: 'wall'; wall: number; foot: Pt }
-  | { kind: 'empty' };
-
-/** Down-press state, used to distinguish a click from a drag. */
-interface Down {
-  hit: Hit;
-  wx: number;
-  wy: number;
-  sx: number;
-  sy: number;
-  moved: boolean;
-}
+import { C } from './canvasTheme';
+import { projectOnEdge, resizeBlock } from './canvasGeometry';
+import type { Corner, Edit, Hit, Down, Size } from '../../types/planView';
+import { GridLines } from './GridLines';
+import { Walls } from './Walls';
+import { Pillars } from './Pillars';
+import { Openings } from './Openings';
+import { AngleLabels } from './AngleLabels';
+import { Vertices } from './Vertices';
+import { MeasureRuler } from './MeasureRuler';
+import { CanvasOverlays } from './CanvasOverlays';
 
 /**
  * The "mode plan" editor, rendered with react-konva. An infinite pan/zoom canvas
@@ -646,414 +577,73 @@ export function PlanCanvas(): JSX.Element {
           {/* Floor polygon fill — not interactive (walls handle the clicks). */}
           <Line points={verts.flatMap((v) => [v.x, v.y])} closed fill="rgba(107,168,190,0.10)" listening={false} />
 
-          {/* Walls: one clickable line per edge + a display-only length label. */}
-          {verts.map((a, i) => {
-            const b = verts[(i + 1) % n];
-            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-            const len = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
-            let nx = -(b.y - a.y);
-            let ny = b.x - a.x;
-            const nl = Math.hypot(nx, ny) || 1;
-            nx = (nx / nl) * (ccw ? 1 : -1);
-            ny = (ny / nl) * (ccw ? 1 : -1);
-            const isStart = geometry.lay.startWall % n === i;
-            const hovered = hover === `wall:${i}`;
-            const lenLocked = a.lenLock != null;
-            const label = fmtLen(len, unit);
-            return (
-              <Group key={`wall${i}`}>
-                <Line
-                  points={[a.x, a.y, b.x, b.y]}
-                  stroke={isStart ? C.flag : hovered ? '#fff' : C.chalk}
-                  strokeWidth={isStart || hovered ? sw * 3 : sw * 1.6}
-                  lineCap="round"
-                  listening={false}
-                />
-                <Text
-                  x={mid.x + nx * font * 1.2}
-                  y={mid.y + ny * font * 1.2}
-                  text={label}
-                  fontSize={font}
-                  fill={hovered ? '#fff' : lenLocked ? C.flag : C.chalk}
-                  fontStyle={hovered || lenLocked ? 'bold' : 'normal'}
-                  offsetX={label.length * font * 0.27}
-                  offsetY={font / 2}
-                  listening={false}
-                />
-                <LockGlyph
-                  cx={mid.x + nx * font * 1.2 + label.length * font * 0.27 + font}
-                  cy={mid.y + ny * font * 1.2}
-                  size={font * (hover === `wlock:${i}` ? 1.35 : 1.1)}
-                  locked={lenLocked}
-                />
-                {isStart && (
-                  <Text
-                    x={mid.x - nx * font * 1.6}
-                    y={mid.y - ny * font * 1.6}
-                    text="DÉPART"
-                    fontSize={font}
-                    fontStyle="bold"
-                    fill={C.flag}
-                    offsetX={font * 1.7}
-                    offsetY={font / 2}
-                    listening={false}
-                  />
-                )}
-              </Group>
-            );
-          })}
+          {/* Walls: one line per edge + a display-only length label. */}
+          <Walls
+            verts={verts}
+            n={n}
+            ccw={ccw}
+            startWall={geometry.lay.startWall}
+            hover={hover}
+            sw={sw}
+            font={font}
+            unit={unit}
+          />
 
           {/* Pillars (no-placement zones); selected one shows resize handles. */}
-          {blocks.map((b) => {
-            const sel = selPillar === b.id;
-            const hov = hover === `pil:${b.id}`;
-            const corners: Array<[Corner, number, number]> = [
-              ['nw', b.x, b.y],
-              ['ne', b.x + b.w, b.y],
-              ['se', b.x + b.w, b.y + b.h],
-              ['sw', b.x, b.y + b.h],
-            ];
-            return (
-              <Group key={`pil${b.id}`} listening={false}>
-                <Rect
-                  x={b.x}
-                  y={b.y}
-                  width={b.w}
-                  height={b.h}
-                  fill="rgba(255,107,79,0.10)"
-                  stroke={sel || hov ? C.flag : C.dim}
-                  strokeWidth={sel ? sw * 2.2 : sw * 1.3}
-                  dash={[dotR * 1.6, dotR * 1.2]}
-                />
-                <Text
-                  x={b.x + font * 0.4}
-                  y={b.y + font * 0.4}
-                  text={`${b.nm}\n${fmtLen(b.w, unit, { suffix: false })}×${fmtLen(b.h, unit)}`}
-                  fontSize={font * 0.82}
-                  lineHeight={1.25}
-                  fill={C.chalk}
-                />
-                {sel &&
-                  corners.map(([c, cx, cy]) => (
-                    <Rect
-                      key={c}
-                      x={cx - dotR}
-                      y={cy - dotR}
-                      width={dotR * 2}
-                      height={dotR * 2}
-                      fill={C.flag}
-                      stroke="#fff"
-                      strokeWidth={sw}
-                    />
-                  ))}
-              </Group>
-            );
-          })}
+          <Pillars
+            blocks={blocks}
+            selPillar={selPillar}
+            hover={hover}
+            sw={sw}
+            dotR={dotR}
+            font={font}
+            unit={unit}
+          />
 
           {/* Openings (doors / windows) — visual only. */}
-          {geometry.openings.map((o) => {
-            const g = openingSeg(o);
-            const sel = selOpening === o.id;
-            const hov = hover === `op:${o.id}`;
-            const col = o.kind === 'door' ? C.ok : C.cote;
-            const nx = -g.uy * (ccw ? 1 : -1);
-            const ny = g.ux * (ccw ? 1 : -1);
-            return (
-              <Group key={`op${o.id}`} listening={false}>
-                {/* Cut the wall visually, then draw the opening span. */}
-                <Line points={[g.sx, g.sy, g.ex, g.ey]} stroke={C.panel2} strokeWidth={sw * 4.5} />
-                <Line
-                  points={[g.sx, g.sy, g.ex, g.ey]}
-                  stroke={sel ? '#fff' : col}
-                  strokeWidth={sel || hov ? sw * 3 : sw * 2}
-                />
-                {o.kind === 'door' ? (
-                  <Arc
-                    x={g.sx}
-                    y={g.sy}
-                    innerRadius={0}
-                    outerRadius={o.width}
-                    angle={90}
-                    rotation={(Math.atan2(g.uy, g.ux) * 180) / Math.PI}
-                    stroke={col}
-                    strokeWidth={sw}
-                  />
-                ) : (
-                  <Line
-                    points={[
-                      g.sx + nx * o.width * 0.16,
-                      g.sy + ny * o.width * 0.16,
-                      g.ex + nx * o.width * 0.16,
-                      g.ey + ny * o.width * 0.16,
-                    ]}
-                    stroke={col}
-                    strokeWidth={sw}
-                  />
-                )}
-                <Text
-                  x={g.mx + nx * font * 1.1}
-                  y={g.my + ny * font * 1.1}
-                  text={`${o.kind === 'door' ? 'Porte' : 'Fenêtre'} ${fmtLen(o.width, unit)}`}
-                  fontSize={font * 0.72}
-                  fill={col}
-                  align="center"
-                  offsetX={font * 2.4}
-                  offsetY={font / 2}
-                />
-              </Group>
-            );
-          })}
+          <Openings
+            openings={geometry.openings}
+            seg={openingSeg}
+            selOpening={selOpening}
+            hover={hover}
+            ccw={ccw}
+            sw={sw}
+            font={font}
+            unit={unit}
+          />
 
           {/* Angle labels + lock glyph */}
-          {verts.map((cur, i) => {
-            const prev = verts[(i - 1 + n) % n];
-            const next = verts[(i + 1) % n];
-            const label = `${interiorAngle(prev, cur, next, ccw).toFixed(1)}°`;
-            const locked = cur.angleLock != null;
-            let bx = prev.x - cur.x + (next.x - cur.x);
-            let by = prev.y - cur.y + (next.y - cur.y);
-            const bl = Math.hypot(bx, by) || 1;
-            bx /= bl;
-            by /= bl;
-            const axp = cur.x + bx * font * 2.7;
-            const ayp = cur.y + by * font * 2.7;
-            return (
-              <Group key={`ang${i}`} listening={false}>
-                <Text
-                  x={axp}
-                  y={ayp}
-                  text={label}
-                  fontSize={font * 0.9}
-                  fontStyle={locked || hover === `ang:${cur.id}` ? 'bold' : 'normal'}
-                  fill={hover === `ang:${cur.id}` ? '#fff' : locked ? C.flag : C.dim}
-                  offsetX={label.length * font * 0.9 * 0.27}
-                  offsetY={font / 2}
-                />
-                <LockGlyph
-                  cx={axp + font * 1.8}
-                  cy={ayp}
-                  size={font * (hover === `lock:${cur.id}` ? 1.55 : 1.3)}
-                  locked={locked}
-                />
-              </Group>
-            );
-          })}
+          <AngleLabels verts={verts} n={n} ccw={ccw} hover={hover} font={font} />
 
           {/* Vertices — display only; interaction is handled at the Stage. */}
-          {verts.map((v) => {
-            const selected = selectedVertices.includes(v.id);
-            return (
-              <Circle
-                key={`v${v.id}`}
-                x={v.x}
-                y={v.y}
-                radius={(selected ? dotR * 1.7 : dotR) * (hover === `v:${v.id}` ? 1.4 : 1)}
-                fill={selected ? C.sel : C.cote}
-                stroke={selected || hover === `v:${v.id}` ? '#fff' : C.chalk}
-                strokeWidth={selected || hover === `v:${v.id}` ? sw * 1.5 : sw}
-                listening={false}
-              />
-            );
-          })}
+          <Vertices verts={verts} selectedVertices={selectedVertices} hover={hover} dotR={dotR} sw={sw} />
 
           {/* Measure tool — transient A→B ruler with a distance label. */}
-          {tool === 'measure' &&
-            measure &&
-            (() => {
-              const { a, b } = measure;
-              const len = Math.hypot(b.x - a.x, b.y - a.y);
-              if (len < 1) return null;
-              const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-              const label = fmtLen(len, unit);
-              let nx = -(b.y - a.y);
-              let ny = b.x - a.x;
-              const nl = Math.hypot(nx, ny) || 1;
-              nx /= nl;
-              ny /= nl;
-              return (
-                <Group listening={false}>
-                  <Line
-                    points={[a.x, a.y, b.x, b.y]}
-                    stroke={C.ok}
-                    strokeWidth={sw * 1.6}
-                    dash={[wpx(6), wpx(4)]}
-                    lineCap="round"
-                  />
-                  <Circle x={a.x} y={a.y} radius={dotR} fill={C.ok} />
-                  <Circle x={b.x} y={b.y} radius={dotR} fill={C.ok} />
-                  <Text
-                    x={mid.x + nx * font * 1.2}
-                    y={mid.y + ny * font * 1.2}
-                    text={label}
-                    fontSize={font}
-                    fill={C.ok}
-                    fontStyle="bold"
-                    offsetX={label.length * font * 0.27}
-                    offsetY={font / 2}
-                  />
-                </Group>
-              );
-            })()}
+          {tool === 'measure' && measure && (
+            <MeasureRuler measure={measure} unit={unit} sw={sw} font={font} dotR={dotR} wpx={wpx} />
+          )}
         </Layer>
       </Stage>
 
-      {/* HTML numeric editor overlaid at the label's screen position */}
-      {edit && (
-        <input
-          autoFocus
-          value={val}
-          onChange={(e) => setVal(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') applyEdit();
-            if (e.key === 'Escape') setEdit(null);
-          }}
-          onBlur={applyEdit}
-          style={{
-            position: 'absolute',
-            left: edit.wx * scale + pos.x - 34,
-            top: edit.wy * scale + pos.y - 13,
-            width: 68,
-            fontSize: 13,
-            textAlign: 'center',
-            border: `1px solid ${C.cote}`,
-            borderRadius: 4,
-            background: '#16242E',
-            color: C.chalk,
-          }}
-        />
-      )}
-
-      {/* "Make the départ wall horizontal" — rotates the whole polygon rigidly.
-          Offered only for the départ wall (the layout's reference edge). */}
-      {edit && edit.kind === 'wall' && edit.ref === geometry.lay.startWall % n && (
-        <button
-          type="button"
-          title="Rendre le mur de départ horizontal (fait pivoter tout le plan)"
-          // mousedown (not click) + preventDefault so the input keeps focus and
-          // doesn't blur-close this button away before the action fires.
-          onMouseDown={(e) => {
-            e.preventDefault();
-            makeWallHorizontal(edit.ref);
-            setEdit(null);
-          }}
-          style={{
-            position: 'absolute',
-            left: edit.wx * scale + pos.x + 38,
-            top: edit.wy * scale + pos.y - 14,
-            width: 26,
-            height: 26,
-            fontSize: 15,
-            lineHeight: '24px',
-            textAlign: 'center',
-            border: `1px solid ${C.cote}`,
-            borderRadius: 4,
-            background: '#16242E',
-            color: C.chalk,
-            cursor: 'pointer',
-            padding: 0,
-          }}
-        >
-          ↔
-        </button>
-      )}
-
-      {/* Zoom / fit controls */}
-      <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', gap: 4, padding: 4, background: '#16242E', border: `1px solid ${C.rule}`, borderRadius: 10 }}>
-        {(
-          [
-            ['−', () => zoom(1 / 1.2)],
-            ['+', () => zoom(1.2)],
-            ['⤢', () => fit(size)],
-          ] as const
-        ).map(([label, fn]) => (
-          <button
-            key={label}
-            type="button"
-            onClick={fn}
-            style={{ width: coarse ? 40 : 30, height: coarse ? 40 : 30, border: `1px solid ${C.rule}`, borderRadius: 8, background: C.panel2, color: C.chalk, cursor: 'pointer', fontSize: 16 }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Delete button for the selected pillar (Suppr also works). */}
-      {selPillar != null &&
-        (() => {
-          const b = blocks.find((bl) => bl.id === selPillar);
-          if (!b) return null;
-          return (
-            <button
-              type="button"
-              title="Supprimer le pilier"
-              onClick={() => {
-                removeBlock(selPillar);
-                setSelPillar(null);
-              }}
-              style={{
-                position: 'absolute',
-                left: (b.x + b.w) * scale + pos.x - (coarse ? 16 : 11),
-                top: b.y * scale + pos.y - (coarse ? 16 : 11),
-                width: coarse ? 32 : 22,
-                height: coarse ? 32 : 22,
-                borderRadius: coarse ? 16 : 11,
-                border: '2px solid #fff',
-                background: C.flag,
-                color: '#fff',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-                fontSize: 13,
-                lineHeight: 1,
-                padding: 0,
-              }}
-            >
-              ×
-            </button>
-          );
-        })()}
+      <CanvasOverlays
+        edit={edit}
+        val={val}
+        scale={scale}
+        pos={pos}
+        size={size}
+        coarse={coarse}
+        isStartWall={edit?.kind === 'wall' && edit.ref === geometry.lay.startWall % n}
+        selPillar={selPillar}
+        blocks={blocks}
+        applyEdit={applyEdit}
+        setVal={setVal}
+        setEdit={setEdit}
+        makeWallHorizontal={makeWallHorizontal}
+        zoom={zoom}
+        fit={fit}
+        removeBlock={removeBlock}
+        setSelPillar={setSelPillar}
+      />
     </div>
   );
-}
-
-/** A small vector padlock — red & closed when locked, grey & open otherwise. */
-function LockGlyph({
-  cx,
-  cy,
-  size,
-  locked,
-}: {
-  cx: number;
-  cy: number;
-  size: number;
-  locked: boolean;
-}): JSX.Element {
-  const s = size / 22;
-  const color = locked ? C.flag : C.dim;
-  return (
-    <Group x={cx} y={cy} scaleX={s} scaleY={s} offsetX={11} offsetY={11} listening={false}>
-      <Rect x={3} y={10} width={16} height={11} cornerRadius={2} fill={color} listening={false} />
-      <Path
-        data={locked ? 'M6 10 V7 a5 5 0 0 1 10 0 V10' : 'M6 10 V7 a5 5 0 0 1 10 0'}
-        stroke={color}
-        strokeWidth={2.4}
-        listening={false}
-      />
-    </Group>
-  );
-}
-
-/** Grid lines covering the visible world, with an adaptive step. */
-function GridLines({ size, pos, scale, step, sw }: { size: Size; pos: Pt; scale: number; step: number; sw: number }): JSX.Element {
-  const x0 = (0 - pos.x) / scale;
-  const y0 = (0 - pos.y) / scale;
-  const x1 = (size.w - pos.x) / scale;
-  const y1 = (size.h - pos.y) / scale;
-  let s = step;
-  while ((x1 - x0) / s > 160) s *= 5;
-  const lines: JSX.Element[] = [];
-  for (let x = Math.ceil(x0 / s) * s; x <= x1; x += s)
-    lines.push(<Line key={`gx${x}`} points={[x, y0, x, y1]} stroke={C.rule} strokeWidth={sw * 0.5} listening={false} />);
-  for (let y = Math.ceil(y0 / s) * s; y <= y1; y += s)
-    lines.push(<Line key={`gy${y}`} points={[x0, y, x1, y]} stroke={C.rule} strokeWidth={sw * 0.5} listening={false} />);
-  return <>{lines}</>;
 }

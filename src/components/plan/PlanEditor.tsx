@@ -8,13 +8,7 @@ import { PlanToolbar } from './PlanToolbar';
 import { PlankEditorPopover } from './PlankEditorPopover';
 import { VerticalToolbar } from './VerticalToolbar';
 import type { LayoutResult, Piece } from '../../types/engine';
-
-interface EditorState {
-  key: string;
-  x: number;
-  y: number;
-  piece: Piece;
-}
+import type { EditorState } from '../../types/planProps';
 
 /** Plan figure + inline editing popover (opened by double-clicking a plank). */
 export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {

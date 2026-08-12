@@ -1,17 +1,6 @@
-import type { InputHTMLAttributes } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { PlanForm } from '../../types/form';
 import { fromDisplay, fromDisplayExact, scale, toDisplay } from '../../utils/units';
-
-/** Keys of `PlanForm` whose value is a number. */
-type NumericKeys = { [K in keyof PlanForm]: PlanForm[K] extends number ? K : never }[keyof PlanForm];
-/** Keys of `PlanForm` whose value is a boolean. */
-type BoolKeys = { [K in keyof PlanForm]: PlanForm[K] extends boolean ? K : never }[keyof PlanForm];
-
-type NumberFieldProps = { field: NumericKeys; decimal?: boolean } & Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange' | 'type'
->;
+import type { BoolKeys, NumberFieldProps } from '../../types/fields';
 
 /** Scale a mm-valued bound/step prop into the active display unit. */
 const scaleProp = (p: number | string | undefined, unit: 'mm' | 'cm'): number | undefined =>

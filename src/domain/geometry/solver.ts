@@ -1,5 +1,6 @@
 import { signedArea } from './polygon';
 import type { Vertex } from '../../types/geometry';
+import type { Driver, SolveOpts, SolveResult, DistC, AngleC } from '../../types/geometry';
 
 /**
  * Position-Based-Dynamics constraint solver for the room polygon. Locked edge
@@ -11,44 +12,9 @@ import type { Vertex } from '../../types/geometry';
  * branch (stable dragging, no jump to the mirror solution).
  */
 
-/** How the current edit constrains the linkage. */
-export type Driver =
-  | { kind: 'pin'; id: number; x: number; y: number }
-  | { kind: 'length'; fromId: number; len: number }
-  | { kind: 'angle'; id: number; deg: number };
-
-export interface SolveOpts {
-  /** Max Gauss-Seidel sweeps (default 32). */
-  iterations?: number;
-  /** Angle convergence tolerance in degrees (default 1, matches locksSatisfied). */
-  angleTolDeg?: number;
-  /** Length convergence tolerance in mm (default 1, matches locksSatisfied). */
-  lenTolMm?: number;
-  /** Round output coordinates to integers (default true — the store commits ints). */
-  round?: boolean;
-}
-
-export interface SolveResult {
-  vertices: Vertex[];
-  /** True iff every constraint is within tolerance after iteration. */
-  ok: boolean;
-}
-
 /** Free vertices get inverse-mass 1; locked substructure is near-rigid. */
 const W_FREE = 1;
 const W_STIFF = 1e-3;
-
-interface DistC {
-  a: number;
-  b: number;
-  L: number;
-}
-interface AngleC {
-  c: number;
-  a: number;
-  b: number;
-  deg: number;
-}
 
 /** Interior angle (0–360, reflex > 180) at apex, using the frozen `ccw` winding. */
 function angleAt(px: number[], py: number[], c: number, a: number, b: number, ccw: boolean): number {

@@ -1,5 +1,5 @@
 import { usePlanStore } from '../../store/usePlanStore';
-import type { Unit } from '../../utils/units';
+import type { Unit } from '../../types/units';
 
 /** Global display/entry settings — length unit (mm / cm) and slider step. */
 export function SettingsControls(): JSX.Element {

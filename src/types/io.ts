@@ -1,6 +1,9 @@
 import type { CutType } from './engine';
 import type { Snapshot } from './snapshot';
 
+/** An untrusted snapshot payload (from storage or an imported file) being migrated. */
+export type RawSnapshot = Record<string, unknown>;
+
 export interface ExportRoomInfo {
   width: number;
   depth: number;

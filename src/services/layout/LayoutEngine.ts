@@ -3,6 +3,9 @@ import { bandIntervals } from '../../domain/geometry';
 import { plankShape } from '../../domain/plankShape';
 import { evaluate } from '../../domain/ivOverride';
 import { resolveReuse } from './reuseResolver';
+import { rowWidths } from './rowDistribution';
+import { projectBlocks } from './blockProjection';
+import { rowEnds, onWall, nearU } from './bevels';
 import type {
   Block,
   Cut,
@@ -49,28 +52,11 @@ export class LayoutEngine {
     // Rows tile the full V; an out-of-square wall is expressed by the polygon
     // (`polyLay`) and clipped per row via `bandIntervals`, not by narrowing rows.
     const Vw = V;
-    const n = Math.floor(Vw / W);
-    const rest = Vw - n * W;
-    const widths: number[] =
-      rest < EPS
-        ? Array(n).fill(W)
-        : sym
-          ? [(W + rest) / 2, ...Array(Math.max(n - 1, 0)).fill(W), (W + rest) / 2]
-          : [...Array(n).fill(W), rest];
+    const widths: number[] = rowWidths(Vw, W, sym);
 
     // Blocks projected into the (u, v) laying frame — normalised by the polygon
     // origin so they line up with `polyLay` (which starts at the bbox min).
-    const bs = blocks.map((b) => {
-      const bx = b.x - originX;
-      const by = b.y - originY;
-      const ax = (uHoriz ? bx : by) - gap;
-      const av = (uHoriz ? by : bx) - gap;
-      const lu = uHoriz ? b.w : b.h;
-      const lv = uHoriz ? b.h : b.w;
-      const u0 = flipU ? U - (ax + lu) : ax;
-      const v0 = flipV ? V - (av + lv) : av;
-      return { u0, u1: u0 + lu, v0, v1: v0 + lv };
-    });
+    const bs = projectBlocks(blocks, U, V, gap, originX, originY, uHoriz, flipU, flipV);
 
     // A cut piece is worth it only if it either uses a full plank or trims off
     // enough to leave a reusable off-cut — never shaves off < MIN_TRIM to waste.
@@ -164,12 +150,7 @@ export class LayoutEngine {
       // angle. The plank is rendered by OVERSHOOTING to the furthest reach and
       // letting the floor clipPath trim the exact shape — so any corner/notch
       // fills with no gap, while the popover reads the shift for the bevel angle.
-      const ends0 = bandIntervals(polyLay, v0, v0, U).flat();
-      const ends1 = bandIntervals(polyLay, v1, v1, U).flat();
-      const onWall = (x: number): boolean =>
-        wallSpans.some(([a2, c2]) => Math.abs(a2 - x) < EPS || Math.abs(c2 - x) < EPS);
-      const nearU = (arr: number[], x: number): number =>
-        arr.length ? arr.reduce((b, u2) => (Math.abs(u2 - x) < Math.abs(b - x) ? u2 : b), arr[0]) : x;
+      const { ends0, ends1 } = rowEnds(polyLay, v0, v1, U);
 
       // Laid row: replay its frozen geometry instead of recomputing. Its planks
       // never change; only the still-open rows below adapt. Uncovered floor
@@ -224,8 +205,8 @@ export class LayoutEngine {
         if (total < MIN - EPS) forced++;
         // Where this interval's ends meet the wall, read at the row's v0 and v1
         // borders (not just the centreline). `onWall` excludes block edges.
-        const aWall = onWall(a);
-        const cWall = onWall(c);
+        const aWall = onWall(wallSpans, a);
+        const cWall = onWall(wallSpans, c);
         const aC0 = aWall ? nearU(ends0, a) : a;
         const aC1 = aWall ? nearU(ends1, a) : a;
         const cC0 = cWall ? nearU(ends0, c) : c;

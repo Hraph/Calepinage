@@ -4,6 +4,7 @@ import { ExportService } from '../../services/ExportService';
 import { useLayout } from '../../hooks/useLayout';
 import { useIsMobile } from '../../hooks/useResponsive';
 import { usePlanStore, type PlanTool } from '../../store/usePlanStore';
+import type { Item } from '../../types/planProps';
 
 const importer = new ImportService();
 const exporter = new ExportService();
@@ -45,11 +46,6 @@ function Icon({ name }: { name: string }): JSX.Element {
     </svg>
   );
 }
-
-type Item =
-  | { kind: 'tool'; tool: PlanTool; icon: string; label: string }
-  | { kind: 'action'; id: string; icon: string; label: string }
-  | { kind: 'sep' };
 
 const ITEMS: Item[] = [
   { kind: 'tool', tool: 'select', icon: 'select', label: 'Sélection' },

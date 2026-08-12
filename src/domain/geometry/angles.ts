@@ -1,5 +1,5 @@
 import { signedArea } from './polygon';
-import type { Pt, Vertex } from '../../types/geometry';
+import type { Pt, Vertex, Constraint } from '../../types/geometry';
 
 /**
  * Interior angle (degrees) at `cur`, between edges `cur→prev` and `cur→next`.
@@ -17,11 +17,6 @@ export function interiorAngle(prev: Pt, cur: Pt, next: Pt, ccw = true): number {
   if (reflex) deg = 360 - deg;
   return deg;
 }
-
-/** A constraint the dragged vertex must lie on: an infinite line, or a circle. */
-type Constraint =
-  | { kind: 'line'; ax: number; ay: number; dx: number; dy: number } // through (ax,ay), unit dir (dx,dy)
-  | { kind: 'circle'; cx: number; cy: number; r: number };
 
 /** Closest point of `p` on a constraint. */
 function project(p: Pt, c: Constraint): Pt {

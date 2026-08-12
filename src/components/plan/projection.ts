@@ -1,10 +1,8 @@
 import type { LayoutResult } from '../../types/engine';
+import type { Px } from '../../types/planView';
 
 /** Base stroke unit of the plan, in SVG user units. */
 export const SC = 3;
-
-/** Projects a laying-frame point (u, v) to plan coordinates (x, y). */
-export type Px = (u: number, v: number) => [number, number];
 
 export function makePx(d: LayoutResult): Px {
   return (u, v) => {
@@ -12,6 +10,14 @@ export function makePx(d: LayoutResult): Px {
     const b = d.flipV ? d.V - v : v;
     return d.uHoriz ? [d.gap + a, d.gap + b] : [d.gap + b, d.gap + a];
   };
+}
+
+/** Maps a client (screen) point to the SVG's user-space coordinates. */
+export function screenToMM(svg: SVGSVGElement, e: { clientX: number; clientY: number }): DOMPoint {
+  const p = svg.createSVGPoint();
+  p.x = e.clientX;
+  p.y = e.clientY;
+  return p.matrixTransform(svg.getScreenCTM()!.inverse());
 }
 
 /** Inverse of the u-axis projection, for pointer-driven trame drags. */

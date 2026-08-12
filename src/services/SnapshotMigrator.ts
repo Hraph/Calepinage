@@ -2,8 +2,7 @@ import { SNAPSHOT_VERSION } from '../domain/constants';
 import type { Block, Row, RowOverrides, StockCut } from '../types/engine';
 import type { StoredGeometry } from '../types/geometry';
 import type { Snapshot } from '../types/snapshot';
-
-type RawSnapshot = Record<string, unknown>;
+import type { RawSnapshot } from '../types/io';
 
 /** French → English rename of the form field keys stored in `f`/`b` (v8 → v9). */
 const FIELD_RENAMES: Record<string, string> = {

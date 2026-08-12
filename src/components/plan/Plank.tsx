@@ -1,34 +1,6 @@
-import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { SC } from './projection';
-import type { CutFlag } from '../../domain/cutQuality';
-
-export interface PlankProps {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  tone: string;
-  dataKey: string;
-  selected: boolean;
-  /** Row validated as laid ("posé") — tinted green and pinned. */
-  laid: boolean;
-  /** Row validated by hand but stock-neutral — tinted amber and pinned. */
-  validated: boolean;
-  ripped: boolean;
-  reuse: boolean;
-  /** Cut from a user-supplied physical stock off-cut — distinct tint + code. */
-  stockReuse: boolean;
-  /** Off-cut code shown for a stock reuse (e.g. "S02"). */
-  code?: string | null;
-  /** Show the ↻ glyph in the centre (reuse without per-plank labels). */
-  showReuseSymbol: boolean;
-  /** Quality breach (small/narrow cut) — tinted red when set. */
-  flag?: CutFlag;
-  /** SVG polygon points for a bevelled (slanted-wall) cut; rect when absent. */
-  points?: string;
-  onSelect: () => void;
-  onEdit: (e: MouseEvent) => void;
-}
+import type { PlankProps } from '../../types/planProps';
 
 /** A single plank segment: base rect/polygon + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {

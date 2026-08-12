@@ -1,21 +1,5 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
 import { SC } from './projection';
-
-export interface PhaseHandleProps {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  hitX: number;
-  hitY: number;
-  hitW: number;
-  hitH: number;
-  dataKey: string;
-  color: string;
-  /** Locked (laid) rows show a ✓ and cannot be dragged. */
-  locked: boolean;
-  onStart: (e: ReactPointerEvent) => void;
-}
+import type { PhaseHandleProps } from '../../types/planProps';
 
 /** The draggable bar marking a row's first end-joint. */
 export function PhaseHandle(props: PhaseHandleProps): JSX.Element {

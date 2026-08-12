@@ -1,8 +1,5 @@
 import { EPS } from '../constants';
-import type { Pt } from '../../types/geometry';
-
-/** A covered interval along the u axis (mm). */
-export type Span = [number, number];
+import type { Pt, Span } from '../../types/geometry';
 
 /** Axis-aligned bounding box of a polygon. */
 export function bbox(poly: Pt[]): {

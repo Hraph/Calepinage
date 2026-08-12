@@ -5,3 +5,7 @@ export type { Pillar } from './Pillar';
 export type { LayFrame } from './LayFrame';
 export type { RoomGeometry } from './RoomGeometry';
 export type { StoredGeometry } from './StoredGeometry';
+export type { Span } from './Span';
+export type { SnapOpts } from './SnapOpts';
+export type { Constraint } from './Constraint';
+export type { Driver, SolveOpts, SolveResult, DistC, AngleC } from './solver';

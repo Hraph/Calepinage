@@ -1,28 +1,11 @@
 import { LayoutEngine } from '../services/layout/LayoutEngine';
-import { analyzeCuts, type CutMetrics } from './cutQuality';
-import { toEngineState, type GeometryInput } from './engineState';
+import { analyzeCuts } from './cutQuality';
+import { toEngineState } from './engineState';
 import type { Block, Row, RowOverrides } from '../types/engine';
 import type { PlanForm } from '../types/form';
-
-/**
- * The subset of the form the optimizer may change: it only *slides* the pattern
- * (joint mode, offset fraction, seed). The starting wall — which fixes the
- * first/ripped row side and the plank orientation — is left untouched.
- */
-export type OptPatch = Pick<PlanForm, 'mode' | 'offsetFrac' | 'seed'>;
-
-export interface OptReport {
-  /** Metrics of the current (baseline) placement. */
-  before: CutMetrics;
-  /** Metrics of the best placement found (equals `before` when none improves). */
-  after: CutMetrics;
-  /** True when a strictly better placement than the baseline was found. */
-  improved: boolean;
-  /** Form patch to apply for the best placement, or null when none improves. */
-  patch: OptPatch | null;
-  /** Number of candidate placements compared. */
-  evaluated: number;
-}
+import type { CutMetrics } from '../types/cut';
+import type { GeometryInput } from '../types/engineState';
+import type { OptPatch, OptReport } from '../types/optimize';
 
 const engine = new LayoutEngine();
 /** Constant-offset fractions offered by the UI (see PoseControls). */

@@ -1,20 +1,9 @@
 import { EPS } from '../../domain/constants';
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
-import type { LayoutResult } from '../../types/engine';
-import { SC, type Px } from './projection';
-
-interface DimensionsProps {
-  d: LayoutResult;
-  px: Px;
-}
-
-interface Group {
-  w: number;
-  n: number;
-  v0: number;
-  v1: number;
-}
+import type { DimensionsProps } from '../../types/planProps';
+import type { Group } from '../../types/planView';
+import { SC } from './projection';
 
 /** Non-interactive measurement overlay: centre arrow, row widths, room cotes. */
 export function Dimensions({ d, px }: DimensionsProps): JSX.Element {

@@ -1,7 +1,5 @@
 import { fmt } from './format';
-
-/** Display unit for all lengths. The engine always stores millimetres. */
-export type Unit = 'mm' | 'cm';
+import type { Unit } from '../types/units';
 
 /** mm per one display unit. */
 const FACTOR: Record<Unit, number> = { mm: 1, cm: 10 };

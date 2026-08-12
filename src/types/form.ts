@@ -1,5 +1,5 @@
 import type { Mode } from './engine';
-import type { Unit } from '../utils/units';
+import type { Unit } from './units';
 
 /**
  * Typed form state held in the store — every user-facing input of the plan.

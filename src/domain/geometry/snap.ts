@@ -1,17 +1,4 @@
-import type { Pt } from '../../types/geometry';
-
-export interface SnapOpts {
-  /** Snap to the grid. */
-  grid: boolean;
-  /** Grid step (mm). */
-  gridStep: number;
-  /** Snap to nearby vertices (magnet). */
-  magnet: boolean;
-  /** Candidate vertices to snap onto. */
-  vertices?: Pt[];
-  /** Magnet capture distance (mm). */
-  magnetDist?: number;
-}
+import type { Pt, SnapOpts } from '../../types/geometry';
 
 /**
  * Snap a point: vertex magnet takes priority (within `magnetDist`), otherwise
