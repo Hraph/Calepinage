@@ -5,6 +5,7 @@ import { fmtLen } from '../../utils/units';
 import { Duo } from '../ui/primitives';
 import { Backdrop, Modal } from './stock.styles';
 import { StockRow } from './StockRow';
+import { CheckField } from './fields';
 
 /** Modal to enter and track the user's physical stock of reusable off-cuts. */
 export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
@@ -45,6 +46,8 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
           ajustement (à ajustement égal, le stock passe avant), et uniquement dans les rangs non
           verrouillés.
         </div>
+
+        <CheckField field="avoidSelfReuse" id="avoidSelfReuse" label="Chute réemployée seulement dans un rang suivant" />
 
         {stock.length === 0 && (
           <div style={{ fontSize: 12, color: 'var(--dim)', padding: '10px 0' }}>

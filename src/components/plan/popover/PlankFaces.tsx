@@ -74,8 +74,18 @@ export function PlankFaces({ piece }: { piece: Piece }): JSX.Element {
   const vertical = f.left.kind === 'long';
   const B: Rect = vertical ? { x: 84, y: 46, w: 32, h: 108 } : { x: 46, y: 84, w: 108, h: 32 };
   const sides: Side[] = ['top', 'bottom', 'left', 'right'];
+  // Crop the viewBox tight to the drawn content (the square 200×200 frame left the
+  // plank tiny in a sea of empty space): a horizontal plank keeps the full width
+  // but trims the vertical margins, a vertical plank does the opposite. `overflow:
+  // visible` lets the outer end labels spill past the crop instead of clipping.
+  const viewBox = vertical ? '40 0 120 200' : '0 50 200 100';
   return (
-    <svg viewBox="0 0 200 200" style={{ width: '100%', display: 'block' }} role="img" aria-label="Bouts de la lame">
+    <svg
+      viewBox={viewBox}
+      style={{ width: '100%', maxWidth: vertical ? 150 : '100%', margin: '0 auto', display: 'block', overflow: 'visible' }}
+      role="img"
+      aria-label="Bouts de la lame"
+    >
       <rect x={B.x} y={B.y} width={B.w} height={B.h} fill="var(--oak-a)" stroke="var(--rule)" strokeWidth={1.5} />
       {sides.map((s) => {
         const e = f[s];

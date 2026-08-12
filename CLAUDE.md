@@ -61,6 +61,15 @@ Plan JSON I/O (build/download/copy/share/import) is shared between the export pa
 
 **All `type`/`interface` declarations live under `src/types/`** — this is an enforced convention. Modules import their types (including component prop types and store types) from `src/types/...`; do not declare exported/shared types inside feature files. `src/types/geometry/` uses one-concept-per-file with a barrel `index.ts`.
 
+### Styling
+
+Component styling uses **`@emotion/styled`** — prefer styled components over inline `style={{…}}` objects. Conventions:
+
+- **Co-locate** styled components in a sibling `*.styles.ts` per feature (e.g. `config/config.styles.ts`, `nav/StepBar.styles.ts`, `takeoff/takeoff.styles.ts`, `controls/stock.styles.ts`, `pages/SimulatorPage.styles.ts`). The component file imports its presentational pieces from there and stays about markup/logic.
+- **Shared, cross-feature primitives** live in `src/components/ui/primitives.ts` (`Label`, `Duo`, `RightValue`, `CheckRow`, `Row`, `Metre`, …). Reuse these instead of re-declaring the same box.
+- **Theme tokens are CSS variables** (`--ground`, `--panel`, `--cote`, `--oak-*`, …) defined in `src/styles.css`; reference them as `var(--…)` inside styled templates. `styles.css` also keeps the base **raw-element** rules (native `input`/`select`/`button`/`textarea`, `fieldset`) and the plan-editor interaction utility classes (`.pk`, `.blk`, `.hdl`, `.ph`, `.flag`, `.ok`) that are targeted from Konva markup, injected HTML strings and tests — do not port those to emotion.
+- The Konva canvas can't use CSS variables (it paints on `<canvas>`), so its colours stay duplicated as JS in `canvas/canvasTheme.ts` — see the Dual-mode plan editor note.
+
 ### Persistence, sharing, versioned snapshots
 
 - `usePersistence()` (`src/hooks/usePersistence.ts`) restores once on mount then debounced-autosaves; it gates saves on `store.loading` to avoid clobbering during restore.

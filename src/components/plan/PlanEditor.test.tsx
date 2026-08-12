@@ -22,9 +22,9 @@ describe('PlanEditor', () => {
 
     // popover appeared with the per-plank editor
     expect(screen.getByText(/taille des lames \(mm\)/)).toBeInTheDocument();
-    expect(screen.getByText(/lame 1/)).toBeInTheDocument();
+    expect(screen.getByText(/lame 1 ·/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Poser le rang ✓'));
+    fireEvent.click(screen.getByText('Poser ✓'));
     // the row's full geometry is frozen under its name
     expect(usePlanStore.getState().laid[name]).toBeTruthy();
     expect(usePlanStore.getState().laid[name].pieces).toHaveLength(d.rows[0].pieces.length);

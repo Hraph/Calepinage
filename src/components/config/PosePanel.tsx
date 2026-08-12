@@ -4,7 +4,7 @@ import { CheckField } from '../controls/fields';
 import { BenchTable } from '../takeoff/BenchTable';
 import { Metre } from '../takeoff/takeoff.styles';
 import { OptimizePanel } from '../controls/OptimizePanel';
-import { Label, RightValue } from '../ui/primitives';
+import { CheckRow, Label, RightValue } from '../ui/primitives';
 import { Disc, MotifCards, PanelHead, Seed } from './config.styles';
 import { MotifCard } from './MotifCard';
 import { MOTIFS, matchMotif, type Motif } from './motifs';
@@ -62,6 +62,16 @@ export function PosePanel(): JSX.Element {
       <Disc>
         <summary>⚙ Réglages avancés</summary>
         <CheckField field="sym" id="sym" label="Répartition symétrique en largeur" />
+        {/* Inverse of the `avoidSelfReuse` flag: checked = allow reusing an off-cut in the same row. */}
+        <CheckRow>
+          <input
+            type="checkbox"
+            id="self-reuse"
+            checked={!form.avoidSelfReuse}
+            onChange={(e) => setField('avoidSelfReuse', !e.target.checked)}
+          />
+          <label htmlFor="self-reuse">Réemploi d'une chute possible dans le même rang</label>
+        </CheckRow>
       </Disc>
 
       <Metre>

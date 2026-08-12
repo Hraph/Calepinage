@@ -12,7 +12,7 @@ import type { PlankEditorPopoverProps } from '../../../types/planProps';
  * middle boards staying full-length). Always offers the Pose/Unlock toggle,
  * which freezes (or releases) the row's full geometry.
  */
-export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPopoverProps): JSX.Element | null {
+export function PlankEditorPopover({ d, editKey, piece, pieceIdx, onClose }: PlankEditorPopoverProps): JSX.Element | null {
   const adjustStep = usePlanStore((s) => s.form.adjustStep);
   const unit = usePlanStore((s) => s.form.unit);
   const isLaid = usePlanStore((s) => !!s.laid[editKey]);
@@ -46,14 +46,23 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 12, letterSpacing: '.08em', color: 'var(--chalk)' }}>{row.name}</span>
+        <span style={{ fontSize: 12, letterSpacing: '.08em', color: 'var(--chalk)' }}>
+          {row.name} {ivx} · lame {pieceIdx + 1}
+        </span>
         <button onClick={onClose} style={{ padding: '2px 7px', borderColor: 'var(--rule)', color: 'var(--dim)' }}>
           ×
         </button>
       </div>
 
-      <PlankFaces piece={piece} />
+      {/* Lead with the textual summary (length + provenance), then the two
+          schematics grouped and labelled, then the size editor below. */}
       <PieceInfo piece={piece} L={d.L} rowName={row.name} />
+
+      <div style={{ fontSize: 11, color: 'var(--dim)', margin: '0 0 2px' }}>Bouts de la lame</div>
+      <div style={{ margin: '0 0 8px' }}>
+        <PlankFaces piece={piece} />
+      </div>
+
       <CutDiagram piece={piece} d={d} row={row} />
 
       {editable && iv && (
@@ -120,6 +129,8 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         </div>
       )}
 
+      <hr style={{ border: 'none', borderTop: '1px solid var(--rule)', margin: '8px 0' }} />
+
       <label
         style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 11, color: 'var(--cote)', margin: '0 0 6px', cursor: 'pointer' }}
       >
@@ -131,11 +142,23 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         <Duo style={{ marginTop: 3 }}>
           <button
             onClick={() => toggleLock(row)}
-            style={isLaid ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
+            style={{
+              whiteSpace: 'nowrap',
+              ...(isLaid
+                ? { borderColor: 'var(--flag)', color: 'var(--flag)' }
+                : { background: 'var(--ok)', borderColor: 'var(--ok)', color: 'var(--ground)', fontWeight: 700 }),
+            }}
           >
-            {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
+            {isLaid ? 'Déverrouiller' : 'Poser ✓'}
           </button>
-          {editable && iv && <button onClick={() => resetInterval(iv.key)}>Réinitialiser</button>}
+          {editable && iv && (
+            <button
+              onClick={() => resetInterval(iv.key)}
+              style={{ borderColor: 'var(--rule)', color: 'var(--dim)' }}
+            >
+              Réinitialiser
+            </button>
+          )}
         </Duo>
       )}
     </div>

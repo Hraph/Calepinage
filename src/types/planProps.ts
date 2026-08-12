@@ -69,6 +69,8 @@ export interface PlankEditorPopoverProps {
   editKey: string;
   /** The double-clicked plank, for the end-profile schematic. */
   piece: Piece;
+  /** Index of the clicked plank within its row (0-based). */
+  pieceIdx: number;
   onClose: () => void;
 }
 

@@ -6,9 +6,7 @@ import { usePlanStore } from '../store/usePlanStore';
 import { HistoryControls } from '../components/controls/HistoryControls';
 import { StepBar } from '../components/nav/StepBar';
 import { ConfigStep } from '../components/config/ConfigStep';
-import { StockPanel } from '../components/controls/StockPanel';
 import { PlanEditor } from '../components/plan/PlanEditor';
-import { Progress } from '../components/takeoff/Progress';
 import { TakeoffTable } from '../components/takeoff/TakeoffTable';
 import { Notes } from '../components/takeoff/Notes';
 import { StockReuseTable } from '../components/takeoff/StockReuseTable';
@@ -40,8 +38,6 @@ export function SimulatorPage(): JSX.Element {
         {mode === 'result' && (
           <>
             <PlanEditor d={d} />
-            <StockPanel />
-            <Progress d={d} />
             <Metre>
               <h2>Métré</h2>
               <MetreCols>
