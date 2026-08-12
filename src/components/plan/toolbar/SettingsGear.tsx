@@ -15,6 +15,7 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
   const setField = usePlanStore((s) => s.setField);
   const rowNums = usePlanStore((s) => s.rowNums);
   const setRowNums = usePlanStore((s) => s.setRowNums);
+  const lbls = usePlanStore((s) => s.form.lbls);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -93,6 +94,15 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
                   onChange={(e) => setRowNums(e.target.checked)}
                 />
                 <label htmlFor="gear-rownums">Afficher les numéros de rangs</label>
+              </div>
+              <div className="chk">
+                <input
+                  type="checkbox"
+                  id="gear-lbls"
+                  checked={lbls}
+                  onChange={(e) => setField('lbls', e.target.checked)}
+                />
+                <label htmlFor="gear-lbls">Coter chaque lame + liste de coupes</label>
               </div>
             </>
           )}

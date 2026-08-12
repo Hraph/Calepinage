@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLayout } from '../../hooks/useLayout';
 import { usePlanStore } from '../../store/usePlanStore';
+import { CheckField } from './fields';
 import { StockModal } from './StockModal';
 
 /** Sidebar entry point for the physical off-cut stock: summary + modal trigger. */
@@ -21,6 +22,7 @@ export function StockPanel(): JSX.Element {
       <button style={{ width: '100%' }} onClick={() => setOpen(true)}>
         Gérer les chutes pré-existantes
       </button>
+      <CheckField field="avoidSelfReuse" id="avoidSelfReuse" label="Chute réemployée seulement dans un rang suivant" />
       {open && <StockModal onClose={() => setOpen(false)} />}
     </fieldset>
   );

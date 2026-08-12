@@ -59,8 +59,6 @@ export function PosePanel(): JSX.Element {
       <details className="config-disc">
         <summary>⚙ Réglages avancés</summary>
         <CheckField field="sym" id="sym" label="Répartition symétrique en largeur" />
-        <CheckField field="avoidSelfReuse" id="avoidSelfReuse" label="Chute réemployée seulement dans un rang suivant" />
-        <CheckField field="lbls" id="lbls" label="Coter chaque lame + liste de coupes" />
       </details>
 
       <div className="metre config-bench">
