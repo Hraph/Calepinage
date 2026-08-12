@@ -5,6 +5,11 @@ import { bbox } from '../../../domain/geometry';
 import type { Pt, Vertex } from '../../../types/geometry';
 import type { Size } from '../../../types/planView';
 
+/** Zoom (px per mm) bounds shared by the buttons, the slider and pinch. */
+export const ZOOM_MIN = 0.01;
+export const ZOOM_MAX = 1.5;
+const clampScale = (s: number): number => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, s));
+
 export interface Viewport {
   size: Size;
   scale: number;
@@ -16,8 +21,10 @@ export interface Viewport {
   /** Cursor position in world coordinates, or null if off-stage. */
   world: () => Pt | null;
   fit: (sz: Size) => void;
+  /** Zoom by a multiplicative factor about the canvas centre. */
   zoom: (f: number) => void;
-  onWheel: (e: KonvaEventObject<WheelEvent>) => void;
+  /** Zoom to an absolute scale about the canvas centre (for the slider). */
+  setZoom: (ns: number) => void;
   pinchZoom: (e: KonvaEventObject<TouchEvent>) => void;
   /** Forget the previous pinch frame (call on pointer up / pinch abort). */
   resetPinch: () => void;
@@ -47,7 +54,7 @@ export function useCanvasViewport(
 
   const fit = (sz: Size): void => {
     const b = bbox(verts);
-    const sc = Math.min(sz.w / (b.w * 1.35 || 1), sz.h / (b.h * 1.35 || 1)) || 0.1;
+    const sc = clampScale(Math.min(sz.w / (b.w * 1.35 || 1), sz.h / (b.h * 1.35 || 1)) || 0.1);
     setScale(sc);
     setPos({ x: sz.w / 2 - (b.minX + b.w / 2) * sc, y: sz.h / 2 - (b.minY + b.h / 2) * sc });
   };
@@ -75,24 +82,16 @@ export function useCanvasViewport(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size]);
 
-  const zoom = (f: number): void => {
+  /** Zoom about the canvas centre, keeping that world point fixed. */
+  const setZoom = (ns0: number): void => {
+    const ns = clampScale(ns0);
     const cx = (size.w / 2 - pos.x) / scale;
     const cy = (size.h / 2 - pos.y) / scale;
-    const ns = scale * f;
     setScale(ns);
     setPos({ x: size.w / 2 - cx * ns, y: size.h / 2 - cy * ns });
   };
 
-  const onWheel = (e: KonvaEventObject<WheelEvent>): void => {
-    e.evt.preventDefault();
-    const stage = stageRef.current;
-    const pointer = stage?.getPointerPosition();
-    if (!pointer) return;
-    const mouseTo = { x: (pointer.x - pos.x) / scale, y: (pointer.y - pos.y) / scale };
-    const ns = e.evt.deltaY > 0 ? scale / 1.12 : scale * 1.12;
-    setScale(ns);
-    setPos({ x: pointer.x - mouseTo.x * ns, y: pointer.y - mouseTo.y * ns });
-  };
+  const zoom = (f: number): void => setZoom(scale * f);
 
   /** Two-finger pinch: zoom about the touch midpoint (mirrors onWheel's math). */
   const pinchZoom = (e: KonvaEventObject<TouchEvent>): void => {
@@ -106,7 +105,7 @@ export function useCanvasViewport(
     const rect = stage.container().getBoundingClientRect();
     const mid = { x: (t0.clientX + t1.clientX) / 2 - rect.left, y: (t0.clientY + t1.clientY) / 2 - rect.top };
     const worldPt = { x: (mid.x - pos.x) / scale, y: (mid.y - pos.y) / scale };
-    const ns = scale * (dist / prev);
+    const ns = clampScale(scale * (dist / prev));
     setScale(ns);
     setPos({ x: mid.x - worldPt.x * ns, y: mid.y - worldPt.y * ns });
   };
@@ -115,5 +114,5 @@ export function useCanvasViewport(
     pinchRef.current = null;
   };
 
-  return { size, scale, pos, setPos, setScale, wpx, world, fit, zoom, onWheel, pinchZoom, resetPinch };
+  return { size, scale, pos, setPos, setScale, wpx, world, fit, zoom, setZoom, pinchZoom, resetPinch };
 }

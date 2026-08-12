@@ -56,7 +56,7 @@ export function PlanCanvas(): JSX.Element {
   const ccw = signedArea(verts) > 0;
 
   const viewport = useCanvasViewport(wrapRef, stageRef, verts);
-  const { size, scale, pos, wpx, zoom, fit, onWheel } = viewport;
+  const { size, scale, pos, wpx, zoom, setZoom, fit } = viewport;
   const { hover, edit, val, setVal, setEdit, applyEdit, measure, onDown, onMove, onUp } = usePlanInteraction(
     viewport,
     stageRef,
@@ -89,7 +89,6 @@ export function PlanCanvas(): JSX.Element {
         y={pos.y}
         scaleX={scale}
         scaleY={scale}
-        onWheel={onWheel}
         onMouseDown={onDown}
         onMouseMove={onMove}
         onMouseUp={onUp}
@@ -165,6 +164,7 @@ export function PlanCanvas(): JSX.Element {
         setEdit={setEdit}
         makeWallHorizontal={makeWallHorizontal}
         zoom={zoom}
+        setZoom={setZoom}
         fit={fit}
         removeBlock={removeBlock}
         setSelObstacle={setSelObstacle}

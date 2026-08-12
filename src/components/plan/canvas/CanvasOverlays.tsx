@@ -25,6 +25,7 @@ export function CanvasOverlays({
   setEdit,
   makeWallHorizontal,
   zoom,
+  setZoom,
   fit,
   removeBlock,
   setSelObstacle,
@@ -49,6 +50,7 @@ export function CanvasOverlays({
   setEdit: (e: Edit | null) => void;
   makeWallHorizontal: (ref: number) => void;
   zoom: (f: number) => void;
+  setZoom: (ns: number) => void;
   fit: (sz: Size) => void;
   removeBlock: (id: number) => void;
   setSelObstacle: (id: number | null) => void;
@@ -74,7 +76,7 @@ export function CanvasOverlays({
         />
       )}
 
-      <ZoomControls coarse={coarse} size={size} zoom={zoom} fit={fit} />
+      <ZoomControls coarse={coarse} size={size} scale={scale} zoom={zoom} setZoom={setZoom} fit={fit} />
 
       {obstacle && (
         <DeleteHandleButton
