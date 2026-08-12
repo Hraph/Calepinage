@@ -57,11 +57,10 @@ export const StepTitle = styled.span`
   &[data-active='true'] {
     color: #eaf2f6;
   }
-  /* Narrow screens can't fit any title + the action cluster without clipping the
-     last step dot: drop the labels entirely (the highlighted dot + the page's own
-     "Configuration / Résultat…" heading already say which step you're on). */
+  /* On mobile the label is the short form (Plan / Pose / Résultat) so all three
+     numbered steps + the share button fit without clipping. */
   @media (max-width: 719px) {
-    display: none;
+    font-size: 11px;
   }
 `;
 

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
 import { useExportImport } from '../../hooks/useExportImport';
+import { useMediaQuery } from '../../hooks/useResponsive';
 import { ToolbarIcon } from '../plan/toolbar/ToolbarIcon';
 import { ExportImportMenu } from '../controls/ExportImportMenu';
 import {
@@ -19,10 +20,10 @@ import {
 } from './StepBar.styles';
 import type { PlanMode } from '../../types/plan';
 
-const STEPS: { mode: PlanMode; icon: string; title: string; sub: string }[] = [
-  { mode: 'plan', icon: 'step-plan', title: 'Plan', sub: 'Pièce et obstacles' },
-  { mode: 'pose', icon: 'step-pose', title: 'Réglage de la pose', sub: 'Matériau et pose' },
-  { mode: 'result', icon: 'step-result', title: 'Résultat', sub: 'Plan et chiffrage' },
+const STEPS: { mode: PlanMode; icon: string; title: string; short: string; sub: string }[] = [
+  { mode: 'plan', icon: 'step-plan', title: 'Plan', short: 'Plan', sub: 'Pièce et obstacles' },
+  { mode: 'pose', icon: 'step-pose', title: 'Réglage de la pose', short: 'Pose', sub: 'Matériau et pose' },
+  { mode: 'result', icon: 'step-result', title: 'Résultat', short: 'Résultat', sub: 'Plan et chiffrage' },
 ];
 
 /** The 3-step wizard navigation bar + export/share/fullscreen action cluster. */
@@ -31,6 +32,10 @@ export function StepBar({ fullscreenTarget }: { fullscreenTarget: React.RefObjec
   const setMode = usePlanStore((s) => s.setMode);
   const { shareUrl } = useExportImport();
   const [copied, setCopied] = useState(false);
+  // On phones the dots become numbered "1·2·3 + short label" steps (so it reads as
+  // a wizard you tap through), and the fullscreen/export actions — inert or
+  // superfluous on mobile — are hidden, leaving room for the labels.
+  const compact = useMediaQuery('(max-width: 719px)');
 
   const onShare = async (): Promise<void> => {
     try {
@@ -62,10 +67,14 @@ export function StepBar({ fullscreenTarget }: { fullscreenTarget: React.RefObjec
               onClick={() => setMode(s.mode)}
             >
               <StepDot data-active={mode === s.mode}>
-                <ToolbarIcon name={s.icon} />
+                {compact ? (
+                  <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{i + 1}</span>
+                ) : (
+                  <ToolbarIcon name={s.icon} />
+                )}
               </StepDot>
               <StepText>
-                <StepTitle data-active={mode === s.mode}>{s.title}</StepTitle>
+                <StepTitle data-active={mode === s.mode}>{compact ? s.short : s.title}</StepTitle>
                 <StepSub>{s.sub}</StepSub>
               </StepText>
             </Step>
@@ -74,7 +83,7 @@ export function StepBar({ fullscreenTarget }: { fullscreenTarget: React.RefObjec
       </Steps>
 
       <Actions>
-        <ExportImportMenu />
+        {!compact && <ExportImportMenu />}
         <ShareWrap>
           <ActionBtn
             type="button"
@@ -86,9 +95,11 @@ export function StepBar({ fullscreenTarget }: { fullscreenTarget: React.RefObjec
           </ActionBtn>
           {copied && <Toast>Lien copié ✓</Toast>}
         </ShareWrap>
-        <ActionBtn type="button" aria-label="Plein écran" onClick={onFullscreen}>
-          <ToolbarIcon name="fullscreen" />
-        </ActionBtn>
+        {!compact && (
+          <ActionBtn type="button" aria-label="Plein écran" onClick={onFullscreen}>
+            <ToolbarIcon name="fullscreen" />
+          </ActionBtn>
+        )}
       </Actions>
     </Bar>
   );
