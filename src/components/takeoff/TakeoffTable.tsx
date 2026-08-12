@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { EPS, MIN_BOUT } from '../../domain/constants';
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
+import { Row } from './takeoff.styles';
 import type { LayoutResult } from '../../types/engine';
 
 /** The "Métré" summary table. */
@@ -65,10 +66,10 @@ export function TakeoffTable({ d }: { d: LayoutResult }): JSX.Element {
   return (
     <>
       {rows.map(([k, v], i) => (
-        <div className="row" key={i}>
+        <Row key={i}>
           <span>{k}</span>
           <span>{v}</span>
-        </div>
+        </Row>
       ))}
     </>
   );

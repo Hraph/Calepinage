@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ImportError } from '../../services/ImportService';
 import { useExportImport } from '../../hooks/useExportImport';
+import { Duo } from '../ui/primitives';
 
 /** Export the plan to JSON (download / clipboard) and re-import a pasted one. */
 export function ExportImportPanel(): JSX.Element {
@@ -50,10 +51,10 @@ export function ExportImportPanel(): JSX.Element {
   return (
     <fieldset>
       <legend>Export / import</legend>
-      <div className="duo">
+      <Duo>
         <button onClick={onExport}>Exporter JSON</button>
         <button onClick={() => void onCopy()}>Copier</button>
-      </div>
+      </Duo>
       <button style={{ width: '100%', marginTop: 6 }} onClick={() => void onShare()}>
         Partager le lien
       </button>

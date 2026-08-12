@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlanStore } from '../../../store/usePlanStore';
 import type { Unit } from '../../../types/units';
+import { CheckRow, Label } from '../../ui/primitives';
 import { ToolbarIcon } from './ToolbarIcon';
 
 /**
@@ -71,14 +72,14 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
             boxShadow: '0 6px 20px rgba(0,0,0,.45)',
           }}
         >
-          <span className="lbl">Unité de longueur</span>
+          <Label>Unité de longueur</Label>
           <select value={unit} onChange={(e) => setField('unit', e.target.value as Unit)}>
             <option value="mm">Millimètres (mm)</option>
             <option value="cm">Centimètres (cm)</option>
           </select>
           {calepinage && (
             <>
-              <span className="lbl">Réglage du pas du slider de longueur (mm)</span>
+              <Label>Réglage du pas du slider de longueur (mm)</Label>
               {/* The adjustment step stays in mm (internal slide granularity). */}
               <select value={String(adjustStep)} onChange={(e) => setField('adjustStep', Number(e.target.value))}>
                 <option value="1">1 — au millimètre</option>
@@ -86,7 +87,7 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
                 <option value="10">10</option>
                 <option value="25">25</option>
               </select>
-              <div className="chk">
+              <CheckRow>
                 <input
                   type="checkbox"
                   id="gear-rownums"
@@ -94,8 +95,8 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
                   onChange={(e) => setRowNums(e.target.checked)}
                 />
                 <label htmlFor="gear-rownums">Afficher les numéros de rangs</label>
-              </div>
-              <div className="chk">
+              </CheckRow>
+              <CheckRow>
                 <input
                   type="checkbox"
                   id="gear-lbls"
@@ -103,7 +104,7 @@ export function SettingsGear({ calepinage = false }: { calepinage?: boolean }): 
                   onChange={(e) => setField('lbls', e.target.checked)}
                 />
                 <label htmlFor="gear-lbls">Coter chaque lame + liste de coupes</label>
-              </div>
+              </CheckRow>
             </>
           )}
         </div>

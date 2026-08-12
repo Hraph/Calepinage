@@ -1,3 +1,4 @@
+import { Card, CardCheck, CardDesc, CardTitle } from './config.styles';
 import { MotifGlyph } from './MotifGlyph';
 import type { Motif } from './motifs';
 
@@ -12,11 +13,11 @@ export function MotifCard({
   onSelect: () => void;
 }): JSX.Element {
   return (
-    <button type="button" className="config-card motif-card" data-active={selected} onClick={onSelect}>
-      {selected && <span className="config-card-check">✓</span>}
+    <Card type="button" data-active={selected} onClick={onSelect}>
+      {selected && <CardCheck>✓</CardCheck>}
       <MotifGlyph pattern={motif.mode === 'bal' ? 'bal' : (motif.offsetFrac ?? 0.5)} />
-      <span className="config-card-title">{motif.label}</span>
-      <span className="config-card-desc">{motif.desc}</span>
-    </button>
+      <CardTitle>{motif.label}</CardTitle>
+      <CardDesc>{motif.desc}</CardDesc>
+    </Card>
   );
 }

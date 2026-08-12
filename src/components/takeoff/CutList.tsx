@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { EPS } from '../../domain/constants';
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
+import { Duo } from '../ui/primitives';
+import { Metre } from './takeoff.styles';
 import type { CutType, LayoutResult, Piece } from '../../types/engine';
 
 const TY: Record<CutType, string> = {
@@ -99,12 +101,12 @@ export function CutList({ d }: { d: LayoutResult }): JSX.Element {
   );
 
   return (
-    <div className="metre">
-      <div className="duo" style={{ padding: 9 }}>
+    <Metre>
+      <Duo style={{ padding: 9 }}>
         {tabBtn('cuts', 'Coupes')}
         {tabBtn('offcuts', `Chutes${dead.length ? ` · ${dead.length} perdue${dead.length > 1 ? 's' : ''}` : ''}`)}
-      </div>
+      </Duo>
       <div dangerouslySetInnerHTML={{ __html: tab === 'cuts' ? cutsHtml : offcutsHtml }} />
-    </div>
+    </Metre>
   );
 }

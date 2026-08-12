@@ -1,3 +1,4 @@
+import { Card, CardBadge, CardCheck, CardGlyph, CardTitle } from './config.styles';
 import { fmtFormat, type PlankFormat } from './formats';
 
 /** One selectable plank-format card: a proportional plank glyph + dimensions. */
@@ -15,13 +16,13 @@ export function FormatCard({
   const gw = 62;
   const gh = Math.max(7, Math.min(18, gw * ratio * 3.2));
   return (
-    <button type="button" className="config-card" data-active={selected} onClick={onSelect}>
-      {selected && <span className="config-card-check">✓</span>}
-      <svg className="config-card-glyph" viewBox="0 0 100 30" aria-hidden>
+    <Card type="button" data-active={selected} onClick={onSelect}>
+      {selected && <CardCheck>✓</CardCheck>}
+      <CardGlyph viewBox="0 0 100 30" aria-hidden data-active={selected}>
         <rect x={(100 - gw) / 2} y={(30 - gh) / 2} width={gw} height={gh} rx={2} />
-      </svg>
-      <span className="config-card-title">{fmtFormat(format.plankL, format.plankW)}</span>
-      {format.courant && <span className="config-card-badge">✦ Courant</span>}
-    </button>
+      </CardGlyph>
+      <CardTitle>{fmtFormat(format.plankL, format.plankW)}</CardTitle>
+      {format.courant && <CardBadge>✦ Courant</CardBadge>}
+    </Card>
   );
 }

@@ -1,6 +1,15 @@
 import { usePlanStore } from '../../store/usePlanStore';
 import { PreviewSvg } from '../plan/svg/PreviewSvg';
 import { usePreviewLayout } from './usePreviewLayout';
+import {
+  Eyebrow,
+  Preview,
+  PreviewBadge,
+  PreviewFigs,
+  PreviewHead,
+  PreviewSvgFigure,
+  PreviewTitle,
+} from './config.styles';
 import { fmtFormat } from './formats';
 import { matchMotif } from './motifs';
 import type { LayoutResult } from '../../types/engine';
@@ -15,19 +24,19 @@ export function ConfigPreview({ d }: { d: LayoutResult }): JSX.Element {
   const motif = matchMotif(mode, offsetFrac);
 
   return (
-    <aside className="config-preview">
-      <div className="config-preview-head">
-        <span className="config-eyebrow">Échantillon indicatif</span>
-        <span className="config-preview-badge">{motif.label}</span>
-      </div>
-      <div className="config-preview-title">{fmtFormat(plankL, plankW)}</div>
+    <Preview>
+      <PreviewHead>
+        <Eyebrow>Échantillon indicatif</Eyebrow>
+        <PreviewBadge>{motif.label}</PreviewBadge>
+      </PreviewHead>
+      <PreviewTitle>{fmtFormat(plankL, plankW)}</PreviewTitle>
 
-      <figure className="config-preview-svg">
+      <PreviewSvgFigure>
         <PreviewSvg d={preview} />
         <figcaption>Aperçu du motif</figcaption>
-      </figure>
+      </PreviewSvgFigure>
 
-      <div className="config-preview-figs">
+      <PreviewFigs>
         <div>
           <span>Surface de la pièce</span>
           <b>{d.surf.toFixed(2)} m²</b>
@@ -44,7 +53,7 @@ export function ConfigPreview({ d }: { d: LayoutResult }): JSX.Element {
           <span>Coupes réemployées</span>
           <b>{d.reused}</b>
         </div>
-      </div>
-    </aside>
+      </PreviewFigs>
+    </Preview>
   );
 }

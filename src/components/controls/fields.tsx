@@ -1,5 +1,6 @@
 import { usePlanStore } from '../../store/usePlanStore';
 import { fromDisplay, fromDisplayExact, scale, toDisplay } from '../../utils/units';
+import { CheckRow } from '../ui/primitives';
 import type { BoolKeys, NumberFieldProps } from '../../types/fields';
 
 /** Scale a mm-valued bound/step prop into the active display unit. */
@@ -36,9 +37,9 @@ export function CheckField({ field, id, label }: { field: BoolKeys; id: string; 
   const checked = usePlanStore((s) => s.form[field]);
   const setField = usePlanStore((s) => s.setField);
   return (
-    <div className="chk">
+    <CheckRow>
       <input type="checkbox" id={id} checked={checked} onChange={(e) => setField(field, e.target.checked)} />
       <label htmlFor={id}>{label}</label>
-    </div>
+    </CheckRow>
   );
 }

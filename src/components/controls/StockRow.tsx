@@ -2,6 +2,7 @@ import { fromDisplay, scale, toDisplay } from '../../utils/units';
 import type { StockCut } from '../../types/engine';
 import type { Unit } from '../../types/units';
 import { StockSchema } from './StockSchema';
+import { StockCard } from './stock.styles';
 import { ENDS, END_LABELS, END_SHORT } from './stockEnds';
 
 /** One physical off-cut in the stock list: length input + intact-end picker. */
@@ -20,7 +21,7 @@ export function StockRow({
   removeStock: (id: number) => void;
 }): JSX.Element {
   return (
-    <div className="bk sc">
+    <StockCard>
       <div className="top">
         <span className="nm">{cut.code}</span>
         <span className="st" style={{ color: used ? 'var(--ok)' : 'var(--dim)' }}>
@@ -64,6 +65,6 @@ export function StockRow({
           </div>
         </div>
       </div>
-    </div>
+    </StockCard>
   );
 }

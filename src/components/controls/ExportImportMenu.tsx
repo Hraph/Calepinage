@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ExportImportPanel } from './ExportImportPanel';
 import { SavePanel } from './SavePanel';
 import { ToolbarIcon } from '../plan/toolbar/ToolbarIcon';
+import { ActionBtn } from '../nav/StepBar.styles';
 
 /**
  * Action-bar button that opens the export / import / save panels in a popover
@@ -29,16 +30,15 @@ export function ExportImportMenu(): JSX.Element {
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button
+      <ActionBtn
         type="button"
-        className="stepbar-action"
         aria-label="Export / import"
         aria-expanded={open}
         data-active={open}
         onClick={() => setOpen((v) => !v)}
       >
         <ToolbarIcon name="download" />
-      </button>
+      </ActionBtn>
       {open && (
         <div
           style={{

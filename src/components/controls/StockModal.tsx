@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLayout } from '../../hooks/useLayout';
 import { usePlanStore } from '../../store/usePlanStore';
 import { fmtLen } from '../../utils/units';
+import { Duo } from '../ui/primitives';
+import { Backdrop, Modal } from './stock.styles';
 import { StockRow } from './StockRow';
 
 /** Modal to enter and track the user's physical stock of reusable off-cuts. */
@@ -29,8 +31,8 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onPointerDown={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" onPointerDown={(e) => e.stopPropagation()}>
+    <Backdrop onPointerDown={onClose}>
+      <Modal role="dialog" aria-modal="true" onPointerDown={(e) => e.stopPropagation()}>
         <div className="hd">
           <h2>Réemploi de chutes</h2>
           <button onClick={onClose} aria-label="Fermer">
@@ -62,9 +64,8 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
         ))}
 
         {confirmClear ? (
-          <div className="duo" style={{ marginTop: 12 }}>
+          <Duo style={{ marginTop: 12 }}>
             <button
-              className="del"
               onClick={() => {
                 clearStock();
                 setConfirmClear(false);
@@ -73,21 +74,21 @@ export function StockModal({ onClose }: { onClose: () => void }): JSX.Element {
               Confirmer — effacer les {stock.length} chute{stock.length > 1 ? 's' : ''}
             </button>
             <button onClick={() => setConfirmClear(false)}>Annuler</button>
-          </div>
+          </Duo>
         ) : (
-          <div className="duo" style={{ marginTop: 12 }}>
+          <Duo style={{ marginTop: 12 }}>
             <button onClick={() => addStock()}>+ Ajouter une chute</button>
-            <button className="del" disabled={stock.length === 0} onClick={() => setConfirmClear(true)}>
+            <button disabled={stock.length === 0} onClick={() => setConfirmClear(true)}>
               Tout effacer
             </button>
-          </div>
+          </Duo>
         )}
 
         <div style={{ fontSize: 11, color: 'var(--dim)', letterSpacing: '.06em', marginTop: 10 }}>
           {stock.length} chute{stock.length > 1 ? 's' : ''} · {reusedCount} réutilisée
           {reusedCount > 1 ? 's' : ''} · {fmtLen(stock.reduce((a, c) => a + c.len, 0), unit)} au total
         </div>
-      </div>
-    </div>
+      </Modal>
+    </Backdrop>
   );
 }

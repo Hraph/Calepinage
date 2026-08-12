@@ -1,5 +1,6 @@
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
+import { Label, RightValue } from '../ui/primitives';
 import { CheckField, NumberField } from './fields';
 import type { Mode } from '../../types/engine';
 
@@ -22,25 +23,25 @@ export function PoseControls(): JSX.Element {
   return (
     <fieldset>
       <legend>Pose</legend>
-      <span className="lbl">Jeu périphérique ({form.unit})</span>
+      <Label>Jeu périphérique ({form.unit})</Label>
       <NumberField field="gap" min={0} max={20} step={1} />
       <button style={{ width: '100%', marginBottom: 4 }} disabled={!hasOverrides} onClick={askResetOverrides}>
         Réinitialiser les rangs ajustés
       </button>
-      <span className="lbl">Joints de bout</span>
+      <Label>Joints de bout</Label>
       <select value={form.mode} onChange={(e) => setField('mode', e.target.value as Mode)}>
         <option value="bal">Bouts équilibrés — auto</option>
         <option value="const">Décalage constant</option>
       </select>
-      <span className="lbl">Décalage (mode constant)</span>
+      <Label>Décalage (mode constant)</Label>
       <select value={String(form.offsetFrac)} disabled={!cst} onChange={(e) => setField('offsetFrac', Number(e.target.value))}>
         <option value="0.3333">1/3 de lame</option>
         <option value="0.5">1/2 lame — coupe de pierre</option>
         <option value="0.25">1/4 de lame</option>
       </select>
-      <span className="lbl">
-        Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.seed, form.unit)}</span>
-      </span>
+      <Label>
+        Recalage du 1<sup>er</sup> rang <RightValue>{fmtLen(form.seed, form.unit)}</RightValue>
+      </Label>
       <input
         type="range"
         value={form.seed}

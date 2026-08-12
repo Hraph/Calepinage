@@ -5,6 +5,7 @@ import { analyzeCuts } from '../../domain/cutQuality';
 import { optimize } from '../../domain/optimize';
 import type { OptReport } from '../../types/optimize';
 import { NARROW_CUT_W, SMALL_CUT_AREA, SMALL_CUT_LEN } from '../../domain/constants';
+import { Row } from '../takeoff/takeoff.styles';
 
 /** "Improve cuts": slide the motif to minimize problematic cuts. */
 export function OptimizePanel(): JSX.Element {
@@ -70,24 +71,24 @@ export function OptimizePanel(): JSX.Element {
 
       {report && !running && (
         <div style={{ marginTop: 6 }}>
-          <div className="row">
+          <Row>
             <span>Petites coupes</span>
             <span>
               {report.before.smallCuts} → <b>{report.after.smallCuts}</b>
             </span>
-          </div>
-          <div className="row">
+          </Row>
+          <Row>
             <span>Coupes étroites</span>
             <span>
               {report.before.narrowCuts} → <b>{report.after.narrowCuts}</b>
             </span>
-          </div>
-          <div className="row">
+          </Row>
+          <Row>
             <span>Pertes de pose</span>
             <span>
               {pct(report.before.lossPct)} → <b>{pct(report.after.lossPct)}</b>
             </span>
-          </div>
+          </Row>
           {report.improved ? (
             <button style={{ width: '100%', marginTop: 6 }} onClick={revert}>
               ↶ Revenir en arrière

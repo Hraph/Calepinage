@@ -3,6 +3,20 @@ import { usePlanStore } from '../../store/usePlanStore';
 import { useExportImport } from '../../hooks/useExportImport';
 import { ToolbarIcon } from '../plan/toolbar/ToolbarIcon';
 import { ExportImportMenu } from '../controls/ExportImportMenu';
+import {
+  ActionBtn,
+  Actions,
+  Bar,
+  ShareWrap,
+  Step,
+  StepDot,
+  StepLine,
+  StepSub,
+  StepText,
+  StepTitle,
+  Steps,
+  Toast,
+} from './StepBar.styles';
 import type { PlanMode } from '../../types/plan';
 
 const STEPS: { mode: PlanMode; icon: string; title: string; sub: string }[] = [
@@ -36,48 +50,46 @@ export function StepBar({ fullscreenTarget }: { fullscreenTarget: React.RefObjec
   };
 
   return (
-    <div className="stepbar">
-      <div className="stepbar-steps">
+    <Bar>
+      <Steps>
         {STEPS.map((s, i) => (
           <Fragment key={s.mode}>
-            {i > 0 && <span className="step-line" aria-hidden />}
-            <button
+            {i > 0 && <StepLine aria-hidden />}
+            <Step
               type="button"
-              className="step"
               data-active={mode === s.mode}
               aria-current={mode === s.mode ? 'step' : undefined}
               onClick={() => setMode(s.mode)}
             >
-              <span className="step-dot">
+              <StepDot data-active={mode === s.mode}>
                 <ToolbarIcon name={s.icon} />
-              </span>
-              <span className="step-text">
-                <span className="step-title">{s.title}</span>
-                <span className="step-sub">{s.sub}</span>
-              </span>
-            </button>
+              </StepDot>
+              <StepText>
+                <StepTitle data-active={mode === s.mode}>{s.title}</StepTitle>
+                <StepSub>{s.sub}</StepSub>
+              </StepText>
+            </Step>
           </Fragment>
         ))}
-      </div>
+      </Steps>
 
-      <div className="stepbar-actions">
+      <Actions>
         <ExportImportMenu />
-        <div style={{ position: 'relative' }}>
-          <button
+        <ShareWrap>
+          <ActionBtn
             type="button"
-            className="stepbar-action"
             aria-label={copied ? 'Lien copié' : 'Partager le lien'}
             data-active={copied}
             onClick={() => void onShare()}
           >
             <ToolbarIcon name={copied ? 'check' : 'share'} />
-          </button>
-          {copied && <span className="stepbar-toast">Lien copié ✓</span>}
-        </div>
-        <button type="button" className="stepbar-action" aria-label="Plein écran" onClick={onFullscreen}>
+          </ActionBtn>
+          {copied && <Toast>Lien copié ✓</Toast>}
+        </ShareWrap>
+        <ActionBtn type="button" aria-label="Plein écran" onClick={onFullscreen}>
           <ToolbarIcon name="fullscreen" />
-        </button>
-      </div>
-    </div>
+        </ActionBtn>
+      </Actions>
+    </Bar>
   );
 }

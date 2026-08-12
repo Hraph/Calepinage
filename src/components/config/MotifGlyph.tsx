@@ -1,3 +1,5 @@
+import { MotifGlyphSvg } from './config.styles';
+
 /**
  * A tiny schematic SVG of a joint pattern: a few rows of planks whose end-joints
  * shift per row. `pattern` is the constant offset fraction, or 'bal' for the
@@ -33,8 +35,8 @@ export function MotifGlyph({ pattern }: { pattern: number | 'bal' }): JSX.Elemen
   }
 
   return (
-    <svg className="motif-glyph" viewBox="0 0 100 57" aria-hidden>
+    <MotifGlyphSvg viewBox="0 0 100 57" aria-hidden>
       <g>{rows}</g>
-    </svg>
+    </MotifGlyphSvg>
   );
 }

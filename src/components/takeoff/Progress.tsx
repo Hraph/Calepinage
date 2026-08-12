@@ -1,5 +1,6 @@
 import { computeProgress } from '../../domain/progress';
 import { usePlanStore } from '../../store/usePlanStore';
+import { Metre, Row } from './takeoff.styles';
 import type { LayoutResult } from '../../types/engine';
 
 /** Running "laid vs remaining" tally, fed by validated (green) rows. */
@@ -16,23 +17,23 @@ export function Progress({ d }: { d: LayoutResult }): JSX.Element {
   const restBoards = p.totalBoards - p.laidBoards;
 
   return (
-    <div className="metre">
+    <Metre>
       <h2>Avancement de la pose</h2>
-      <div className="row">
+      <Row>
         <span>Posés</span>
         <span className="ok">
           {p.posedRows} rang{p.posedRows > 1 ? 's' : ''} · {p.laidArea.toFixed(2)} m² · {p.laidBoards} lame
           {p.laidBoards > 1 ? 's' : ''}
           {neutralCount > 0 && ` (dont ${neutralCount} hors stock)`}
         </span>
-      </div>
-      <div className="row">
+      </Row>
+      <Row>
         <span>Restants</span>
         <span>
           {restRows} rang{restRows > 1 ? 's' : ''} · {restArea.toFixed(2)} m² · {restBoards} lame
           {restBoards > 1 ? 's' : ''}
         </span>
-      </div>
+      </Row>
       <div className="notes">
         <p>Double-clique une lame pour ajuster sa taille, puis « Poser ✓ » pour la valider (figée, comptée ici).</p>
         {p.posedRows > 0 && (
@@ -48,6 +49,6 @@ export function Progress({ d }: { d: LayoutResult }): JSX.Element {
           </button>
         )}
       </div>
-    </div>
+    </Metre>
   );
 }

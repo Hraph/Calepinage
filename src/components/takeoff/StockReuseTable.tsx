@@ -1,5 +1,6 @@
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
+import { Metre } from './takeoff.styles';
 import type { LayoutResult, StockEnd } from '../../types/engine';
 
 const END_SHORT: Record<StockEnd, string> = { male: 'mâle', female: 'femelle', none: 'rien' };
@@ -18,7 +19,7 @@ export function StockReuseTable({ d }: { d: LayoutResult }): JSX.Element | null 
   const reused = [...usedBy.values()].filter(Boolean).length;
 
   return (
-    <div className="metre">
+    <Metre>
       <h2>Réemploi de chutes — stock</h2>
       {stock.map((c) => {
         const used = usedBy.get(c.code);
@@ -43,6 +44,6 @@ export function StockReuseTable({ d }: { d: LayoutResult }): JSX.Element | null 
           {stock.length} chute{stock.length > 1 ? 's' : ''} · {reused} réutilisée{reused > 1 ? 's' : ''}
         </span>
       </div>
-    </div>
+    </Metre>
   );
 }

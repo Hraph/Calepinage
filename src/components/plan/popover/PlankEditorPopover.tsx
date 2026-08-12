@@ -3,6 +3,7 @@ import { usePlanStore } from '../../../store/usePlanStore';
 import { PlankFaces } from './PlankFaces';
 import { PieceInfo } from './PieceInfo';
 import { CutDiagram } from './CutDiagram';
+import { Duo, Label } from '../../ui/primitives';
 import type { PlankEditorPopoverProps } from '../../../types/planProps';
 
 /**
@@ -57,9 +58,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
 
       {editable && iv && (
         <div style={{ margin: '0 0 8px' }}>
-          <span className="lbl" style={{ margin: '0 0 4px', display: 'block' }}>
-            taille des lames ({unit})
-          </span>
+          <Label style={{ margin: '0 0 4px' }}>taille des lames ({unit})</Label>
           {pcs.map((p, k) => {
             const isTouched = iv.touched[k] ?? false;
             const end = k === 0 ? ' · 1ʳᵉ' : k === pcs.length - 1 ? ' · dernière' : '';
@@ -129,7 +128,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
       </label>
 
       {!isValidated && (
-        <div className="duo" style={{ marginTop: 3 }}>
+        <Duo style={{ marginTop: 3 }}>
           <button
             onClick={() => toggleLock(row)}
             style={isLaid ? undefined : { borderColor: 'var(--ok)', color: 'var(--ok)' }}
@@ -137,7 +136,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
             {isLaid ? 'Déverrouiller le rang' : 'Poser le rang ✓'}
           </button>
           {editable && iv && <button onClick={() => resetInterval(iv.key)}>Réinitialiser</button>}
-        </div>
+        </Duo>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { usePlanStore } from '../../store/usePlanStore';
 import { ToolbarIcon } from '../plan/toolbar/ToolbarIcon';
+import { Nav, NavDot, NavItem, NavText, NavTitle, NavValue } from './config.styles';
 import { fmtFormat } from './formats';
 import { matchMotif } from './motifs';
 
@@ -18,27 +19,26 @@ export function ConfigSubNav({ sub, onSub }: { sub: ConfigSub; onSub: (s: Config
   ];
 
   return (
-    <div className="config-nav">
+    <Nav>
       {items.map((it) => (
-        <button
+        <NavItem
           key={it.sub}
           type="button"
-          className="config-nav-item"
           data-active={sub === it.sub}
           aria-current={sub === it.sub ? 'step' : undefined}
           onClick={() => onSub(it.sub)}
         >
-          <span className="config-nav-dot">
+          <NavDot data-active={sub === it.sub}>
             <ToolbarIcon name={it.icon} />
-          </span>
-          <span className="config-nav-text">
-            <span className="config-nav-title">
+          </NavDot>
+          <NavText>
+            <NavTitle>
               {it.n}. {it.title}
-            </span>
-            <span className="config-nav-value">{it.value}</span>
-          </span>
-        </button>
+            </NavTitle>
+            <NavValue>{it.value}</NavValue>
+          </NavText>
+        </NavItem>
       ))}
-    </div>
+    </Nav>
   );
 }

@@ -1,6 +1,8 @@
 import { usePlanStore } from '../../store/usePlanStore';
 import { toDisplay } from '../../utils/units';
 import { CheckField, NumberField } from '../controls/fields';
+import { Duo, Label } from '../ui/primitives';
+import { Cards, Disc, Eyebrow, PanelHead, Row2, Standards } from './config.styles';
 import { FormatCard } from './FormatCard';
 import { COMMON_FORMATS, STANDARD_FORMATS, fmtFormat, matchFormat, type PlankFormat } from './formats';
 
@@ -22,22 +24,21 @@ export function FormatPanel(): JSX.Element {
   };
 
   return (
-    <div className="config-panel">
-      <div className="config-panel-head">
+    <div>
+      <PanelHead>
         <h3>Quel est le format du produit ?</h3>
         <p>Sélectionnez un format courant ou saisissez les dimensions de l'emballage.</p>
-      </div>
+      </PanelHead>
 
-      <span className="config-eyebrow">Formats courants pour lames clipsables</span>
-      <div className="config-cards">
+      <Eyebrow>Formats courants pour lames clipsables</Eyebrow>
+      <Cards>
         {COMMON_FORMATS.map((f) => (
           <FormatCard key={f.id} format={f} selected={matched?.id === f.id} onSelect={() => apply(f)} />
         ))}
-      </div>
+      </Cards>
 
-      <div className="config-row2">
-        <select
-          className="config-standards"
+      <Row2>
+        <Standards
           data-active={!!standardValue}
           value={standardValue}
           onChange={(e) => {
@@ -51,29 +52,29 @@ export function FormatPanel(): JSX.Element {
               {fmtFormat(f.plankL, f.plankW)}
             </option>
           ))}
-        </select>
-        <details className="config-disc" data-active={isCustom} open={isCustom}>
+        </Standards>
+        <Disc data-active={isCustom} open={isCustom}>
           <summary>⇋ Dimensions personnalisées</summary>
-          <span className="lbl">Longueur × largeur ({unit})</span>
-          <div className="duo">
+          <Label>Longueur × largeur ({unit})</Label>
+          <Duo>
             <NumberField field="plankL" min={300} max={5000} step={10} />
             <NumberField field="plankW" min={50} max={400} step={5} />
-          </div>
-        </details>
-      </div>
+          </Duo>
+        </Disc>
+      </Row2>
 
-      <details className="config-disc">
+      <Disc>
         <summary>⚙ Réglages techniques</summary>
-        <span className="lbl">Jeu périphérique ({unit})</span>
+        <Label>Jeu périphérique ({unit})</Label>
         <NumberField field="gap" min={0} max={20} step={1} />
-        <span className="lbl">Longueur mini d'une coupe ({unit})</span>
+        <Label>Longueur mini d'une coupe ({unit})</Label>
         {auto ? (
           <input type="number" value={toDisplay(2 * plankW, unit)} disabled readOnly />
         ) : (
           <NumberField field="minL" min={80} max={1200} decimal />
         )}
         <CheckField field="minLAuto" id="minLAuto" label="Auto (2× la largeur de lame)" />
-      </details>
+      </Disc>
     </div>
   );
 }

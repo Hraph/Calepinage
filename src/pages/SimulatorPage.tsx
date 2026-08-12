@@ -13,6 +13,8 @@ import { TakeoffTable } from '../components/takeoff/TakeoffTable';
 import { Notes } from '../components/takeoff/Notes';
 import { StockReuseTable } from '../components/takeoff/StockReuseTable';
 import { CutList } from '../components/takeoff/CutList';
+import { Metre, MetreCols } from '../components/takeoff/takeoff.styles';
+import { PageHeader, StepMain } from './SimulatorPage.styles';
 
 /** The single simulator page: a 3-step wizard (plan → pose → result). */
 export function SimulatorPage(): JSX.Element {
@@ -25,14 +27,14 @@ export function SimulatorPage(): JSX.Element {
 
   return (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <PageHeader>
         <h1>Plan de calepinage</h1>
         <HistoryControls />
-      </header>
+      </PageHeader>
 
       <StepBar fullscreenTarget={mainRef} />
 
-      <div ref={mainRef} className="step-main">
+      <StepMain ref={mainRef}>
         {mode === 'plan' && <PlanEditor d={d} />}
         {mode === 'pose' && <ConfigStep d={d} />}
         {mode === 'result' && (
@@ -40,20 +42,20 @@ export function SimulatorPage(): JSX.Element {
             <PlanEditor d={d} />
             <StockPanel />
             <Progress d={d} />
-            <div className="metre">
+            <Metre>
               <h2>Métré</h2>
-              <div className="metre-cols">
+              <MetreCols>
                 <TakeoffTable d={d} />
-              </div>
+              </MetreCols>
               <div className="notes">
                 <Notes d={d} />
               </div>
-            </div>
+            </Metre>
             <StockReuseTable d={d} />
             {showLabels && <CutList d={d} />}
           </>
         )}
-      </div>
+      </StepMain>
     </>
   );
 }

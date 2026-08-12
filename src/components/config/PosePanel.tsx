@@ -2,7 +2,10 @@ import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { CheckField } from '../controls/fields';
 import { BenchTable } from '../takeoff/BenchTable';
+import { Metre } from '../takeoff/takeoff.styles';
 import { OptimizePanel } from '../controls/OptimizePanel';
+import { Label, RightValue } from '../ui/primitives';
+import { Disc, MotifCards, PanelHead, Seed } from './config.styles';
 import { MotifCard } from './MotifCard';
 import { MOTIFS, matchMotif, type Motif } from './motifs';
 
@@ -19,25 +22,25 @@ export function PosePanel(): JSX.Element {
   };
 
   return (
-    <div className="config-panel">
-      <div className="config-panel-head">
+    <div>
+      <PanelHead>
         <h3>Quel motif de pose ?</h3>
         <p>Le décalage des joints de bout d'un rang au suivant.</p>
-      </div>
+      </PanelHead>
 
-      <div className="config-cards motif-cards">
+      <MotifCards>
         {MOTIFS.map((m) => (
           <MotifCard key={m.id} motif={m} selected={current.id === m.id} onSelect={() => apply(m)} />
         ))}
-      </div>
+      </MotifCards>
 
       {/* Seed (first-row offset) is shown in constant mode — it is what the optimizer
           slides, so keep it visible (not buried in the accordion) to see it update. */}
       {cst && (
-        <div className="config-seed">
-          <span className="lbl">
-            Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.seed, form.unit)}</span>
-          </span>
+        <Seed>
+          <Label>
+            Recalage du 1<sup>er</sup> rang <RightValue>{fmtLen(form.seed, form.unit)}</RightValue>
+          </Label>
           <input
             type="range"
             value={form.seed}
@@ -46,7 +49,7 @@ export function PosePanel(): JSX.Element {
             step={form.adjustStep}
             onChange={(e) => setField('seed', e.target.valueAsNumber || 0)}
           />
-        </div>
+        </Seed>
       )}
 
       {/* The optimizer slides the whole motif — only meaningful with a constant offset. */}
@@ -56,14 +59,14 @@ export function PosePanel(): JSX.Element {
         </div>
       )}
 
-      <details className="config-disc">
+      <Disc>
         <summary>⚙ Réglages avancés</summary>
         <CheckField field="sym" id="sym" label="Répartition symétrique en largeur" />
-      </details>
+      </Disc>
 
-      <div className="metre config-bench">
+      <Metre>
         <BenchTable />
-      </div>
+      </Metre>
     </div>
   );
 }
