@@ -15,8 +15,6 @@ const btn = (active: boolean): React.CSSProperties => ({
 export function PlanToolbar(): JSX.Element {
   const mode = usePlanStore((s) => s.mode);
   const setMode = usePlanStore((s) => s.setMode);
-  const rowNums = usePlanStore((s) => s.rowNums);
-  const setRowNums = usePlanStore((s) => s.setRowNums);
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0' }}>
@@ -28,12 +26,6 @@ export function PlanToolbar(): JSX.Element {
           Calepinage
         </button>
       </div>
-      <span style={{ flex: 1 }} />
-      {mode === 'calepinage' && (
-        <button type="button" style={btn(rowNums)} onClick={() => setRowNums(!rowNums)}>
-          Numéros
-        </button>
-      )}
     </div>
   );
 }

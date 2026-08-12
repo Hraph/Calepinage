@@ -4,6 +4,7 @@ import { MultiBar } from './toolbar/MultiBar';
 import { PlanCanvas } from './canvas/PlanCanvas';
 import { PlanSvg } from './svg/PlanSvg';
 import { PlanToolbar } from './toolbar/PlanToolbar';
+import { SettingsGear } from './toolbar/SettingsGear';
 import { PlanErrorBanner } from './canvas/PlanErrorBanner';
 import { VerticalToolbar } from './toolbar/VerticalToolbar';
 import { PlankEditorLayer } from './popover/PlankEditorLayer';
@@ -30,8 +31,9 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12, alignItems: 'stretch' }}>
-          <figure style={{ flex: 1, minWidth: 0, margin: 0 }}>
+          <figure style={{ flex: 1, minWidth: 0, margin: 0, position: 'relative' }}>
             <PlanSvg d={d} onEdit={open} selPiece={editor ? { key: editor.key, idx: editor.pieceIdx } : null} />
+            <SettingsGear calepinage />
           </figure>
           {/* Desktop: an always-present right column (empty until a plank is clicked)
               so opening/closing the editor never reflows the plan. Mobile: a bottom

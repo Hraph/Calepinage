@@ -16,6 +16,8 @@ const ICON: Record<string, string> = {
   magnet: 'M6 3v7a6 6 0 0 0 12 0V3M6 3h4v7M18 3h-4v7',
   save: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 14h8v7H8z',
   import: 'M4 5h6l2 2h8v11H4zM12 9v6M9 12l3 3 3-3',
+  settings:
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2z',
 };
 
 export function ToolbarIcon({ name }: { name: string }): JSX.Element {
@@ -29,7 +31,8 @@ export function ToolbarIcon({ name }: { name: string }): JSX.Element {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      style={{ width: 18, height: 18, flex: '0 0 18px', display: 'block' }}
+      // overflow:visible so stroke-heavy paths (e.g. the gear) aren't clipped at the viewBox edge.
+      style={{ width: 18, height: 18, flex: '0 0 18px', display: 'block', overflow: 'visible' }}
     >
       <path d={ICON[name]} />
     </svg>

@@ -4,7 +4,6 @@ import { usePersistence } from '../hooks/usePersistence';
 import { useHistoryShortcuts } from '../hooks/useHistoryShortcuts';
 import { usePlanStore } from '../store/usePlanStore';
 import { HistoryControls } from '../components/controls/HistoryControls';
-import { SettingsControls } from '../components/controls/SettingsControls';
 import { PlankControls } from '../components/controls/PlankControls';
 import { PoseControls } from '../components/controls/PoseControls';
 import { OptimizePanel } from '../components/controls/OptimizePanel';
@@ -80,7 +79,6 @@ export function SimulatorPage(): JSX.Element {
               ×
             </button>
           </div>
-          <SettingsControls />
           <PlankControls />
           <PoseControls />
           <OptimizePanel />

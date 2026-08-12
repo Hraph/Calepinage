@@ -17,6 +17,7 @@ import { AngleLabels } from './AngleLabels';
 import { Vertices } from './Vertices';
 import { MeasureRuler } from './MeasureRuler';
 import { CanvasOverlays } from './CanvasOverlays';
+import { SettingsGear } from '../toolbar/SettingsGear';
 
 /**
  * The "mode plan" editor, rendered with react-konva. An infinite pan/zoom canvas
@@ -169,6 +170,8 @@ export function PlanCanvas(): JSX.Element {
         removeOpening={removeOpening}
         setSelOpening={setSelOpening}
       />
+
+      <SettingsGear />
     </div>
   );
 }
