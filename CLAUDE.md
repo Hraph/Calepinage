@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**Calepinage parquet** — a client-only React app that simulates parquet flooring layout: it computes row distribution, end-joint patterns, cuts, off-cut reuse and a takeoff, accounting for pillars/obstacles, out-of-square walls and perimeter gap. No backend; deploys to GitHub Pages. The UI, comments and domain vocabulary are **in French**.
+**Calepinage parquet** — a client-only React app that simulates parquet flooring layout: it computes row distribution, end-joint patterns, cuts, off-cut reuse and a takeoff, accounting for pillars/obstacles, out-of-square walls and perimeter gap. No backend; deploys to GitHub Pages. The user-facing UI strings and the domain vocabulary are **in French**, but all code (identifiers) and comments are written **exclusively in English** — never write comments or code in French.
 
 Domain glossary (recurs everywhere): calepinage = layout plan, lame = plank, rang/rangée = row, coupe = cut, chute = off-cut, réemploi = reuse, métré = takeoff, trame = joint pattern, joint de bout = end joint, pilier/bloc = obstacle, mur = wall, départ = starting wall, jeu = gap/play.
 

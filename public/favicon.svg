@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Calepinage parquet">
+  <defs>
+    <clipPath id="round">
+      <rect x="4" y="4" width="56" height="56" rx="13" />
+    </clipPath>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="#0F1A21" />
+  <g clip-path="url(#round)" stroke="#0F1A21" stroke-width="2">
+    <!-- Staggered "coupe de pierre" plank rows in oak tones -->
+    <rect x="-6" y="4" width="26" height="10" fill="#C08A4A" />
+    <rect x="20" y="4" width="26" height="10" fill="#A9743C" />
+    <rect x="46" y="4" width="26" height="10" fill="#D0A063" />
+
+    <rect x="-19" y="14" width="26" height="10" fill="#A9743C" />
+    <rect x="7" y="14" width="26" height="10" fill="#D0A063" />
+    <rect x="33" y="14" width="26" height="10" fill="#C08A4A" />
+    <rect x="59" y="14" width="26" height="10" fill="#A9743C" />
+
+    <rect x="-6" y="24" width="26" height="10" fill="#D0A063" />
+    <rect x="20" y="24" width="26" height="10" fill="#C08A4A" />
+    <rect x="46" y="24" width="26" height="10" fill="#A9743C" />
+
+    <rect x="-19" y="34" width="26" height="10" fill="#C08A4A" />
+    <rect x="7" y="34" width="26" height="10" fill="#D0A063" />
+    <rect x="33" y="34" width="26" height="10" fill="#A9743C" />
+    <rect x="59" y="34" width="26" height="10" fill="#D0A063" />
+
+    <rect x="-6" y="44" width="26" height="10" fill="#A9743C" />
+    <rect x="20" y="44" width="26" height="10" fill="#D0A063" />
+    <rect x="46" y="44" width="26" height="10" fill="#C08A4A" />
+
+    <rect x="-19" y="54" width="26" height="10" fill="#D0A063" />
+    <rect x="7" y="54" width="26" height="10" fill="#C08A4A" />
+    <rect x="33" y="54" width="26" height="10" fill="#A9743C" />
+    <rect x="59" y="54" width="26" height="10" fill="#D0A063" />
+  </g>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#6BA8BE" stroke-width="2" />
+</svg>
