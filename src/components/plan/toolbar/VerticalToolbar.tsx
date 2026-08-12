@@ -69,18 +69,23 @@ export function VerticalToolbar(): JSX.Element {
 
   const row = (active: boolean, opts?: { danger?: boolean; disabled?: boolean }): React.CSSProperties => ({
     display: 'flex',
+    // Touch has no hover, so `title` tooltips never show: stack a small caption
+    // under each icon on mobile so every tool is self-explanatory.
+    flexDirection: isMobile ? 'column' : 'row',
     alignItems: 'center',
     justifyContent: isMobile ? 'center' : 'flex-start',
-    gap: 10,
-    // Horizontal bar on mobile: icon-only pills that don't shrink.
+    gap: isMobile ? 4 : 10,
+    whiteSpace: 'nowrap',
+    // Horizontal bar on mobile: labelled pills that don't shrink.
     width: isMobile ? 'auto' : '100%',
     flex: isMobile ? '0 0 auto' : undefined,
     minHeight: isMobile ? 44 : undefined,
-    padding: isMobile ? '8px 12px' : '7px 10px',
+    padding: isMobile ? '6px 10px' : '7px 10px',
     borderRadius: 8,
     border: 'none',
-    textAlign: 'left',
-    fontSize: 12.5,
+    textAlign: isMobile ? 'center' : 'left',
+    fontSize: isMobile ? 9.5 : 12.5,
+    letterSpacing: isMobile ? '.02em' : undefined,
     lineHeight: 1.1,
     fontWeight: 600,
     cursor: opts?.disabled ? 'default' : 'pointer',
@@ -133,7 +138,7 @@ export function VerticalToolbar(): JSX.Element {
             onClick={() => (it.kind === 'tool' ? s.setTool(it.tool) : onAction(it.id))}
           >
             <ToolbarIcon name={it.icon} />
-            {!isMobile && label}
+            {label}
           </button>
         );
       })}

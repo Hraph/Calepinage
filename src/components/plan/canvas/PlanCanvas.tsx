@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Layer, Line, Stage } from 'react-konva';
-import type Konva from 'konva';
+import Konva from 'konva';
 import { signedArea } from '../../../domain/geometry';
 import { usePlanStore } from '../../../store/usePlanStore';
 import { useIsCoarsePointer } from '../../../hooks/useResponsive';
@@ -74,6 +74,17 @@ export function PlanCanvas(): JSX.Element {
   const sa = verts[startWall];
   const sb = verts[(startWall + 1) % n];
   const startWallCrooked = (Math.atan2(Math.abs(sb.y - sa.y), Math.abs(sb.x - sa.x)) * 180) / Math.PI > 0.1;
+
+  // Konva paints its scene canvas at the device pixel ratio; pin it explicitly so
+  // the plan stays crisp on high-DPR phones (some engines report DPR 1 at load).
+  useEffect(() => {
+    const dpr = window.devicePixelRatio || 1;
+    Konva.pixelRatio = dpr;
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.getLayers().forEach((l) => l.getCanvas().setPixelRatio(dpr));
+    stage.batchDraw();
+  }, [size]);
 
   // After aligning, the room has rotated — re-fit the view once the new vertices land.
   const wantRecenter = useRef(false);

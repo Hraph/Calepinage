@@ -9,6 +9,10 @@ export const Bar = styled.div`
   border-radius: 12px;
   padding: 8px 12px;
   margin-bottom: 18px;
+  @media (max-width: 719px) {
+    gap: 8px;
+    padding: 6px 8px;
+  }
 `;
 
 export const Steps = styled.div`
@@ -49,8 +53,15 @@ export const StepTitle = styled.span`
   font-size: 13px;
   font-weight: 700;
   color: var(--chalk);
+  white-space: nowrap;
   &[data-active='true'] {
     color: #eaf2f6;
+  }
+  /* Narrow screens can't fit any title + the action cluster without clipping the
+     last step dot: drop the labels entirely (the highlighted dot + the page's own
+     "Configuration / Résultat…" heading already say which step you're on). */
+  @media (max-width: 719px) {
+    display: none;
   }
 `;
 
