@@ -1,0 +1,113 @@
+import type { Block } from '../../../types/engine';
+import type { Opening, Pt } from '../../../types/geometry';
+import type { Edit, Seg, Size } from '../../../types/planView';
+import { EditOverlay } from './EditOverlay';
+import { ZoomControls } from './ZoomControls';
+import { DeleteHandleButton } from './DeleteHandleButton';
+
+/** HTML overlays layered on top of the Konva Stage (edit input, controls, delete handles). */
+export function CanvasOverlays({
+  edit,
+  val,
+  scale,
+  pos,
+  size,
+  coarse,
+  isStartWall,
+  selPillar,
+  blocks,
+  selOpening,
+  openings,
+  openingSeg,
+  ccw,
+  applyEdit,
+  setVal,
+  setEdit,
+  makeWallHorizontal,
+  zoom,
+  fit,
+  removeBlock,
+  setSelPillar,
+  removeOpening,
+  setSelOpening,
+}: {
+  edit: Edit | null;
+  val: string;
+  scale: number;
+  pos: Pt;
+  size: Size;
+  coarse: boolean;
+  isStartWall: boolean;
+  selPillar: number | null;
+  blocks: Block[];
+  selOpening: number | null;
+  openings: Opening[];
+  openingSeg: (o: Opening) => Seg;
+  ccw: boolean;
+  applyEdit: () => void;
+  setVal: (v: string) => void;
+  setEdit: (e: Edit | null) => void;
+  makeWallHorizontal: (ref: number) => void;
+  zoom: (f: number) => void;
+  fit: (sz: Size) => void;
+  removeBlock: (id: number) => void;
+  setSelPillar: (id: number | null) => void;
+  removeOpening: (id: number) => void;
+  setSelOpening: (id: number | null) => void;
+}): JSX.Element {
+  const pillar = selPillar != null ? blocks.find((b) => b.id === selPillar) : undefined;
+  const opening = selOpening != null ? openings.find((o) => o.id === selOpening) : undefined;
+
+  return (
+    <>
+      {edit && (
+        <EditOverlay
+          edit={edit}
+          val={val}
+          scale={scale}
+          pos={pos}
+          isStartWall={isStartWall}
+          applyEdit={applyEdit}
+          setVal={setVal}
+          setEdit={setEdit}
+          makeWallHorizontal={makeWallHorizontal}
+        />
+      )}
+
+      <ZoomControls coarse={coarse} size={size} zoom={zoom} fit={fit} />
+
+      {pillar && (
+        <DeleteHandleButton
+          x={(pillar.x + pillar.w) * scale + pos.x}
+          y={pillar.y * scale + pos.y}
+          coarse={coarse}
+          title="Supprimer le pilier"
+          onDelete={() => {
+            removeBlock(pillar.id);
+            setSelPillar(null);
+          }}
+        />
+      )}
+
+      {opening &&
+        (() => {
+          const g = openingSeg(opening);
+          // Offset the button off the wall, on the opposite side from the label.
+          const nx = -g.uy * (ccw ? 1 : -1);
+          const ny = g.ux * (ccw ? 1 : -1);
+          return (
+            <DeleteHandleButton
+              x={(g.mx - nx * 18) * scale + pos.x}
+              y={(g.my - ny * 18) * scale + pos.y}
+              coarse={coarse}
+              title={opening.kind === 'door' ? 'Supprimer la porte' : 'Supprimer la fenêtre'}
+              onDelete={() => {
+                removeOpening(opening.id);
+                setSelOpening(null);
+              }}
+            />
+          );
+        })()}
+    </>
+  );
+}

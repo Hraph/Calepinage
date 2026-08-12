@@ -1,0 +1,37 @@
+/** 24×24 stroke icons (currentColor) used by the plan toolbar. */
+const ICON: Record<string, string> = {
+  select: 'M5 3l5 16 2.2-6.8L19 10z',
+  multi: 'M9 6h11M9 12h11M9 18h11M3.5 5l1.4 1.4L7.5 4M3.5 11l1.4 1.4L7.5 10M3.5 17l1.4 1.4L7.5 16',
+  move: 'M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5',
+  walls: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
+  start: 'M6 21V4M6 4h11l-2.5 3.5L17 11H6',
+  pillar: 'M12 2l8 4.5v9L12 20l-8-4.5v-9zM12 2v18M4 6.5l8 4.5 8-4.5',
+  door: 'M6 3h9v18H6zM15 3l3 2v15l-3-1M11 12h.01',
+  window: 'M4 4h16v16H4zM12 4v16M4 12h16',
+  measure: 'M3 12h18M3 8v8M21 8v8M9 10v2M15 10v2',
+  undo: 'M4 12h11a4 4 0 1 1 0 8H9M4 12l4-4M4 12l4 4',
+  redo: 'M20 12H9a4 4 0 1 0 0 8h6M20 12l-4-4M20 12l-4 4',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  grid: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
+  magnet: 'M6 3v7a6 6 0 0 0 12 0V3M6 3h4v7M18 3h-4v7',
+  save: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 14h8v7H8z',
+  import: 'M4 5h6l2 2h8v11H4zM12 9v6M9 12l3 3 3-3',
+};
+
+export function ToolbarIcon({ name }: { name: string }): JSX.Element {
+  return (
+    // Inline width/height beat the global `svg{width:100%}` rule.
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ width: 18, height: 18, flex: '0 0 18px', display: 'block' }}
+    >
+      <path d={ICON[name]} />
+    </svg>
+  );
+}

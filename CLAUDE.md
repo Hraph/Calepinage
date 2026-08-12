@@ -37,13 +37,15 @@ form + geometry  →  toEngineState()      →  LayoutEngine.compute()  →  Lay
 
 - `useLayout()` (`src/hooks/useLayout.ts`) memoizes `LayoutEngine.compute(...)` over the store inputs. It is the single source of the computed `LayoutResult` (`d`) that pages/components render.
 - `LayoutEngine.compute()` (`src/services/layout/LayoutEngine.ts`) never touches the DOM — keep it that way. Its pure helpers live alongside it (`rowDistribution.ts`, `blockProjection.ts`, `bevels.ts`, `reuseResolver.ts`). The plank-trame / phase-selection heuristic inside `compute()` depends on cross-row joint history — do not extract or reorder it casually.
-- Coordinate frames matter: geometry is stored in **room millimetres**; the engine works in the **laying frame** (`U × V`, inset by `gap`). `src/components/plan/projection.ts` (`makePx`, `uFromMM`, `screenToMM`) maps between screen/SVG and laying-frame coordinates.
+- Coordinate frames matter: geometry is stored in **room millimetres**; the engine works in the **laying frame** (`U × V`, inset by `gap`). `src/components/plan/svg/projection.ts` (`makePx`, `uFromMM`, `screenToMM`) maps between screen/SVG and laying-frame coordinates.
 
 ### Dual-mode plan editor
 
-`src/components/plan/PlanEditor.tsx` switches on `store.mode`:
-- **`plan` mode** → `PlanCanvas.tsx`, a **react-konva** canvas for editing room geometry (drag vertices/walls, lock lengths & angles, pillars, openings, pan/zoom, touch/pinch). Because Konva paints on `<canvas>`, CSS variables are unavailable — theme colours are duplicated as JS in `canvasTheme.ts`. Pointer interaction (hit-testing, drag, pinch) stays in `PlanCanvas.tsx`; the many `Walls`/`Pillars`/`Openings`/… siblings are display-only components fed props.
-- **`calepinage` mode** → `PlanSvg.tsx`, idiomatic **SVG** rendering of the computed laying plan (planks, labels, void strips, draggable trame joint handles). Element construction is factored into `PlanSvgBuilders.tsx`.
+`src/components/plan/PlanEditor.tsx` (the folder's only root file + external entry, imported by `SimulatorPage`) switches on `store.mode`. The rest of `src/components/plan/` is split into concern subfolders: **`canvas/`** (Konva plan-mode editor), **`svg/`** (SVG laying plan), **`popover/`** (plank editor), **`toolbar/`** (tool menus/bars).
+- **`plan` mode** → `canvas/PlanCanvas.tsx`, a **react-konva** canvas for editing room geometry (drag vertices/walls, lock lengths & angles, pillars, openings, pan/zoom, touch/pinch). Because Konva paints on `<canvas>`, CSS variables are unavailable — theme colours are duplicated as JS in `canvas/canvasTheme.ts`. Pointer interaction (hit-testing, drag, pinch) lives in `canvas/usePlanInteraction.ts`; the `Walls`/`Pillars`/`Openings`/… siblings are display-only components fed props, and HTML overlays are composed via `canvas/CanvasOverlays.tsx`.
+- **`calepinage` mode** → `svg/PlanSvg.tsx`, idiomatic **SVG** rendering of the computed laying plan (planks, labels, void strips, draggable trame joint handles). Element construction is factored into `svg/PlanSvgBuilders.tsx`; screen↔laying-frame mapping is in `svg/projection.ts`.
+
+Plan JSON I/O (build/download/copy/share/import) is shared between the export panel and the toolbar via `src/hooks/useExportImport.ts` — put export/import logic there, not in components.
 
 `SimulatorPage.tsx` composes the controls sidebar (`components/controls/`) with the plan + takeoff column (`components/takeoff/`: TakeoffTable, CutList, BenchTable, Progress, Notes).
 

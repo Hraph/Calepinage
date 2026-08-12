@@ -1,0 +1,174 @@
+import { useRef } from 'react';
+import { Layer, Line, Stage } from 'react-konva';
+import type Konva from 'konva';
+import { signedArea } from '../../../domain/geometry';
+import { usePlanStore } from '../../../store/usePlanStore';
+import { useIsCoarsePointer } from '../../../hooks/useResponsive';
+import type { Opening } from '../../../types/geometry';
+import { C } from './canvasTheme';
+import { openingSeg } from './canvasLabels';
+import { useCanvasViewport } from './useCanvasViewport';
+import { usePlanInteraction } from './usePlanInteraction';
+import { GridLines } from './GridLines';
+import { Walls } from './Walls';
+import { Pillars } from './Pillars';
+import { Openings } from './Openings';
+import { AngleLabels } from './AngleLabels';
+import { Vertices } from './Vertices';
+import { MeasureRuler } from './MeasureRuler';
+import { CanvasOverlays } from './CanvasOverlays';
+
+/**
+ * The "mode plan" editor, rendered with react-konva. An infinite pan/zoom canvas
+ * with an editable room polygon: draggable vertices, multi-point selection and
+ * group move, editable wall lengths + interior angles (edit / lock), grid +
+ * magnet snapping and a départ wall marker.
+ *
+ * This component is the thin orchestrator: the camera lives in
+ * {@link useCanvasViewport}, all pointer/tool logic in {@link usePlanInteraction},
+ * and the pure geometry in the `canvas*` modules. It only wires those to the
+ * Konva scene and the HTML overlays.
+ */
+export function PlanCanvas(): JSX.Element {
+  const geometry = usePlanStore((s) => s.geometry);
+  const tool = usePlanStore((s) => s.tool);
+  const grid = usePlanStore((s) => s.grid);
+  const gridStep = usePlanStore((s) => s.gridStep);
+  const unit = usePlanStore((s) => s.form.unit);
+  const blocks = usePlanStore((s) => s.blocks);
+  const selectedVertices = usePlanStore((s) => s.selectedVertices);
+  const selPillar = usePlanStore((s) => s.selPillar);
+  const setSelPillar = usePlanStore((s) => s.setSelPillar);
+  const selOpening = usePlanStore((s) => s.selOpening);
+  const setSelOpening = usePlanStore((s) => s.setSelOpening);
+  const removeBlock = usePlanStore((s) => s.removeBlock);
+  const removeOpening = usePlanStore((s) => s.removeOpening);
+  const makeWallHorizontal = usePlanStore((s) => s.makeWallHorizontal);
+
+  const coarse = useIsCoarsePointer();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
+
+  const verts = geometry.vertices;
+  const n = verts.length;
+  const ccw = signedArea(verts) > 0;
+
+  const viewport = useCanvasViewport(wrapRef, stageRef, verts);
+  const { size, scale, pos, wpx, zoom, fit, onWheel } = viewport;
+  const { hover, edit, val, setVal, setEdit, applyEdit, measure, onDown, onMove, onUp } = usePlanInteraction(
+    viewport,
+    stageRef,
+  );
+
+  // Constant-size (world units) label/handle metrics — a function of the zoom.
+  const font = wpx(13);
+  const dotR = wpx(6);
+  const sw = wpx(1.5);
+  const seg = (o: Opening): ReturnType<typeof openingSeg> => openingSeg(verts, o);
+
+  return (
+    <div
+      ref={wrapRef}
+      style={{
+        position: 'relative',
+        width: '100%',
+        background: C.panel2,
+        borderRadius: 8,
+        overflow: 'hidden',
+        // One-finger drags edit/pan the canvas instead of scrolling the page.
+        touchAction: 'none',
+      }}
+    >
+      <Stage
+        ref={stageRef}
+        width={size.w}
+        height={size.h}
+        x={pos.x}
+        y={pos.y}
+        scaleX={scale}
+        scaleY={scale}
+        onWheel={onWheel}
+        onMouseDown={onDown}
+        onMouseMove={onMove}
+        onMouseUp={onUp}
+        onMouseLeave={onUp}
+        onTouchStart={onDown}
+        onTouchMove={onMove}
+        onTouchEnd={onUp}
+        style={{ background: C.panel2 }}
+      >
+        <Layer>
+          {/* Grid */}
+          {grid && <GridLines size={size} pos={pos} scale={scale} step={gridStep} sw={sw} />}
+
+          {/* Floor polygon fill — not interactive (walls handle the clicks). */}
+          <Line points={verts.flatMap((v) => [v.x, v.y])} closed fill="rgba(107,168,190,0.10)" listening={false} />
+
+          {/* Walls: one line per edge + a display-only length label. */}
+          <Walls
+            verts={verts}
+            n={n}
+            ccw={ccw}
+            startWall={geometry.lay.startWall}
+            hover={hover}
+            sw={sw}
+            font={font}
+            unit={unit}
+          />
+
+          {/* Pillars (no-placement zones); selected one shows resize handles. */}
+          <Pillars blocks={blocks} selPillar={selPillar} hover={hover} sw={sw} dotR={dotR} font={font} unit={unit} />
+
+          {/* Openings (doors / windows) — visual only. */}
+          <Openings
+            openings={geometry.openings}
+            seg={seg}
+            selOpening={selOpening}
+            hover={hover}
+            ccw={ccw}
+            sw={sw}
+            font={font}
+            unit={unit}
+          />
+
+          {/* Angle labels + lock glyph */}
+          <AngleLabels verts={verts} n={n} ccw={ccw} hover={hover} font={font} />
+
+          {/* Vertices — display only; interaction is handled at the Stage. */}
+          <Vertices verts={verts} selectedVertices={selectedVertices} hover={hover} dotR={dotR} sw={sw} />
+
+          {/* Measure tool — transient A→B ruler with a distance label. */}
+          {tool === 'measure' && measure && (
+            <MeasureRuler measure={measure} unit={unit} sw={sw} font={font} dotR={dotR} wpx={wpx} />
+          )}
+        </Layer>
+      </Stage>
+
+      <CanvasOverlays
+        edit={edit}
+        val={val}
+        scale={scale}
+        pos={pos}
+        size={size}
+        coarse={coarse}
+        isStartWall={edit?.kind === 'wall' && edit.ref === geometry.lay.startWall % n}
+        selPillar={selPillar}
+        blocks={blocks}
+        selOpening={selOpening}
+        openings={geometry.openings}
+        openingSeg={seg}
+        ccw={ccw}
+        applyEdit={applyEdit}
+        setVal={setVal}
+        setEdit={setEdit}
+        makeWallHorizontal={makeWallHorizontal}
+        zoom={zoom}
+        fit={fit}
+        removeBlock={removeBlock}
+        setSelPillar={setSelPillar}
+        removeOpening={removeOpening}
+        setSelOpening={setSelOpening}
+      />
+    </div>
+  );
+}
