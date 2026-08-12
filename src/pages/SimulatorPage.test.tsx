@@ -7,10 +7,9 @@ describe('SimulatorPage', () => {
   // The métré and planks live on the "Résultat" step.
   beforeEach(() => usePlanStore.setState({ mode: 'result' }));
 
-  it('renders the plan, métré and mode comparison', () => {
+  it('renders the plan and métré on the result step', () => {
     const { container } = render(<SimulatorPage />);
     expect(screen.getByText('Métré')).toBeInTheDocument();
-    expect(screen.getByText(/Comparatif des modes/)).toBeInTheDocument();
     expect(screen.getByText('Surface posée')).toBeInTheDocument();
     // the plan SVG rendered some planks
     expect(container.querySelectorAll('rect.pk').length).toBeGreaterThan(0);

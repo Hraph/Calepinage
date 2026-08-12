@@ -224,6 +224,384 @@ h1 {
   }
 }
 
+/* Configuration sub-wizard (step 2). */
+.config-header {
+  margin-bottom: 16px
+}
+
+.config-eyebrow {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--cote);
+  margin-bottom: 6px
+}
+
+.config-header h2 {
+  font-family: var(--cond);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: 22px;
+  margin: 0 0 6px;
+  color: #EAF2F6
+}
+
+.config-header p {
+  margin: 0;
+  max-width: 640px;
+  color: var(--dim);
+  font-size: 13px
+}
+
+.config-nav {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px
+}
+
+.config-nav-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--chalk);
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer
+}
+
+.config-nav-item[data-active=true] {
+  border-color: var(--sel);
+  background: color-mix(in srgb, var(--sel) 14%, var(--panel))
+}
+
+.config-nav-dot {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--ground);
+  color: var(--dim)
+}
+
+.config-nav-item[data-active=true] .config-nav-dot {
+  background: var(--sel);
+  border-color: var(--sel);
+  color: #fff
+}
+
+.config-nav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left
+}
+
+.config-nav-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #EAF2F6
+}
+
+.config-nav-value {
+  font-size: 12px;
+  color: var(--dim)
+}
+
+.config-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start
+}
+
+@media(min-width:900px) {
+  .config-body {
+    grid-template-columns: minmax(0, 1fr) 440px
+  }
+}
+
+.config-main {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 18px
+}
+
+.config-panel-head h3 {
+  font-family: var(--cond);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: 17px;
+  margin: 0 0 4px;
+  color: #EAF2F6
+}
+
+.config-panel-head p {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 13px
+}
+
+.config-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px
+}
+
+.config-cards.motif-cards {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+}
+
+.config-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel2);
+  color: var(--chalk);
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer
+}
+
+.config-card[data-active=true] {
+  border-color: var(--sel);
+  background: color-mix(in srgb, var(--sel) 14%, var(--panel2))
+}
+
+.config-card-check {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: var(--sel);
+  font-size: 14px
+}
+
+.config-card-glyph {
+  width: 78px;
+  height: 24px
+}
+
+.config-card-glyph rect {
+  fill: var(--panel);
+  stroke: var(--cote);
+  stroke-width: 2
+}
+
+.config-card[data-active=true] .config-card-glyph rect {
+  stroke: var(--sel)
+}
+
+.config-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #EAF2F6;
+  text-align: center
+}
+
+.config-card-desc {
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center
+}
+
+.config-card-badge {
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--sel)
+}
+
+.motif-glyph {
+  width: 110px;
+  height: 62px;
+  border-radius: 6px;
+  overflow: hidden
+}
+
+.config-row2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 12px;
+  align-items: start
+}
+
+.config-standards[data-active=true] {
+  border-color: var(--sel)
+}
+
+@media(min-width:560px) {
+  .config-row2 {
+    grid-template-columns: 1fr 1fr
+  }
+}
+
+.config-disc {
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 12px
+}
+
+.config-disc summary {
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--cote);
+  list-style: none
+}
+
+.config-disc summary::-webkit-details-marker {
+  display: none
+}
+
+.config-disc[open] summary {
+  margin-bottom: 8px
+}
+
+.config-disc[data-active=true] {
+  border-style: solid;
+  border-color: var(--sel)
+}
+
+.config-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule)
+}
+
+.config-next {
+  border-color: var(--sel);
+  background: var(--sel);
+  color: #fff
+}
+
+@media(hover:hover) {
+  .config-next:hover {
+    background: var(--sel);
+    color: #fff;
+    filter: brightness(1.1)
+  }
+
+  .config-card:hover {
+    background: var(--panel2);
+    color: var(--chalk);
+    border-color: var(--cote)
+  }
+
+  .config-card[data-active=true]:hover {
+    background: color-mix(in srgb, var(--sel) 14%, var(--panel2));
+    border-color: var(--sel)
+  }
+
+  .config-nav-item:hover {
+    background: var(--panel);
+    color: var(--chalk);
+    border-color: var(--cote)
+  }
+
+  .config-nav-item[data-active=true]:hover {
+    background: color-mix(in srgb, var(--sel) 14%, var(--panel));
+    border-color: var(--sel)
+  }
+}
+
+.config-preview {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 16px;
+  position: sticky;
+  top: 12px
+}
+
+.config-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px
+}
+
+.config-preview-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sel) 20%, var(--panel2));
+  color: #EAF2F6
+}
+
+.config-preview-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #EAF2F6;
+  margin: 4px 0 12px
+}
+
+.config-preview-svg {
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel2);
+  padding: 10px;
+  overflow: hidden
+}
+
+.config-preview-svg svg {
+  max-height: 620px
+}
+
+.config-preview-svg figcaption {
+  text-align: center;
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 8px
+}
+
+.config-preview-figs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px
+}
+
+.config-preview-figs div {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--panel2)
+}
+
+.config-preview-figs span {
+  display: block;
+  font-size: 11px;
+  color: var(--dim)
+}
+
+.config-preview-figs b {
+  font-size: 15px;
+  color: #EAF2F6;
+  font-weight: 700
+}
+
 fieldset {
   border: 1px solid var(--rule);
   background: var(--panel);
