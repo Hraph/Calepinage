@@ -39,18 +39,20 @@ export function SimulatorPage(): JSX.Element {
         {mode === 'result' && (
           <>
             <PlanEditor d={d} />
+            <div className="result-duo">
+              <OptimizePanel />
+              <StockPanel />
+            </div>
             <Progress d={d} />
             <div className="metre">
               <h2>Métré</h2>
-              <div>
+              <div className="metre-cols">
                 <TakeoffTable d={d} />
               </div>
               <div className="notes">
                 <Notes d={d} />
               </div>
             </div>
-            <OptimizePanel />
-            <StockPanel />
             <StockReuseTable d={d} />
             {showLabels && <CutList d={d} />}
           </>

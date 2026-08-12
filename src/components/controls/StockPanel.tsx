@@ -12,14 +12,14 @@ export function StockPanel(): JSX.Element {
 
   return (
     <fieldset>
-      <legend>Réemploi de chutes</legend>
+      <legend>Réemploi de chutes pré-existantes</legend>
       <div className={reused > 0 ? 'ok' : 'flag'} style={{ fontSize: 12, marginBottom: 8 }}>
         {stock.length === 0
           ? 'Aucune chute en stock'
           : `${stock.length} chute${stock.length > 1 ? 's' : ''} · ${reused} réutilisée${reused > 1 ? 's' : ''}`}
       </div>
       <button style={{ width: '100%' }} onClick={() => setOpen(true)}>
-        Gérer les chutes
+        Gérer les chutes pré-existantes
       </button>
       {open && <StockModal onClose={() => setOpen(false)} />}
     </fieldset>
