@@ -5,6 +5,7 @@ import type { Px } from '../../../types/planView';
 import { SC } from './projection';
 import type { pieceFlag } from '../../../domain/cutQuality';
 import type { IvInfo, LayoutResult, Piece, Row } from '../../../types/engine';
+import type { SelPiece } from '../../../types/planProps';
 
 /** Builds the plank rects and their centred length labels. */
 export function buildPlanksAndLabels(args: {
@@ -15,13 +16,13 @@ export function buildPlanksAndLabels(args: {
   sel: string | null;
   laid: Record<string, Row>;
   validated: string[];
-  setSel: (key: string) => void;
-  onEdit: (key: string, x: number, y: number, piece: Piece) => void;
+  selPiece: SelPiece | null;
+  onEdit: (key: string, x: number, y: number, piece: Piece, pieceIdx: number) => void;
   inBlk: (x: number, y: number) => boolean;
   EPS: number;
   pieceFlag: typeof pieceFlag;
 }): { planks: JSX.Element[]; labels: JSX.Element[] } {
-  const { d, px, showLabels, L, sel, laid, validated, setSel, onEdit, inBlk, EPS, pieceFlag } = args;
+  const { d, px, showLabels, L, sel, laid, validated, selPiece, onEdit, inBlk, EPS, pieceFlag } = args;
 
   const planks: JSX.Element[] = [];
   const labels: JSX.Element[] = [];
@@ -57,7 +58,8 @@ export function buildPlanksAndLabels(args: {
           points={points}
           tone={tone}
           dataKey={rk}
-          selected={!!sel && sel === rk}
+          selected={!!selPiece && selPiece.key === rk && selPiece.idx === k}
+          rowSelected={!!sel && sel === rk}
           laid={!!laid[rk]}
           validated={validated.includes(rk)}
           ripped={r.ripped}
@@ -66,8 +68,7 @@ export function buildPlanksAndLabels(args: {
           code={p.from}
           flag={pieceFlag(p, r.w)}
           showReuseSymbol={p.src === 'offcut' && !showLabels}
-          onSelect={() => setSel(rk)}
-          onEdit={(e) => onEdit(rk, e.clientX, e.clientY, p)}
+          onEdit={(e) => onEdit(rk, e.clientX, e.clientY, p, k)}
         />,
       );
       if (showLabels) {

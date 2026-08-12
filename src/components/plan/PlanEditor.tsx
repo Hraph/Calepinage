@@ -29,15 +29,18 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
           </figure>
         </div>
       ) : (
-        <figure>
-          <PlanSvg d={d} onEdit={open} />
-        </figure>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12, alignItems: 'stretch' }}>
+          <figure style={{ flex: 1, minWidth: 0, margin: 0 }}>
+            <PlanSvg d={d} onEdit={open} selPiece={editor ? { key: editor.key, idx: editor.pieceIdx } : null} />
+          </figure>
+          {/* Desktop: an always-present right column (empty until a plank is clicked)
+              so opening/closing the editor never reflows the plan. Mobile: a bottom
+              sheet rendered only while editing. */}
+          <PlankEditorLayer editor={editor} popRef={popRef} isMobile={isMobile} d={d} onClose={close} />
+        </div>
       )}
       {mode === 'plan' && multi && <MultiBar />}
       {mode === 'plan' && planError && <PlanErrorBanner message={planError} />}
-      {mode === 'calepinage' && editor && (
-        <PlankEditorLayer editor={editor} popRef={popRef} isMobile={isMobile} d={d} onClose={close} />
-      )}
     </div>
   );
 }

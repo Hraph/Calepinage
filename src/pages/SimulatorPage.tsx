@@ -25,17 +25,33 @@ export function SimulatorPage(): JSX.Element {
   useHistoryShortcuts();
   const d = useLayout();
   const showLabels = usePlanStore((s) => s.form.lbls);
-  // Off-canvas settings drawer (small screens only; inert ≥920px via CSS).
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // Off-canvas settings drawer — the plan spans the full width and the drawer
+  // slides in on demand. Open by default the first time only (localStorage flag).
+  const [drawerOpen, setDrawerOpen] = useState(() => {
+    try {
+      return localStorage.getItem('cal.drawerSeen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const closeDrawer = (): void => {
+    setDrawerOpen(false);
+    try {
+      localStorage.setItem('cal.drawerSeen', '1');
+    } catch {
+      /* localStorage unavailable */
+    }
+  };
 
   // Close the drawer on Escape.
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key === 'Escape') closeDrawer();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawerOpen]);
 
   return (
@@ -60,7 +76,7 @@ export function SimulatorPage(): JSX.Element {
         <aside className="controls-drawer" data-open={drawerOpen}>
           <div className="drawer-head">
             <span>Réglages</span>
-            <button type="button" aria-label="Fermer les réglages" onClick={() => setDrawerOpen(false)}>
+            <button type="button" aria-label="Fermer les réglages" onClick={closeDrawer}>
               ×
             </button>
           </div>
@@ -72,7 +88,7 @@ export function SimulatorPage(): JSX.Element {
           <ExportImportPanel />
           <SavePanel />
         </aside>
-        <div className="drawer-backdrop" data-open={drawerOpen} onClick={() => setDrawerOpen(false)} />
+        <div className="drawer-backdrop" data-open={drawerOpen} onClick={closeDrawer} />
 
         <div>
           <PlanEditor d={d} />

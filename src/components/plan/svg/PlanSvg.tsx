@@ -11,7 +11,7 @@ import type { Drag } from '../../../types/planView';
 import type { PlanSvgProps } from '../../../types/planProps';
 
 /** Idiomatic SVG rendering of the laying plan, with block & trame dragging. */
-export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
+export function PlanSvg({ d, onEdit, selPiece }: PlanSvgProps): JSX.Element {
   const blocks = usePlanStore((s) => s.blocks);
   const sel = usePlanStore((s) => s.sel);
   const laid = usePlanStore((s) => s.laid);
@@ -21,7 +21,6 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
   /** Bare length in the active unit (no suffix — plan labels). */
   const L = (mm: number): string => fmtLen(mm, unit, { suffix: false });
   const rowNums = usePlanStore((s) => s.rowNums);
-  const setSel = usePlanStore((s) => s.setSel);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dRef = useRef(d);
@@ -69,7 +68,7 @@ export function PlanSvg({ d, onEdit }: PlanSvgProps): JSX.Element {
     sel,
     laid,
     validated,
-    setSel,
+    selPiece,
     onEdit,
     inBlk,
     EPS,

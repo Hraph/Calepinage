@@ -11,7 +11,10 @@ export interface PlankProps {
   h: number;
   tone: string;
   dataKey: string;
+  /** The clicked plank being edited — strong violet highlight. */
   selected: boolean;
+  /** A sibling in the selected plank's row — light violet highlight for context. */
+  rowSelected: boolean;
   /** Row validated as laid ("posé") — tinted green and pinned. */
   laid: boolean;
   /** Row validated by hand but stock-neutral — tinted amber and pinned. */
@@ -28,7 +31,6 @@ export interface PlankProps {
   flag?: CutFlag;
   /** SVG polygon points for a bevelled (slanted-wall) cut; rect when absent. */
   points?: string;
-  onSelect: () => void;
   onEdit: (e: MouseEvent) => void;
 }
 
@@ -56,7 +58,9 @@ export interface DimensionsProps {
 export interface PlanSvgProps {
   d: LayoutResult;
   /** Open the inline editor for a row at screen coordinates, for the clicked plank. */
-  onEdit: (key: string, x: number, y: number, piece: Piece) => void;
+  onEdit: (key: string, x: number, y: number, piece: Piece, pieceIdx: number) => void;
+  /** The single highlighted plank (the one being edited), or null. */
+  selPiece: SelPiece | null;
 }
 
 export interface PlankEditorPopoverProps {
@@ -73,6 +77,14 @@ export interface EditorState {
   x: number;
   y: number;
   piece: Piece;
+  /** Index of the clicked plank within its row — highlights just that plank. */
+  pieceIdx: number;
+}
+
+/** Identifies the single highlighted plank: its row name + index within the row. */
+export interface SelPiece {
+  key: string;
+  idx: number;
 }
 
 export type Item =

@@ -15,7 +15,7 @@ export function ZoomControls({
 }): JSX.Element {
   const s = coarse ? 40 : 30;
   return (
-    <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', gap: 4, padding: 4, background: '#16242E', border: `1px solid ${C.rule}`, borderRadius: 10 }}>
+    <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 12, display: 'flex', gap: 4, padding: 4, background: '#16242E', border: `1px solid ${C.rule}`, borderRadius: 10 }}>
       {(
         [
           ['−', () => zoom(1 / 1.2)],

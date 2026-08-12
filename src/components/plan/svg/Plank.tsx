@@ -1,17 +1,13 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
 import { SC } from './projection';
 import type { PlankProps } from '../../../types/planProps';
 
 /** A single plank segment: base rect/polygon + optional rip hatch / reuse / laid / flag marker. */
 export function Plank(props: PlankProps): JSX.Element {
-  const { x, y, w, h, tone, dataKey, selected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, points, onSelect, onEdit } = props;
-  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected ? 'var(--sel)' : '#0F1A21';
-  // Touch/pen has no reliable double-tap: tap once to select, tap the already-
-  // selected plank to open its editor. Mouse keeps select + double-click.
-  const onDown = (e: ReactPointerEvent): void => {
-    if ((e.pointerType === 'touch' || e.pointerType === 'pen') && selected) onEdit(e);
-    else onSelect();
-  };
+  const { x, y, w, h, tone, dataKey, selected, rowSelected, laid, validated, ripped, reuse, stockReuse, code, showReuseSymbol, flag, points, onEdit } = props;
+  const stroke = flag ? 'var(--flag)' : laid ? 'var(--ok)' : validated ? 'var(--cote)' : selected || rowSelected ? 'var(--sel)' : '#0F1A21';
+  // Single click/tap opens the plank editor (which also selects it). onClick
+  // fires after the outside-press listener, so moving from one plank to the
+  // next closes the old popover then opens the new one cleanly.
   // A slanted-wall plank is a polygon; otherwise a plain rect. `cover` reuses the
   // same footprint for every full-face overlay (flag / hatch / laid / validated).
   const cover = (fill: string, opacity?: number): JSX.Element =>
@@ -30,8 +26,7 @@ export function Plank(props: PlankProps): JSX.Element {
           fill={tone}
           stroke={stroke}
           strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
-          onPointerDown={onDown}
-          onDoubleClick={onEdit}
+          onClick={onEdit}
         />
       ) : (
         <rect
@@ -44,14 +39,15 @@ export function Plank(props: PlankProps): JSX.Element {
           fill={tone}
           stroke={stroke}
           strokeWidth={selected || laid || validated || flag ? SC * 2.5 : SC}
-          onPointerDown={onDown}
-          onDoubleClick={onEdit}
+          onClick={onEdit}
         />
       )}
       {flag && cover('var(--flag)', 0.3)}
       {ripped && cover('url(#hatch)')}
       {laid && cover('var(--ok)', 0.22)}
       {validated && cover('var(--cote)', 0.22)}
+      {/* Light violet wash on the selected plank's siblings — row context. */}
+      {rowSelected && !selected && cover('var(--sel)', 0.15)}
       {reuse && (
         <rect
           x={x + SC * 1.5}

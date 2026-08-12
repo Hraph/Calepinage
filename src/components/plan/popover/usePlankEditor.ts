@@ -11,7 +11,7 @@ import type { EditorState } from '../../../types/planProps';
  */
 export function usePlankEditor(): {
   editor: EditorState | null;
-  open: (key: string, clientX: number, clientY: number, piece: Piece) => void;
+  open: (key: string, clientX: number, clientY: number, piece: Piece, pieceIdx: number) => void;
   close: () => void;
   wrapRef: React.RefObject<HTMLDivElement>;
   popRef: React.RefObject<HTMLDivElement>;
@@ -21,11 +21,11 @@ export function usePlankEditor(): {
   const popRef = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
 
-  const open = (key: string, clientX: number, clientY: number, piece: Piece): void => {
+  const open = (key: string, clientX: number, clientY: number, piece: Piece, pieceIdx: number): void => {
     const rect = wrapRef.current!.getBoundingClientRect();
     const x = Math.min(Math.max(clientX - rect.left + 8, 0), rect.width - 200);
     const y = Math.min(Math.max(clientY - rect.top + 8, 0), Math.max(rect.height - 130, 0));
-    setEditor({ key, x, y, piece });
+    setEditor({ key, x, y, piece, pieceIdx });
     setSel(key);
   };
   const close = (): void => {

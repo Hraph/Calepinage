@@ -37,7 +37,7 @@ export function PlankEditorPopover({ d, editKey, piece, onClose }: PlankEditorPo
         background: 'var(--panel)',
         border: '1px solid var(--cote)',
         padding: 10,
-        width: 'min(200px, calc(100vw - 24px))',
+        width: '100%',
         maxHeight: 'calc(100dvh - 96px)',
         overflowY: 'auto',
         boxShadow: '0 6px 20px rgba(0,0,0,.45)',
