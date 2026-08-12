@@ -77,8 +77,11 @@ export function PlanCanvas(): JSX.Element {
   const selOpening = usePlanStore((s) => s.selOpening);
   const setSelOpening = usePlanStore((s) => s.setSelOpening);
   // Transient measurement (measure tool): a live A→B ruler, never persisted.
+  // Two ways to draw it: drag A→B, or click A then click B (click-click).
   const [measure, setMeasure] = useState<{ a: Pt; b: Pt } | null>(null);
   const measureAnchor = useRef<Pt | null>(null);
+  // True while the current press is placing B (second click / drag), not A.
+  const measuringB = useRef(false);
   const fitted = useRef(false);
 
   const verts = geometry.vertices;
@@ -129,8 +132,9 @@ export function PlanCanvas(): JSX.Element {
    * Snap for the measure tool: prefer geometry over the grid so a point can land
    * ON a wall (vertices first, then wall edges), falling back to grid/raw. Without
    * this the grid snap would pull points off any non-grid-aligned wall.
+   * `onVertex` marks an exact vertex hit — axis snapping yields to it.
    */
-  const snapMeasure = (p: Pt): Pt => {
+  const snapMeasure = (p: Pt): { pt: Pt; onVertex: boolean } => {
     if (magnet) {
       const md = wpx(14);
       let bv: Pt | null = null;
@@ -142,7 +146,7 @@ export function PlanCanvas(): JSX.Element {
           bv = { x: v.x, y: v.y };
         }
       }
-      if (bv) return bv;
+      if (bv) return { pt: bv, onVertex: true };
       let bw: Pt | null = null;
       let bwd = md;
       for (let i = 0; i < n; i++) {
@@ -153,9 +157,25 @@ export function PlanCanvas(): JSX.Element {
           bw = { x: Math.round(f.x), y: Math.round(f.y) };
         }
       }
-      if (bw) return bw;
+      if (bw) return { pt: bw, onVertex: false };
     }
-    return snapPt(p);
+    return { pt: snapPt(p), onVertex: false };
+  };
+
+  /**
+   * Endpoint B of the measure ruler, relative to anchor A: geometry-snapped, then
+   * constrained to a perfectly horizontal / vertical line when B lands within a
+   * few pixels of A's axis. An exact vertex snap wins over the axis lock.
+   */
+  const snapMeasureB = (a: Pt, p: Pt): Pt => {
+    const { pt, onVertex } = snapMeasure(p);
+    if (onVertex || !magnet) return pt;
+    const tol = wpx(8);
+    const adx = Math.abs(pt.x - a.x);
+    const ady = Math.abs(pt.y - a.y);
+    if (ady <= tol && ady < adx) return { x: pt.x, y: a.y }; // horizontal
+    if (adx <= tol && adx < ady) return { x: a.x, y: pt.y }; // vertical
+    return pt;
   };
 
   const onWheel = (e: KonvaEventObject<WheelEvent>): void => {
@@ -198,9 +218,13 @@ export function PlanCanvas(): JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, [deleteSelection]);
 
-  // Leaving the measure tool clears the transient ruler.
+  // Leaving the measure tool clears the transient ruler and any pending anchor.
   useEffect(() => {
-    if (tool !== 'measure') setMeasure(null);
+    if (tool !== 'measure') {
+      setMeasure(null);
+      measureAnchor.current = null;
+      measuringB.current = false;
+    }
   }, [tool]);
 
   const zoom = (f: number): void => {
@@ -370,9 +394,18 @@ export function PlanCanvas(): JSX.Element {
     const { clientX, clientY } = getClientXY(e);
     downRef.current = { hit: hitTest(p), wx: p.x, wy: p.y, sx: clientX, sy: clientY, moved: false };
     if (tool === 'measure') {
-      const a = snapMeasure(p);
-      measureAnchor.current = a;
-      setMeasure({ a, b: a });
+      const a = measureAnchor.current;
+      if (a) {
+        // A is already placed: this press positions B (click-click or drag).
+        measuringB.current = true;
+        setMeasure({ a, b: snapMeasureB(a, p) });
+      } else {
+        // Fresh measurement: drop A, B follows the pointer.
+        measuringB.current = false;
+        const start = snapMeasure(p).pt;
+        measureAnchor.current = start;
+        setMeasure({ a: start, b: start });
+      }
     }
   };
   const onMove = (e: KonvaEventObject<MouseEvent | TouchEvent>): void => {
@@ -384,9 +417,12 @@ export function PlanCanvas(): JSX.Element {
     const p = world();
     const d = downRef.current;
     if (tool === 'measure') {
-      if (d && p) {
-        if (!d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
-        if (measureAnchor.current) setMeasure({ a: measureAnchor.current, b: snapMeasure(p) });
+      if (d && p && !d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
+      // B tracks the pointer whenever A is placed — during a drag AND between
+      // clicks (click-click), where no button is held so downRef is null.
+      if (p && measureAnchor.current) {
+        const a = measureAnchor.current;
+        setMeasure({ a, b: snapMeasureB(a, p) });
       }
       setHover(null);
       setCursorStyle('crosshair');
@@ -450,9 +486,11 @@ export function PlanCanvas(): JSX.Element {
     const d = downRef.current;
     downRef.current = null;
     if (tool === 'measure') {
-      // The live A→B was updated in onMove; keep it after a drag, clear a bare click.
-      measureAnchor.current = null;
-      if (!d?.moved) setMeasure(null);
+      // B is fixed on release if this press was placing B (second click) or was a
+      // real drag from A. A bare first click keeps the anchor so the next click
+      // places B (click-click). The live A→B was already updated in onMove.
+      if (measuringB.current || d?.moved) measureAnchor.current = null;
+      measuringB.current = false;
       return;
     }
     if (!d || d.moved || tool === 'move') return;
