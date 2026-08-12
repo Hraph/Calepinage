@@ -1,7 +1,7 @@
 import type { PlanMode, PlanTool, StoreSet, StoreGet } from '../../types/plan';
 
 export const uiSlice = (set: StoreSet, get: StoreGet) => ({
-  mode: 'calepinage' as PlanMode,
+  mode: 'plan' as PlanMode,
   tool: 'select' as PlanTool,
   grid: true,
   magnet: true,

@@ -10,7 +10,7 @@ import { usePlanStore } from '../../store/usePlanStore';
 const layout = () => new LayoutEngine().compute(toEngineState(DEFAULT_FORM), [], {});
 
 describe('PlanEditor', () => {
-  beforeEach(() => usePlanStore.setState({ rowOv: {}, laid: {}, sel: null }));
+  beforeEach(() => usePlanStore.setState({ rowOv: {}, laid: {}, sel: null, mode: 'result' }));
 
   it('opens the inline editor on click and validates a row as laid', () => {
     const d = layout();

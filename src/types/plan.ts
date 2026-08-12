@@ -6,8 +6,8 @@ import type { Snapshot } from './snapshot';
 
 /** Active tool in the plan editor. */
 export type PlanTool = 'select' | 'walls' | 'start' | 'pillar' | 'door' | 'window' | 'move' | 'measure';
-/** Which surface the canvas shows. */
-export type PlanMode = 'plan' | 'calepinage';
+/** The active wizard step: draw the room, set the pose, or view the result. */
+export type PlanMode = 'plan' | 'pose' | 'result';
 
 export interface PlanState {
   form: PlanForm;
@@ -25,7 +25,7 @@ export interface PlanState {
   validated: string[];
   /** Selected row name, or null. */
   sel: string | null;
-  /** Canvas mode: edit the plan (walls) or view the calepinage (planks). */
+  /** Active wizard step: 'plan' (walls), 'pose' (settings) or 'result' (planks). */
   mode: PlanMode;
   /** Active plan-editor tool. */
   tool: PlanTool;

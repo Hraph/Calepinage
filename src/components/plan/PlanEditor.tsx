@@ -3,7 +3,6 @@ import { useIsMobile } from '../../hooks/useResponsive';
 import { MultiBar } from './toolbar/MultiBar';
 import { PlanCanvas } from './canvas/PlanCanvas';
 import { PlanSvg } from './svg/PlanSvg';
-import { PlanToolbar } from './toolbar/PlanToolbar';
 import { SettingsGear } from './toolbar/SettingsGear';
 import { PlanErrorBanner } from './canvas/PlanErrorBanner';
 import { VerticalToolbar } from './toolbar/VerticalToolbar';
@@ -21,7 +20,6 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>
-      <PlanToolbar />
       {mode === 'plan' ? (
         <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12, alignItems: 'stretch' }}>
           <VerticalToolbar />
