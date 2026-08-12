@@ -12,7 +12,7 @@ const ITEMS: Item[] = [
   { kind: 'sep' },
   { kind: 'tool', tool: 'walls', icon: 'walls', label: 'Murs' },
   { kind: 'tool', tool: 'start', icon: 'start', label: 'Départ' },
-  { kind: 'tool', tool: 'pillar', icon: 'pillar', label: 'Pilier' },
+  { kind: 'tool', tool: 'obstacle', icon: 'obstacle', label: 'Obstacle' },
   { kind: 'tool', tool: 'door', icon: 'door', label: 'Porte' },
   { kind: 'tool', tool: 'window', icon: 'window', label: 'Fenêtre' },
   { kind: 'sep' },

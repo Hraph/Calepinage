@@ -18,7 +18,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
 
   const n: string[] = [];
   n.push(
-    `Fais glisser les piliers sur le plan, poignée bleue pour redimensionner. Un pilier ne raccourcit un rang que s'il le traverse sur toute sa largeur ; s'il n'en mord qu'une partie, la lame est entaillée et compte pour une lame entière.`,
+    `Fais glisser les obstacles sur le plan, poignée bleue pour redimensionner. Un obstacle ne raccourcit un rang que s'il le traverse sur toute sa largeur ; s'il n'en mord qu'une partie, la lame est entaillée et compte pour une lame entière.`,
   );
   if (endKO) n.push(`<b>Coupe de bout de ${fmtLen(d.minBout, unit)}</b> — sous 300 mm, hors tolérance DTU 51.2.`);
   if (gapKO)
@@ -27,7 +27,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
     );
   if (d.forced)
     n.push(
-      `<b>${d.forced} bande${d.forced > 1 ? 's' : ''} forcée${d.forced > 1 ? 's' : ''}</b> : une bande plus courte que le mini subsiste entre un mur et un pilier. Ce n'est pas le calepinage, c'est la géométrie — décale le pilier de quelques centimètres ou prolonge-le jusqu'au mur.`,
+      `<b>${d.forced} bande${d.forced > 1 ? 's' : ''} forcée${d.forced > 1 ? 's' : ''}</b> : une bande plus courte que le mini subsiste entre un mur et un obstacle. Ce n'est pas le calepinage, c'est la géométrie — décale l'obstacle de quelques centimètres ou prolonge-le jusqu'au mur.`,
     );
   if (cst && offsetFrac === 0.5)
     n.push(
@@ -37,7 +37,7 @@ export function Notes({ d }: { d: LayoutResult }): JSX.Element {
     `Barre verticale sur chaque rang = premier joint du tronçon. Le pas de réglage s'applique au glissement ; maintiens <b>Maj</b> pour descendre au millimètre. Fais-la glisser pour rallonger ou raccourcir la première pièce du rang : la trame entière suit, et la pièce d'arrivée compense. La barre passe en orange quand le rang est ajusté à la main, et le rang est marqué ✋ dans la liste.`,
   );
   n.push(
-    `Réemploi (↻) : une chute ne garde son usinage que sur UN bout. Celle du bout de rang garde son côté « aval » — elle ne peut donc que <i>démarrer</i> un rang, contre un mur ou un pilier. Une chute recoupée une 2<sup>e</sup> fois perd ses deux bouts et ne sert plus qu'à une bande isolée entre deux obstacles.`,
+    `Réemploi (↻) : une chute ne garde son usinage que sur UN bout. Celle du bout de rang garde son côté « aval » — elle ne peut donc que <i>démarrer</i> un rang, contre un mur ou un obstacle. Une chute recoupée une 2<sup>e</sup> fois perd ses deux bouts et ne sert plus qu'à une bande isolée entre deux obstacles.`,
   );
   n.push(
     `Les pièces intermédiaires d'un rang sont toujours à ${fmtLen(d.L, unit)} pile : impossible de raccourcir une lame sans détruire un de ses deux emboîtements.`,

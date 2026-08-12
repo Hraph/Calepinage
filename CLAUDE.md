@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**Calepinage parquet** — a client-only React app that simulates parquet flooring layout: it computes row distribution, end-joint patterns, cuts, off-cut reuse and a takeoff, accounting for pillars/obstacles, out-of-square walls and perimeter gap. No backend; deploys to GitHub Pages. The user-facing UI strings and the domain vocabulary are **in French**, but all code (identifiers) and comments are written **exclusively in English** — never write comments or code in French.
+**Calepinage parquet** — a client-only React app that simulates parquet flooring layout: it computes row distribution, end-joint patterns, cuts, off-cut reuse and a takeoff, accounting for obstacles, out-of-square walls and perimeter gap. No backend; deploys to GitHub Pages. The user-facing UI strings and the domain vocabulary are **in French**, but all code (identifiers) and comments are written **exclusively in English** — never write comments or code in French.
 
-Domain glossary (recurs everywhere): calepinage = layout plan, lame = plank, rang/rangée = row, coupe = cut, chute = off-cut, réemploi = reuse, métré = takeoff, trame = joint pattern, joint de bout = end joint, pilier/bloc = obstacle, mur = wall, départ = starting wall, jeu = gap/play.
+Domain glossary (recurs everywhere): calepinage = layout plan, lame = plank, rang/rangée = row, coupe = cut, chute = off-cut, réemploi = reuse, métré = takeoff, trame = joint pattern, joint de bout = end joint, obstacle/bloc = no-placement zone, mur = wall, départ = starting wall, jeu = gap/play.
 
 ## Commands
 
@@ -42,7 +42,7 @@ form + geometry  →  toEngineState()      →  LayoutEngine.compute()  →  Lay
 ### Dual-mode plan editor
 
 `src/components/plan/PlanEditor.tsx` (the folder's only root file + external entry, imported by `SimulatorPage`) switches on `store.mode`. The rest of `src/components/plan/` is split into concern subfolders: **`canvas/`** (Konva plan-mode editor), **`svg/`** (SVG laying plan), **`popover/`** (plank editor), **`toolbar/`** (tool menus/bars).
-- **`plan` mode** → `canvas/PlanCanvas.tsx`, a **react-konva** canvas for editing room geometry (drag vertices/walls, lock lengths & angles, pillars, openings, pan/zoom, touch/pinch). Because Konva paints on `<canvas>`, CSS variables are unavailable — theme colours are duplicated as JS in `canvas/canvasTheme.ts`. Pointer interaction (hit-testing, drag, pinch) lives in `canvas/usePlanInteraction.ts`; the `Walls`/`Pillars`/`Openings`/… siblings are display-only components fed props, and HTML overlays are composed via `canvas/CanvasOverlays.tsx`.
+- **`plan` mode** → `canvas/PlanCanvas.tsx`, a **react-konva** canvas for editing room geometry (drag vertices/walls, lock lengths & angles, obstacles, openings, pan/zoom, touch/pinch). Because Konva paints on `<canvas>`, CSS variables are unavailable — theme colours are duplicated as JS in `canvas/canvasTheme.ts`. Pointer interaction (hit-testing, drag, pinch) lives in `canvas/usePlanInteraction.ts`; the `Walls`/`Obstacles`/`Openings`/… siblings are display-only components fed props, and HTML overlays are composed via `canvas/CanvasOverlays.tsx`.
 - **`calepinage` mode** → `svg/PlanSvg.tsx`, idiomatic **SVG** rendering of the computed laying plan (planks, labels, void strips, draggable trame joint handles). Element construction is factored into `svg/PlanSvgBuilders.tsx`; screen↔laying-frame mapping is in `svg/projection.ts`.
 
 Plan JSON I/O (build/download/copy/share/import) is shared between the export panel and the toolbar via `src/hooks/useExportImport.ts` — put export/import logic there, not in components.

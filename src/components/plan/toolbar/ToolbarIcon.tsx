@@ -5,7 +5,7 @@ const ICON: Record<string, string> = {
   move: 'M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5',
   walls: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
   start: 'M6 21V4M6 4h11l-2.5 3.5L17 11H6',
-  pillar: 'M12 2l8 4.5v9L12 20l-8-4.5v-9zM12 2v18M4 6.5l8 4.5 8-4.5',
+  obstacle: 'M12 2l8 4.5v9L12 20l-8-4.5v-9zM12 2v18M4 6.5l8 4.5 8-4.5',
   door: 'M6 3h9v18H6zM15 3l3 2v15l-3-1M11 12h.01',
   window: 'M4 4h16v16H4zM12 4v16M4 12h16',
   measure: 'M3 12h18M3 8v8M21 8v8M9 10v2M15 10v2',

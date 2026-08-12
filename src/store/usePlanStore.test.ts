@@ -550,7 +550,7 @@ describe('usePlanStore — locked angles hold', () => {
   });
 });
 
-describe('usePlanStore — pillars & openings', () => {
+describe('usePlanStore — obstacles & openings', () => {
   beforeEach(() => {
     reset();
     usePlanStore.setState({
@@ -568,12 +568,12 @@ describe('usePlanStore — pillars & openings', () => {
     });
   });
 
-  it('addBlock places a named pillar at a position', () => {
+  it('addBlock places a named obstacle at a position', () => {
     usePlanStore.getState().addBlock({ x: 500, y: 600, w: 400, h: 400 });
     const list = usePlanStore.getState().blocks;
     const b = list[list.length - 1];
     expect(b).toMatchObject({ x: 500, y: 600, w: 400, h: 400 });
-    expect(b.nm).toContain('Pilier');
+    expect(b.nm).toContain('Obstacle');
   });
 
   it('adds, moves and removes an opening', () => {

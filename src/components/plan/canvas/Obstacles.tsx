@@ -5,10 +5,10 @@ import type { Block } from '../../../types/engine';
 import { C } from './canvasTheme';
 import type { Corner } from '../../../types/planView';
 
-/** Pillars (no-placement zones); selected one shows resize handles. */
-export function Pillars({
+/** Obstacles (no-placement zones); selected one shows resize handles. */
+export function Obstacles({
   blocks,
-  selPillar,
+  selObstacle,
   hover,
   sw,
   dotR,
@@ -16,7 +16,7 @@ export function Pillars({
   unit,
 }: {
   blocks: Block[];
-  selPillar: number | null;
+  selObstacle: number | null;
   hover: string | null;
   sw: number;
   dotR: number;
@@ -26,7 +26,7 @@ export function Pillars({
   return (
     <>
       {blocks.map((b) => {
-        const sel = selPillar === b.id;
+        const sel = selObstacle === b.id;
         const hov = hover === `pil:${b.id}`;
         const corners: Array<[Corner, number, number]> = [
           ['nw', b.x, b.y],

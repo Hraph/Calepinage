@@ -45,7 +45,7 @@ export function TakeoffTable({ d }: { d: LayoutResult }): JSX.Element {
       <span className={gapKO ? 'flag' : 'ok'}>{fmtLen(d.minGap, unit)}</span>,
     ],
     ['Bandes forcées (< mini)', <span className={d.forced ? 'flag' : undefined}>{d.forced}</span>],
-    ["Lames entaillées autour d'un pilier", `${d.notched}`],
+    ["Lames entaillées autour d'un obstacle", `${d.notched}`],
     [`Lames ${fmtLen(d.L, unit, { suffix: false })} × ${fmtLen(d.W, unit)} à acheter`, `${d.planks}`],
     ['Coupes prises dans une chute', `${d.reused}`],
     [

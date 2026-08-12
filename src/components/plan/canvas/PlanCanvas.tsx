@@ -11,7 +11,7 @@ import { useCanvasViewport } from './useCanvasViewport';
 import { usePlanInteraction } from './usePlanInteraction';
 import { GridLines } from './GridLines';
 import { Walls } from './Walls';
-import { Pillars } from './Pillars';
+import { Obstacles } from './Obstacles';
 import { Openings } from './Openings';
 import { AngleLabels } from './AngleLabels';
 import { Vertices } from './Vertices';
@@ -38,8 +38,8 @@ export function PlanCanvas(): JSX.Element {
   const unit = usePlanStore((s) => s.form.unit);
   const blocks = usePlanStore((s) => s.blocks);
   const selectedVertices = usePlanStore((s) => s.selectedVertices);
-  const selPillar = usePlanStore((s) => s.selPillar);
-  const setSelPillar = usePlanStore((s) => s.setSelPillar);
+  const selObstacle = usePlanStore((s) => s.selObstacle);
+  const setSelObstacle = usePlanStore((s) => s.setSelObstacle);
   const selOpening = usePlanStore((s) => s.selOpening);
   const setSelOpening = usePlanStore((s) => s.setSelOpening);
   const removeBlock = usePlanStore((s) => s.removeBlock);
@@ -117,8 +117,8 @@ export function PlanCanvas(): JSX.Element {
             unit={unit}
           />
 
-          {/* Pillars (no-placement zones); selected one shows resize handles. */}
-          <Pillars blocks={blocks} selPillar={selPillar} hover={hover} sw={sw} dotR={dotR} font={font} unit={unit} />
+          {/* Obstacles (no-placement zones); selected one shows resize handles. */}
+          <Obstacles blocks={blocks} selObstacle={selObstacle} hover={hover} sw={sw} dotR={dotR} font={font} unit={unit} />
 
           {/* Openings (doors / windows) — visual only. */}
           <Openings
@@ -153,7 +153,7 @@ export function PlanCanvas(): JSX.Element {
         size={size}
         coarse={coarse}
         isStartWall={edit?.kind === 'wall' && edit.ref === geometry.lay.startWall % n}
-        selPillar={selPillar}
+        selObstacle={selObstacle}
         blocks={blocks}
         selOpening={selOpening}
         openings={geometry.openings}
@@ -166,7 +166,7 @@ export function PlanCanvas(): JSX.Element {
         zoom={zoom}
         fit={fit}
         removeBlock={removeBlock}
-        setSelPillar={setSelPillar}
+        setSelObstacle={setSelObstacle}
         removeOpening={removeOpening}
         setSelOpening={setSelOpening}
       />

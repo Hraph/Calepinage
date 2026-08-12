@@ -11,7 +11,7 @@ export interface HitCtx {
   verts: Vertex[];
   openings: Opening[];
   blocks: Block[];
-  selPillar: number | null;
+  selObstacle: number | null;
   ccw: boolean;
   unit: Unit;
   /** Constant-size (world units) handle/label metrics. */
@@ -23,13 +23,13 @@ export interface HitCtx {
 
 /** Our own geometric hit-test — deterministic, no Konva hit-graph quirks. */
 export function hitTest(c: HitCtx, p: Pt): Hit {
-  const { verts, blocks, openings, selPillar, ccw, unit, dotR, font, hitK } = c;
+  const { verts, blocks, openings, selObstacle, ccw, unit, dotR, font, hitK } = c;
   const n = verts.length;
   for (const v of verts)
     if (Math.hypot(p.x - v.x, p.y - v.y) < dotR * 3.5 * hitK) return { kind: 'vertex', id: v.id };
-  // Resize handles of the selected pillar (corners).
-  if (selPillar != null) {
-    const b = blocks.find((bl) => bl.id === selPillar);
+  // Resize handles of the selected obstacle (corners).
+  if (selObstacle != null) {
+    const b = blocks.find((bl) => bl.id === selObstacle);
     if (b) {
       const corners: Array<[Corner, number, number]> = [
         ['nw', b.x, b.y],
@@ -38,7 +38,7 @@ export function hitTest(c: HitCtx, p: Pt): Hit {
         ['sw', b.x, b.y + b.h],
       ];
       for (const [corner, cx, cy] of corners)
-        if (Math.hypot(p.x - cx, p.y - cy) < dotR * 2.6 * hitK) return { kind: 'pillarHandle', id: b.id, corner };
+        if (Math.hypot(p.x - cx, p.y - cy) < dotR * 2.6 * hitK) return { kind: 'obstacleHandle', id: b.id, corner };
     }
   }
   for (let i = 0; i < n; i++) {
@@ -49,7 +49,7 @@ export function hitTest(c: HitCtx, p: Pt): Hit {
     if (Math.hypot(p.x - wl.lx, p.y - wl.ly) < font * 1.2 * hitK) return { kind: 'wallLock', wall: i };
   }
   for (const b of blocks)
-    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { kind: 'pillar', id: b.id };
+    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { kind: 'obstacle', id: b.id };
   for (const o of openings) {
     const g = openingSeg(verts, o);
     const foot = projectOnEdge(p, { x: g.sx, y: g.sy }, { x: g.ex, y: g.ey });
@@ -75,8 +75,8 @@ export function hoverKey(h: Hit): string | null {
       return `wlock:${h.wall}`;
     case 'wall':
       return `wall:${h.wall}`;
-    case 'pillar':
-    case 'pillarHandle':
+    case 'obstacle':
+    case 'obstacleHandle':
       return `pil:${h.id}`;
     case 'opening':
       return `op:${h.id}`;
@@ -93,8 +93,8 @@ export function cursorFor(tool: PlanTool, h: Hit): string {
   if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';
   if (h.kind === 'lock' || h.kind === 'wallLock') return 'pointer';
   if (h.kind === 'angle') return 'text';
-  if (h.kind === 'pillarHandle') return h.corner === 'nw' || h.corner === 'se' ? 'nwse-resize' : 'nesw-resize';
-  if (h.kind === 'pillar') return 'move';
+  if (h.kind === 'obstacleHandle') return h.corner === 'nw' || h.corner === 'se' ? 'nwse-resize' : 'nesw-resize';
+  if (h.kind === 'obstacle') return 'move';
   if (h.kind === 'opening') return 'move';
   if (h.kind === 'wall') return tool === 'walls' ? 'copy' : tool === 'start' ? 'pointer' : 'text';
   return 'default';

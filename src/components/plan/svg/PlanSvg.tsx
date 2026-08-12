@@ -53,7 +53,7 @@ export function PlanSvg({ d, onEdit, selPiece }: PlanSvgProps): JSX.Element {
 
   const px = makePx(d);
   const outline = outlinePath(d, px);
-  // Pillars are stored in room coords; the plan is drawn normalised by the
+  // Obstacles are stored in room coords; the plan is drawn normalised by the
   // polygon origin, so shift them to match the floor/planks.
   const nblocks = blocks.map((b) => ({ ...b, x: b.x - d.originX, y: b.y - d.originY }));
   const holes = nblocks.map((b) => `M${b.x} ${b.y} h${b.w} v${b.h} h${-b.w} Z`).join(' ');
@@ -128,7 +128,7 @@ export function PlanSvg({ d, onEdit, selPiece }: PlanSvgProps): JSX.Element {
           );
         })}
       <path d={outline} fill="none" stroke="var(--chalk)" strokeWidth={SC * 3} />
-      {/* Pillars: static here (edited in "mode plan"), shown with their size. */}
+      {/* Obstacles: static here (edited in "mode plan"), shown with their size. */}
       {nblocks.map((b) => (
         <g key={b.id} pointerEvents="none">
           <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="none" stroke="var(--flag)" strokeWidth={SC * 2} strokeDasharray={`${SC * 6} ${SC * 4}`} />

@@ -29,8 +29,8 @@ export interface PlanInteraction {
 
 /**
  * All pointer interaction for the plan editor: hit-driven tool dispatch (walls,
- * départ, pillars, openings, selection, inline length/angle edits), vertex &
- * pillar dragging, and the measure ruler. Konva shapes stay display-only; every
+ * départ, obstacles, openings, selection, inline length/angle edits), vertex &
+ * obstacle dragging, and the measure ruler. Konva shapes stay display-only; every
  * gesture is resolved here against our own geometric hit-test.
  */
 export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject<Konva.Stage>): PlanInteraction {
@@ -60,8 +60,8 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
   const updateBlock = usePlanStore((s) => s.updateBlock);
   const addOpening = usePlanStore((s) => s.addOpening);
   const updateOpening = usePlanStore((s) => s.updateOpening);
-  const selPillar = usePlanStore((s) => s.selPillar);
-  const setSelPillar = usePlanStore((s) => s.setSelPillar);
+  const selObstacle = usePlanStore((s) => s.selObstacle);
+  const setSelObstacle = usePlanStore((s) => s.setSelObstacle);
   const setSelOpening = usePlanStore((s) => s.setSelOpening);
 
   const coarse = useIsCoarsePointer();
@@ -76,7 +76,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
   const dotR = wpx(6);
 
   const snapCtx: SnapCtx = { grid, gridStep, magnet, verts, wpx };
-  const hitCtx: HitCtx = { verts, openings: geometry.openings, blocks, selPillar, ccw, unit, dotR, font, hitK };
+  const hitCtx: HitCtx = { verts, openings: geometry.openings, blocks, selObstacle, ccw, unit, dotR, font, hitK };
 
   const downRef = useRef<Down | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -196,7 +196,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
         // solver so locks flex the free corners instead of pinning the drag.
         const s = snapPt(snapCtx, p, d.hit.id);
         moveVertex(d.hit.id, Math.round(s.x), Math.round(s.y));
-      } else if (d.hit.kind === 'pillar' && d.moved && p) {
+      } else if (d.hit.kind === 'obstacle' && d.moved && p) {
         const id = d.hit.id;
         const b = blocks.find((bl) => bl.id === id);
         if (b) {
@@ -204,7 +204,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
           d.wx = p.x;
           d.wy = p.y;
         }
-      } else if (d.hit.kind === 'pillarHandle' && d.moved && p) {
+      } else if (d.hit.kind === 'obstacleHandle' && d.moved && p) {
         const { id, corner } = d.hit;
         const b = blocks.find((bl) => bl.id === id);
         if (b) {
@@ -255,11 +255,11 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       if (h.kind === 'wall') setStartWall(h.wall);
       return;
     }
-    if (tool === 'pillar') {
-      if (h.kind === 'pillar' || h.kind === 'pillarHandle') setSelPillar(h.id);
+    if (tool === 'obstacle') {
+      if (h.kind === 'obstacle' || h.kind === 'obstacleHandle') setSelObstacle(h.id);
       else if (p) {
         addBlock({ x: Math.round(p.x - 400), y: Math.round(p.y - 400), w: 800, h: 800 });
-        setSelPillar(seq); // the new block uses the current seq as its id
+        setSelObstacle(seq); // the new block uses the current seq as its id
       }
       return;
     }
@@ -275,16 +275,16 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       }
       return;
     }
-    // Selection — the store setters make pillar/opening mutually exclusive.
-    if (h.kind === 'pillar' || h.kind === 'pillarHandle') {
-      setSelPillar(h.id);
+    // Selection — the store setters make obstacle/opening mutually exclusive.
+    if (h.kind === 'obstacle' || h.kind === 'obstacleHandle') {
+      setSelObstacle(h.id);
       return;
     }
     if (h.kind === 'opening') {
       setSelOpening(h.id);
       return;
     }
-    setSelPillar(null);
+    setSelObstacle(null);
     if (h.kind === 'vertex') {
       if (multi) toggleVertexSelection(h.id);
       else selectVertex(h.id);

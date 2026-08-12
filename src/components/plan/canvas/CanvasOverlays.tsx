@@ -14,7 +14,7 @@ export function CanvasOverlays({
   size,
   coarse,
   isStartWall,
-  selPillar,
+  selObstacle,
   blocks,
   selOpening,
   openings,
@@ -27,7 +27,7 @@ export function CanvasOverlays({
   zoom,
   fit,
   removeBlock,
-  setSelPillar,
+  setSelObstacle,
   removeOpening,
   setSelOpening,
 }: {
@@ -38,7 +38,7 @@ export function CanvasOverlays({
   size: Size;
   coarse: boolean;
   isStartWall: boolean;
-  selPillar: number | null;
+  selObstacle: number | null;
   blocks: Block[];
   selOpening: number | null;
   openings: Opening[];
@@ -51,11 +51,11 @@ export function CanvasOverlays({
   zoom: (f: number) => void;
   fit: (sz: Size) => void;
   removeBlock: (id: number) => void;
-  setSelPillar: (id: number | null) => void;
+  setSelObstacle: (id: number | null) => void;
   removeOpening: (id: number) => void;
   setSelOpening: (id: number | null) => void;
 }): JSX.Element {
-  const pillar = selPillar != null ? blocks.find((b) => b.id === selPillar) : undefined;
+  const obstacle = selObstacle != null ? blocks.find((b) => b.id === selObstacle) : undefined;
   const opening = selOpening != null ? openings.find((o) => o.id === selOpening) : undefined;
 
   return (
@@ -76,15 +76,15 @@ export function CanvasOverlays({
 
       <ZoomControls coarse={coarse} size={size} zoom={zoom} fit={fit} />
 
-      {pillar && (
+      {obstacle && (
         <DeleteHandleButton
-          x={(pillar.x + pillar.w) * scale + pos.x}
-          y={pillar.y * scale + pos.y}
+          x={(obstacle.x + obstacle.w) * scale + pos.x}
+          y={obstacle.y * scale + pos.y}
           coarse={coarse}
-          title="Supprimer le pilier"
+          title="Supprimer l'obstacle"
           onDelete={() => {
-            removeBlock(pillar.id);
-            setSelPillar(null);
+            removeBlock(obstacle.id);
+            setSelObstacle(null);
           }}
         />
       )}

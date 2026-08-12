@@ -69,7 +69,7 @@ export interface EngineState {
    * each row band against it. A rectangular room is `[0,0]→[U,0]→[U,V]→[0,V]`.
    */
   polyLay: import('./geometry/Pt').Pt[];
-  /** Gross room floor area (mm²), before deducting pillars — used for `surf`. */
+  /** Gross room floor area (mm²), before deducting obstacles — used for `surf`. */
   surfGross: number;
   /** Room polygon bbox min (mm): blocks are normalised by it to match `polyLay`. */
   originX: number;

@@ -44,8 +44,8 @@ export type Hit =
   | { kind: 'angle'; id: number }
   | { kind: 'lock'; id: number }
   | { kind: 'wallLock'; wall: number }
-  | { kind: 'pillarHandle'; id: number; corner: Corner }
-  | { kind: 'pillar'; id: number }
+  | { kind: 'obstacleHandle'; id: number; corner: Corner }
+  | { kind: 'obstacle'; id: number }
   | { kind: 'opening'; id: number }
   | { kind: 'wall'; wall: number; foot: Pt }
   | { kind: 'empty' };
@@ -60,7 +60,7 @@ export interface Down {
   moved: boolean;
 }
 
-/** Only the trame joint handle is draggable in the SVG; pillars are edited in "mode plan". */
+/** Only the trame joint handle is draggable in the SVG; obstacles are edited in "mode plan". */
 export type Drag = {
   kind: 'handle';
   key: string;

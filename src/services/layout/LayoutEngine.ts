@@ -114,7 +114,7 @@ export class LayoutEngine {
       // they create no reuse slot and produce no off-cut, so the pool is untouched.
       const neutral = validated.has(RN);
       // Row coverage carved from the room polygon (a rectangle yields [[0, U]]),
-      // then pillars carve their full-span footprint out of it.
+      // then obstacles carve their full-span footprint out of it.
       let ivs: Array<[number, number]> = bandIntervals(polyLay, v0, v1, U);
       // Polygon wall spans at the centreline BEFORE block carving — their ends
       // are the real walls (block edges, carved below, never become bevels).

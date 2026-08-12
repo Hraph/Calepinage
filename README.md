@@ -3,7 +3,7 @@
 Simulateur de calepinage de parquet : plan de pose éditable, métré, comparatif
 des modes de joints et liste de coupes détaillée. L'outil calcule la répartition
 des rangs, la trame des joints de bout, les coupes et le réemploi des chutes,
-en tenant compte des piliers/retraits, du hors d'aplomb des murs et du jeu
+en tenant compte des obstacles/retraits, du hors d'aplomb des murs et du jeu
 périphérique.
 
 Le parcours est organisé en **3 étapes** (barre d'étapes en haut) :
@@ -57,7 +57,7 @@ src/
     config/                   étape 2 : sous-assistant Format / Pose + aperçu (usePreviewLayout)
     controls/                 panneaux de formulaire (Lame, Pose, Optimiser, Stock, Export/import, …)
     plan/
-      canvas/                 éditeur de géométrie react-konva (murs, piliers, ouvertures, zoom)
+      canvas/                 éditeur de géométrie react-konva (murs, obstacles, ouvertures, zoom)
       svg/                    rendu SVG du calepinage (PlanSvg, Plank, PreviewSvg, projection)
       popover/                éditeur de lame en ligne
       toolbar/                barres d'outils, icônes, roue crantée de réglages

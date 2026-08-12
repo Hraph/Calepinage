@@ -12,7 +12,7 @@ export const blocksSlice = (set: StoreSet, _get: StoreGet) => ({
       commit(s, {
         blocks: [
           ...s.blocks,
-          { id: s.seq, x: 0, y: 0, w: 800, h: 800, nm: 'Pilier ' + s.seq, ...patch },
+          { id: s.seq, x: 0, y: 0, w: 800, h: 800, nm: 'Obstacle ' + s.seq, ...patch },
         ],
         seq: s.seq + 1,
       }),

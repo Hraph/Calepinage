@@ -2,7 +2,7 @@ import { C } from './canvasTheme';
 
 /**
  * A round red "×" button centred on a screen-space anchor, used to delete the
- * selected pillar or opening from the canvas (the Suppr key also works).
+ * selected obstacle or opening from the canvas (the Suppr key also works).
  */
 export function DeleteHandleButton({
   x,

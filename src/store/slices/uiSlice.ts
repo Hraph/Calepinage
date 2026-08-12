@@ -9,7 +9,7 @@ export const uiSlice = (set: StoreSet, get: StoreGet) => ({
   rowNums: false,
   loading: true,
   saveStatus: '—',
-  selPillar: null as number | null,
+  selObstacle: null as number | null,
   selOpening: null as number | null,
 
   setMode: (mode: PlanMode) => set({ mode }),
@@ -18,15 +18,15 @@ export const uiSlice = (set: StoreSet, get: StoreGet) => ({
   toggleMagnet: () => set((s) => ({ magnet: !s.magnet })),
   setGridStep: (gridStep: number) => set({ gridStep }),
   setRowNums: (rowNums: boolean) => set({ rowNums }),
-  // Pillar and opening selections are mutually exclusive.
-  setSelPillar: (selPillar: number | null) => set({ selPillar, selOpening: null }),
-  setSelOpening: (selOpening: number | null) => set({ selOpening, selPillar: null }),
+  // Obstacle and opening selections are mutually exclusive.
+  setSelObstacle: (selObstacle: number | null) => set({ selObstacle, selOpening: null }),
+  setSelOpening: (selOpening: number | null) => set({ selOpening, selObstacle: null }),
   // Whether any deletable entity is currently selected on the canvas.
   hasSelection: () => {
     const s = get();
-    return s.selOpening != null || s.selPillar != null || s.selectedVertices.length > 0;
+    return s.selOpening != null || s.selObstacle != null || s.selectedVertices.length > 0;
   },
-  // Delete whatever is currently selected — opening → pillar → vertices.
+  // Delete whatever is currently selected — opening → obstacle → vertices.
   // Returns true if something was removed (lets callers fall back to clearAll).
   deleteSelection: () => {
     const s = get();
@@ -35,9 +35,9 @@ export const uiSlice = (set: StoreSet, get: StoreGet) => ({
       s.setSelOpening(null);
       return true;
     }
-    if (s.selPillar != null) {
-      s.removeBlock(s.selPillar);
-      s.setSelPillar(null);
+    if (s.selObstacle != null) {
+      s.removeBlock(s.selObstacle);
+      s.setSelObstacle(null);
       return true;
     }
     if (s.selectedVertices.length) {

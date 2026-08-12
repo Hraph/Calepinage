@@ -136,7 +136,7 @@ function clipSpans(spans: Span[], lo: number, hi: number): Span[] {
  * plank runs to the wall at mid-row and is cut (clipped) to the exact outline,
  * so slanted walls are covered without leaving a big triangular gap — and
  * without the extra slivers that a full-band union produces near concave corners
- * and pillars. Rectangle → `[[0, U]]`; a notch on the centreline → several
+ * and obstacles. Rectangle → `[[0, U]]`; a notch on the centreline → several
  * intervals. Result is clipped to `[0, U]`.
  */
 export function bandIntervals(poly: Pt[], v0: number, v1: number, U: number): Span[] {
