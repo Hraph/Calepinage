@@ -11,7 +11,7 @@ const ITEMS: Item[] = [
   { kind: 'tool', tool: 'move', icon: 'move', label: 'Déplacer' },
   { kind: 'sep' },
   { kind: 'tool', tool: 'walls', icon: 'walls', label: 'Murs' },
-  { kind: 'tool', tool: 'start', icon: 'start', label: 'Départ' },
+  { kind: 'tool', tool: 'start', icon: 'start', label: 'Mur de départ' },
   { kind: 'tool', tool: 'obstacle', icon: 'obstacle', label: 'Obstacle' },
   { kind: 'tool', tool: 'door', icon: 'door', label: 'Porte' },
   { kind: 'tool', tool: 'window', icon: 'window', label: 'Fenêtre' },

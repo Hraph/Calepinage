@@ -17,6 +17,7 @@ import { AngleLabels } from './AngleLabels';
 import { Vertices } from './Vertices';
 import { MeasureRuler } from './MeasureRuler';
 import { CanvasOverlays } from './CanvasOverlays';
+import { PlanStats } from './PlanStats';
 import { SettingsGear } from '../toolbar/SettingsGear';
 
 /**
@@ -170,6 +171,8 @@ export function PlanCanvas(): JSX.Element {
         removeOpening={removeOpening}
         setSelOpening={setSelOpening}
       />
+
+      <PlanStats verts={verts} />
 
       <SettingsGear />
     </div>
