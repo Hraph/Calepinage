@@ -214,25 +214,6 @@ h1 {
   overflow-y: auto
 }
 
-/* Result step: optimizer + stock side by side under the plan. */
-.result-duo {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-  margin-top: 14px;
-  align-items: start
-}
-
-@media(min-width:900px) {
-  .result-duo {
-    grid-template-columns: 1fr 1fr
-  }
-}
-
-.result-duo > fieldset {
-  margin: 0
-}
-
 /* Métré stats in two columns on wider screens. */
 @media(min-width:720px) {
   .metre-cols {
@@ -510,6 +491,10 @@ h1 {
 .config-disc[data-active=true] {
   border-style: solid;
   border-color: var(--sel)
+}
+
+.config-seed {
+  margin-top: 14px
 }
 
 .config-footer {

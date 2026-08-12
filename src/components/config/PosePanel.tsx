@@ -2,6 +2,7 @@ import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { CheckField } from '../controls/fields';
 import { BenchTable } from '../takeoff/BenchTable';
+import { OptimizePanel } from '../controls/OptimizePanel';
 import { MotifCard } from './MotifCard';
 import { MOTIFS, matchMotif, type Motif } from './motifs';
 
@@ -30,20 +31,33 @@ export function PosePanel(): JSX.Element {
         ))}
       </div>
 
+      {/* Seed (first-row offset) is shown in constant mode — it is what the optimizer
+          slides, so keep it visible (not buried in the accordion) to see it update. */}
+      {cst && (
+        <div className="config-seed">
+          <span className="lbl">
+            Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.seed, form.unit)}</span>
+          </span>
+          <input
+            type="range"
+            value={form.seed}
+            min={0}
+            max={form.plankL - 100}
+            step={form.adjustStep}
+            onChange={(e) => setField('seed', e.target.valueAsNumber || 0)}
+          />
+        </div>
+      )}
+
+      {/* The optimizer slides the whole motif — only meaningful with a constant offset. */}
+      {cst && (
+        <div style={{ marginTop: 12 }}>
+          <OptimizePanel />
+        </div>
+      )}
+
       <details className="config-disc">
         <summary>⚙ Réglages avancés</summary>
-        <span className="lbl">
-          Recalage du 1<sup>er</sup> rang <span className="rv">{fmtLen(form.seed, form.unit)}</span>
-        </span>
-        <input
-          type="range"
-          value={form.seed}
-          min={0}
-          max={form.plankL - 100}
-          step={form.adjustStep}
-          disabled={!cst}
-          onChange={(e) => setField('seed', e.target.valueAsNumber || 0)}
-        />
         <CheckField field="sym" id="sym" label="Répartition symétrique en largeur" />
         <CheckField field="avoidSelfReuse" id="avoidSelfReuse" label="Chute réemployée seulement dans un rang suivant" />
         <CheckField field="lbls" id="lbls" label="Coter chaque lame + liste de coupes" />

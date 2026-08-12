@@ -27,7 +27,7 @@ export function OptimizePanel(): JSX.Element {
     setRunning(true);
     setProgress(0);
     setReport(null);
-    const rep = await optimize(form, geometry, blocks, rowOv, laid, new Set(validated), setProgress);
+    const rep = await optimize(form, geometry, blocks, rowOv, laid, new Set(validated), setProgress, true);
     if (rep.improved && rep.patch) usePlanStore.getState().applyOptimization(rep.patch);
     setReport(rep);
     setRunning(false);
@@ -64,8 +64,8 @@ export function OptimizePanel(): JSX.Element {
       {running && <progress value={progress} max={1} style={{ width: '100%', marginTop: 4 }} />}
 
       <p className="sub">
-        Compare automatiquement plusieurs positions du motif et modes de joints (équilibré ↔
-        décalage constant) et conserve le placement le plus propre.
+        Compare automatiquement plusieurs positions du motif (sans changer le mode ni la taille)
+        et conserve le placement le plus propre.
       </p>
 
       {report && !running && (

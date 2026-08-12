@@ -6,7 +6,6 @@ import { usePlanStore } from '../store/usePlanStore';
 import { HistoryControls } from '../components/controls/HistoryControls';
 import { StepBar } from '../components/nav/StepBar';
 import { ConfigStep } from '../components/config/ConfigStep';
-import { OptimizePanel } from '../components/controls/OptimizePanel';
 import { StockPanel } from '../components/controls/StockPanel';
 import { PlanEditor } from '../components/plan/PlanEditor';
 import { Progress } from '../components/takeoff/Progress';
@@ -39,10 +38,7 @@ export function SimulatorPage(): JSX.Element {
         {mode === 'result' && (
           <>
             <PlanEditor d={d} />
-            <div className="result-duo">
-              <OptimizePanel />
-              <StockPanel />
-            </div>
+            <StockPanel />
             <Progress d={d} />
             <div className="metre">
               <h2>Métré</h2>
