@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Layer, Line, Stage } from 'react-konva';
 import type Konva from 'konva';
 import { signedArea } from '../../../domain/geometry';
@@ -67,6 +67,26 @@ export function PlanCanvas(): JSX.Element {
   const dotR = wpx(6);
   const sw = wpx(1.5);
   const seg = (o: Opening): ReturnType<typeof openingSeg> => openingSeg(verts, o);
+
+  // Is the starting wall off-horizontal? Its edge runs verts[sw] -> verts[sw+1];
+  // the deviation from a flat wall is the angle of that edge, in degrees.
+  const startWall = geometry.lay.startWall % n;
+  const sa = verts[startWall];
+  const sb = verts[(startWall + 1) % n];
+  const startWallCrooked = (Math.atan2(Math.abs(sb.y - sa.y), Math.abs(sb.x - sa.x)) * 180) / Math.PI > 0.1;
+
+  // After aligning, the room has rotated — re-fit the view once the new vertices land.
+  const wantRecenter = useRef(false);
+  useEffect(() => {
+    if (!wantRecenter.current) return;
+    wantRecenter.current = false;
+    fit(size);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verts]);
+  const alignStartWall = (): void => {
+    wantRecenter.current = true;
+    makeWallHorizontal(startWall);
+  };
 
   return (
     <div
@@ -175,6 +195,27 @@ export function PlanCanvas(): JSX.Element {
       <PlanStats verts={verts} />
 
       <SettingsGear />
+
+      {startWallCrooked && (
+        <button
+          type="button"
+          onClick={alignStartWall}
+          style={{
+            position: 'absolute',
+            left: 12,
+            bottom: 12,
+            zIndex: 20,
+            padding: '5px 10px',
+            fontSize: 11,
+            borderRadius: 8,
+            border: '1px solid var(--cote)',
+            background: 'var(--panel2)',
+            color: 'var(--cote)',
+          }}
+        >
+          ↔ Aligner le mur de départ
+        </button>
+      )}
     </div>
   );
 }

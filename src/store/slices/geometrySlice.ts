@@ -110,12 +110,22 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
       const sin = Math.sin(rot);
       // Rigid rotation about the wall's start → every length and angle (and lock)
       // is preserved; only the room's orientation changes.
+      const rotate = (px: number, py: number): { x: number; y: number } => {
+        const dx = px - a.x;
+        const dy = py - a.y;
+        return { x: a.x + dx * cos - dy * sin, y: a.y + dx * sin + dy * cos };
+      };
       const vertices = vs.map((v) => {
-        const dx = v.x - a.x;
-        const dy = v.y - a.y;
-        return { ...v, x: Math.round(a.x + dx * cos - dy * sin), y: Math.round(a.y + dx * sin + dy * cos) };
+        const p = rotate(v.x, v.y);
+        return { ...v, x: Math.round(p.x), y: Math.round(p.y) };
       });
-      return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} }, `horiz:${wallIndex}`);
+      // Obstacles ride along with the room: rotate each block's centre about the
+      // same anchor and keep it axis-aligned (w/h unchanged).
+      const blocks = s.blocks.map((bl) => {
+        const c = rotate(bl.x + bl.w / 2, bl.y + bl.h / 2);
+        return { ...bl, x: Math.round(c.x - bl.w / 2), y: Math.round(c.y - bl.h / 2) };
+      });
+      return commit(s, { geometry: { ...s.geometry, vertices }, blocks, rowOv: {} }, `horiz:${wallIndex}`);
     }),
 
   setVertexAngle: (id: number, deg: number) =>
