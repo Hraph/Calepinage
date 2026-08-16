@@ -2,9 +2,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Base path pour GitHub Pages : https://hraph.github.io/calepinage/
 export default defineConfig({
-  base: '/calepinage/',
+  base: '/',
   plugins: [react()],
   build: {
     outDir: 'dist',
