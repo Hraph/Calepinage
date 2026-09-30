@@ -1,11 +1,11 @@
 import type { StoreApi } from 'zustand';
 import type { Block, Row, RowOverrides, StockCut, StockEnd } from './engine';
 import type { PlanForm } from './form';
-import type { Opening, OpeningKind, StoredGeometry } from './geometry';
+import type { Opening, OpeningKind, StoredGeometry, Vertex } from './geometry';
 import type { Snapshot } from './snapshot';
 
 /** Active tool in the plan editor. */
-export type PlanTool = 'select' | 'walls' | 'start' | 'obstacle' | 'door' | 'window' | 'move' | 'measure';
+export type PlanTool = 'select' | 'draw' | 'walls' | 'start' | 'obstacle' | 'door' | 'window' | 'move' | 'measure';
 /** The active wizard step: draw the room, set the pose, or view the result. */
 export type PlanMode = 'plan' | 'pose' | 'result';
 
@@ -47,8 +47,6 @@ export interface PlanState {
   selOpening: number | null;
   /** Transient error shown when an edit would break a locked angle. */
   planError: string | null;
-  /** Transient info shown after an edit released conflicting locks. */
-  planNotice: string | null;
   /** Next block id. */
   seq: number;
   /** Physical off-cuts the user owns, reused first in unlocked rows. */
@@ -128,14 +126,14 @@ export interface PlanState {
   insertVertex: (wallIndex: number, x: number, y: number) => void;
   /** Remove a vertex (no-op below 3 vertices). */
   removeVertex: (id: number) => void;
-  /** Dismiss the transient lock-release notice. */
-  clearPlanNotice: () => void;
   /** Choose the starting wall (edge index) the first row starts against. */
   setStartWall: (wallIndex: number) => void;
   /** Add a door/window on a wall (visual only — no effect on the layout). */
   addOpening: (kind: OpeningKind, wallIndex: number, offset: number, width: number) => void;
   updateOpening: (id: number, patch: Partial<Opening>) => void;
   removeOpening: (id: number) => void;
+  /** Replace the room outline with a freshly drawn one (openings dropped, obstacles kept). */
+  setOutline: (vertices: Vertex[]) => void;
   /** Turn a door into a passage to a new adjoining room (one continuous polygon). */
   addRoomThroughOpening: (id: number) => void;
   /** Set a wall's length by moving its end vertex along the wall direction. */

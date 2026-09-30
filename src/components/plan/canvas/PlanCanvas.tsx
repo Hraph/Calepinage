@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Layer, Line, Stage } from 'react-konva';
+import { Group, Layer, Line, Stage } from 'react-konva';
 import Konva from 'konva';
 import { signedArea } from '../../../domain/geometry';
 import { usePlanStore } from '../../../store/usePlanStore';
@@ -16,6 +16,8 @@ import { Openings } from './Openings';
 import { AngleLabels } from './AngleLabels';
 import { Vertices } from './Vertices';
 import { MeasureRuler } from './MeasureRuler';
+import { DrawPath } from './DrawPath';
+import { DrawOverlay } from './DrawOverlay';
 import { CanvasOverlays } from './CanvasOverlays';
 import { PlanStats } from './PlanStats';
 import { SettingsGear } from '../toolbar/SettingsGear';
@@ -58,9 +60,15 @@ export function PlanCanvas(): JSX.Element {
 
   const viewport = useCanvasViewport(wrapRef, stageRef, verts);
   const { size, scale, pos, wpx, zoom, setZoom, fit } = viewport;
-  const { hover, edit, val, setVal, setEdit, applyEdit, measure, onDown, onMove, onUp } = usePlanInteraction(
+  // After aligning (the room rotated), adding a room behind a door or drawing a
+  // new outline, re-fit the view once the new vertices land.
+  const wantRecenter = useRef(false);
+  const { hover, edit, val, setVal, setEdit, applyEdit, measure, draw, onDown, onMove, onUp } = usePlanInteraction(
     viewport,
     stageRef,
+    () => {
+      wantRecenter.current = true;
+    },
   );
 
   // Constant-size (world units) label/handle metrics — a function of the zoom.
@@ -87,9 +95,6 @@ export function PlanCanvas(): JSX.Element {
     stage.batchDraw();
   }, [size]);
 
-  // After aligning (the room rotated) or adding a room behind a door (the plan
-  // grew), re-fit the view once the new vertices land.
-  const wantRecenter = useRef(false);
   useEffect(() => {
     if (!wantRecenter.current) return;
     wantRecenter.current = false;
@@ -143,38 +148,44 @@ export function PlanCanvas(): JSX.Element {
           {/* Floor polygon fill — not interactive (walls handle the clicks). */}
           <Line points={verts.flatMap((v) => [v.x, v.y])} closed fill="rgba(107,168,190,0.10)" listening={false} />
 
-          {/* Walls: one line per edge + a display-only length label. */}
-          <Walls
-            verts={verts}
-            n={n}
-            ccw={ccw}
-            startWall={geometry.lay.startWall}
-            hover={hover}
-            sw={sw}
-            font={font}
-            unit={unit}
-          />
+          {/* The current room fades out while a new outline is being drawn. */}
+          <Group opacity={tool === 'draw' && draw.pts.length ? 0.25 : 1}>
+            {/* Walls: one line per edge + a display-only length label. */}
+            <Walls
+              verts={verts}
+              n={n}
+              ccw={ccw}
+              startWall={geometry.lay.startWall}
+              hover={hover}
+              sw={sw}
+              font={font}
+              unit={unit}
+            />
 
-          {/* Obstacles (no-placement zones); selected one shows resize handles. */}
-          <Obstacles blocks={blocks} selObstacle={selObstacle} hover={hover} sw={sw} dotR={dotR} font={font} unit={unit} />
+            {/* Obstacles (no-placement zones); selected one shows resize handles. */}
+            <Obstacles blocks={blocks} selObstacle={selObstacle} hover={hover} sw={sw} dotR={dotR} font={font} unit={unit} />
 
-          {/* Openings (doors / windows) — visual only. */}
-          <Openings
-            openings={geometry.openings}
-            seg={seg}
-            selOpening={selOpening}
-            hover={hover}
-            ccw={ccw}
-            sw={sw}
-            font={font}
-            unit={unit}
-          />
+            {/* Openings (doors / windows) — visual only. */}
+            <Openings
+              openings={geometry.openings}
+              seg={seg}
+              selOpening={selOpening}
+              hover={hover}
+              ccw={ccw}
+              sw={sw}
+              font={font}
+              unit={unit}
+            />
 
-          {/* Angle labels + lock glyph */}
-          <AngleLabels verts={verts} n={n} ccw={ccw} hover={hover} font={font} />
+            {/* Angle labels + lock glyph */}
+            <AngleLabels verts={verts} n={n} ccw={ccw} hover={hover} font={font} />
 
-          {/* Vertices — display only; interaction is handled at the Stage. */}
-          <Vertices verts={verts} selectedVertices={selectedVertices} hover={hover} dotR={dotR} sw={sw} />
+            {/* Vertices — display only; interaction is handled at the Stage. */}
+            <Vertices verts={verts} selectedVertices={selectedVertices} hover={hover} dotR={dotR} sw={sw} />
+          </Group>
+
+          {/* Tracer tool — the outline being drawn. */}
+          {tool === 'draw' && <DrawPath draw={draw} unit={unit} sw={sw} font={font} dotR={dotR} wpx={wpx} />}
 
           {/* Measure tool — transient A→B ruler with a distance label. */}
           {tool === 'measure' && measure && (
@@ -210,6 +221,8 @@ export function PlanCanvas(): JSX.Element {
         setSelOpening={setSelOpening}
         addRoomThroughOpening={addRoomBehindDoor}
       />
+
+      {tool === 'draw' && <DrawOverlay draw={draw} unit={unit} />}
 
       <PlanStats verts={verts} />
 

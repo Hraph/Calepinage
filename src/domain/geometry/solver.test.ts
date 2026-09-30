@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { solveConstraints } from './solver';
 import { interiorAngle, locksSatisfied } from './angles';
 import { signedArea } from './polygon';
+import { addRoomThroughOpening } from './passage';
 import type { Vertex } from '../../types/geometry';
 
 const dist = (a: Vertex, b: Vertex): number => Math.hypot(b.x - a.x, b.y - a.y);
@@ -100,5 +101,56 @@ describe('solveConstraints', () => {
       const src = byId(vs, id);
       expect(byId(vertices, id)).toMatchObject({ x: src.x, y: src.y });
     }
+  });
+});
+
+describe('solveConstraints — Newton fallback on long locked chains', () => {
+  // Two rooms joined by a door passage: the first room fully locked, the passage
+  // corners angle-locked, only the far corners of the second room free.
+  const joined = (): Vertex[] => {
+    const g = addRoomThroughOpening(
+      {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 4000, y: 0 },
+          { id: 3, x: 4000, y: 5480 },
+          { id: 4, x: 0, y: 5480 },
+        ],
+        openings: [{ id: 1, kind: 'door', wallIndex: 2, offset: 1200, width: 830 }],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+      1,
+    )!;
+    const vs = g.vertices;
+    return vs.map((v, i) => ({
+      ...v,
+      angleLock: i === 6 || i === 7 ? null : i <= 2 ? 90 : v.angleLock,
+      lenLock: [0, 1, 11].includes(i) ? Math.round(dist(v, vs[(i + 1) % vs.length])) : null,
+    }));
+  };
+
+  it.each([
+    [6, 4150],
+    [8, 2120],
+    [10, 2120],
+  ])('applies a feasible typed length on wall %i the relaxation alone rejects', (wall, len) => {
+    const vs = joined();
+    const { vertices, ok } = solveConstraints(vs, [{ kind: 'length', fromId: vs[wall].id, len }], { iterations: 64 });
+    expect(ok).toBe(true);
+    expect(locksSatisfied(vertices)).toBe(true);
+    expect(dist(vertices[wall], vertices[(wall + 1) % vertices.length])).toBeCloseTo(len, -1);
+  });
+
+  it('moves as few corners as possible', () => {
+    const vs = joined();
+    const { vertices } = solveConstraints(vs, [{ kind: 'length', fromId: vs[8].id, len: 2120 }], { iterations: 64 });
+    const moved = vertices.filter((v, i) => v.x !== vs[i].x || v.y !== vs[i].y);
+    expect(moved.length).toBeLessThanOrEqual(3);
+  });
+
+  it('still rejects an impossible length', () => {
+    const vs = joined();
+    const { ok } = solveConstraints(vs, [{ kind: 'length', fromId: vs[3].id, len: -50 }], { iterations: 64 });
+    expect(ok).toBe(false);
   });
 });

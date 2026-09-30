@@ -78,3 +78,21 @@ export interface Group {
   v0: number;
   v1: number;
 }
+
+/** Live state + actions of the "Tracer" outline-drawing tool. */
+export interface DrawTool {
+  /** Points placed so far (drawing order). */
+  pts: Pt[];
+  /** Where the next point would land (snapped), and whether it closes the outline. */
+  preview: { pt: Pt; closing: boolean } | null;
+  /** Typed length of the current segment (display unit, raw text). */
+  val: string;
+  setVal: (v: string) => void;
+  move: (p: Pt) => void;
+  /** Place the next point at `p` (snapped) or, without `p`, at the preview. */
+  place: (p?: Pt) => void;
+  /** Close the outline and replace the room with it. */
+  finish: () => void;
+  undoPoint: () => void;
+  cancel: () => void;
+}

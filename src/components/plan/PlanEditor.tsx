@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
 import { useIsMobile } from '../../hooks/useResponsive';
 import { MultiBar } from './toolbar/MultiBar';
@@ -16,17 +15,8 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
   const mode = usePlanStore((s) => s.mode);
   const multi = usePlanStore((s) => s.multi);
   const planError = usePlanStore((s) => s.planError);
-  const planNotice = usePlanStore((s) => s.planNotice);
-  const clearPlanNotice = usePlanStore((s) => s.clearPlanNotice);
   const isMobile = useIsMobile();
   const { editor, open, close, wrapRef, popRef } = usePlankEditor();
-
-  // The lock-release notice is informational: it fades out on its own.
-  useEffect(() => {
-    if (!planNotice) return;
-    const t = window.setTimeout(clearPlanNotice, 4000);
-    return () => window.clearTimeout(t);
-  }, [planNotice, clearPlanNotice]);
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>
@@ -51,7 +41,6 @@ export function PlanEditor({ d }: { d: LayoutResult }): JSX.Element {
       )}
       {mode === 'plan' && multi && <MultiBar />}
       {mode === 'plan' && planError && <PlanErrorBanner message={planError} />}
-      {mode === 'plan' && !planError && planNotice && <PlanErrorBanner message={planNotice} info />}
     </div>
   );
 }

@@ -9,3 +9,4 @@ export type { Span } from './Span';
 export type { SnapOpts } from './SnapOpts';
 export type { Constraint } from './Constraint';
 export type { Driver, SolveOpts, SolveResult, DistC, AngleC } from './solver';
+export type { DrawSnapOpts } from './DrawSnapOpts';

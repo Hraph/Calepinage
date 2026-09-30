@@ -89,7 +89,7 @@ export function hoverKey(h: Hit): string | null {
 
 /** CSS cursor for the current tool over a given hit. */
 export function cursorFor(tool: PlanTool, h: Hit): string {
-  if (tool === 'measure') return 'crosshair';
+  if (tool === 'measure' || tool === 'draw') return 'crosshair';
   if (tool === 'move') return 'grab';
   if (tool === 'door' || tool === 'window') return h.kind === 'wall' || h.kind === 'opening' ? 'copy' : 'default';
   if (h.kind === 'vertex') return tool === 'select' ? 'grab' : 'pointer';

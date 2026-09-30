@@ -10,6 +10,7 @@ const ITEMS: Item[] = [
   { kind: 'action', id: 'multi', icon: 'multi', label: 'Multi-points' },
   { kind: 'tool', tool: 'move', icon: 'move', label: 'Déplacer' },
   { kind: 'sep' },
+  { kind: 'tool', tool: 'draw', icon: 'draw', label: 'Tracer' },
   { kind: 'tool', tool: 'walls', icon: 'walls', label: 'Murs' },
   { kind: 'tool', tool: 'start', icon: 'start', label: 'Mur de départ' },
   { kind: 'tool', tool: 'obstacle', icon: 'obstacle', label: 'Obstacle' },
