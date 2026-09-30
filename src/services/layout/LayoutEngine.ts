@@ -207,10 +207,14 @@ export class LayoutEngine {
         // borders (not just the centreline). `onWall` excludes block edges.
         const aWall = onWall(wallSpans, a);
         const cWall = onWall(wallSpans, c);
-        const aC0 = aWall ? nearU(ends0, a) : a;
-        const aC1 = aWall ? nearU(ends1, a) : a;
-        const cC0 = cWall ? nearU(ends0, c) : c;
-        const cC1 = cWall ? nearU(ends1, c) : c;
+        // Crossings are only taken on the interval's own end wall: within a row
+        // width outside it and 3 row widths inside (a wall shallower than ~18° to
+        // the row is a rip along it, not a bevel). A border line missing this
+        // floor must not grab another room's wall, nor the opposite end's.
+        const aC0 = aWall ? nearU(ends0, a, a - w, Math.min(c, a + 3 * w)) : a;
+        const aC1 = aWall ? nearU(ends1, a, a - w, Math.min(c, a + 3 * w)) : a;
+        const cC0 = cWall ? nearU(ends0, c, Math.max(a, c - 3 * w), c + w) : c;
+        const cC1 = cWall ? nearU(ends1, c, Math.max(a, c - 3 * w), c + w) : c;
         // A boundary plank ALWAYS reaches its wall (no triangular gap): we carry
         // the top/bottom wall crossings so the end edge's shift gives the bevel
         // angle, and the renderer OVERSHOOTS to the furthest wall reach, letting

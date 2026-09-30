@@ -62,7 +62,7 @@ export function buildPlanksAndLabels(args: {
           rowSelected={!!sel && sel === rk}
           laid={!!laid[rk]}
           validated={validated.includes(rk)}
-          ripped={r.ripped}
+          ripped={r.ripped || !!p.cut?.ripped}
           reuse={p.src === 'offcut'}
           stockReuse={!!p.fromStock}
           code={p.from}

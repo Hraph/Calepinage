@@ -86,14 +86,32 @@ export function plankShape(piece: Piece, row: Row, polyLay: Pt[], V: number, W: 
   const lenTop = lengthAt(fp, v0 + ev); // length along the v0 edge
   const lenBot = lengthAt(fp, v1 - ev); // length along the v1 edge
   const widthVaries = Math.abs(widthStart - widthEnd) > BEVEL_MIN;
-  const lengthVaries = Math.abs(lenTop - lenBot) > BEVEL_MIN;
-  const ripped = row.ripped; // long edge sawn narrower than a full plank
-  const removed = row.w < W - EPS ? W - row.w : 0;
+  // Narrower than its row ALL along its length (start, middle, end) → the plank
+  // is ripped on its own; a slanted END only narrows it near that end.
+  const widthMax = Math.max(widthStart, widthEnd, widthAt(fp, (bu0 + bu1) / 2));
+  const pieceRipped = widthMax < row.w - BEVEL_MIN;
+  // A wall running along the row leaves one long edge without floor: that is a
+  // rip, not a slanted end, so its lengths are not compared.
+  const lengthVaries = !pieceRipped && Math.abs(lenTop - lenBot) > BEVEL_MIN;
+  const ripped = row.ripped || pieceRipped; // long edge sawn narrower than a full plank
+  const removed = pieceRipped ? W - widthMax : row.w < W - EPS ? W - row.w : 0;
   // Cut angle from the plank's long edge: a diagonal rip over the length, or a
   // square-end miter over the width.
   const angle = widthVaries
     ? Math.round((Math.atan2(Math.abs(widthStart - widthEnd), Math.max(1, bLen)) * 180) / Math.PI)
     : Math.round((Math.atan2(Math.max(1, row.w), Math.max(1, Math.abs(lenTop - lenBot))) * 180) / Math.PI);
 
-  return { footprint: fp, widthStart, widthEnd, lenTop, lenBot, angle, widthVaries, lengthVaries, ripped, removed };
+  return {
+    footprint: fp,
+    widthStart,
+    widthEnd,
+    lenTop,
+    lenBot,
+    angle,
+    widthVaries,
+    lengthVaries,
+    ripped,
+    widthMax: Math.min(widthMax, row.w),
+    removed,
+  };
 }

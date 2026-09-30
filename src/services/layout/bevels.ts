@@ -28,7 +28,19 @@ export function onWall(wallSpans: Array<[number, number]>, x: number): boolean {
   return wallSpans.some(([a, c]) => Math.abs(a - x) < EPS || Math.abs(c - x) < EPS);
 }
 
-/** The value in `arr` nearest to `x` (returns `x` when `arr` is empty). */
-export function nearU(arr: number[], x: number): number {
-  return arr.length ? arr.reduce((b, u) => (Math.abs(u - x) < Math.abs(b - x) ? u : b), arr[0]) : x;
+/**
+ * The value in `arr` nearest to `x`, among those within `[lo, hi]` (returns `x`
+ * when none qualifies). The bounds keep a plank end's wall crossing on its own
+ * wall: a border line that misses the plank's floor (a wall running ALONG the
+ * row) must not pick a crossing from another room past a partition.
+ */
+export function nearU(arr: number[], x: number, lo = -Infinity, hi = Infinity): number {
+  let best = x;
+  let bd = Infinity;
+  for (const u of arr)
+    if (u >= lo && u <= hi && Math.abs(u - x) < bd) {
+      bd = Math.abs(u - x);
+      best = u;
+    }
+  return best;
 }
