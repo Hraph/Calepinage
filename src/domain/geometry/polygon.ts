@@ -132,17 +132,41 @@ function clipSpans(spans: Span[], lo: number, hi: number): Span[] {
 }
 
 /**
- * The u-intervals of a row band `[v0, v1]`, taken at the band's CENTRELINE. A
- * plank runs to the wall at mid-row and is cut (clipped) to the exact outline,
- * so slanted walls are covered without leaving a big triangular gap — and
- * without the extra slivers that a full-band union produces near concave corners
- * and obstacles. Rectangle → `[[0, U]]`; a notch on the centreline → several
- * intervals. Result is clipped to `[0, U]`.
+ * How deep (mm) a wall must reach into a row band before the row covers it:
+ * shallower intrusions (an out-of-square wall grazing the row) disappear under
+ * the expansion gap and the skirting board.
+ */
+const BAND_REACH = 5;
+
+/**
+ * The u-intervals of a row band `[v0, v1]`: the UNION of the polygon's spans
+ * across the band (sampled just inside both borders, at the centreline and
+ * around every corner within the band). A plank runs to the furthest wall reach
+ * and is cut (clipped) to the exact outline, so a wall that stops inside the
+ * row — an out-of-square wall, a step, a door jamb — still gets its floor
+ * covered instead of leaving an empty strip. A zero-height band (v0 = v1) reads
+ * that single line. Rectangle → `[[0, U]]`; a notch through the whole band →
+ * several intervals. Result is clipped to `[0, U]`.
  */
 export function bandIntervals(poly: Pt[], v0: number, v1: number, U: number): Span[] {
   const { minY, maxY } = bbox(poly);
-  const vmid = Math.max(minY, Math.min((v0 + v1) / 2, maxY - 1e-6));
-  return clipSpans(spansAt(poly, vmid), 0, U).filter(([a, b]) => b - a > EPS);
+  const clampV = (v: number): number => Math.max(minY, Math.min(v, maxY - 1e-6));
+  const d = Math.min(BAND_REACH, (v1 - v0) / 2);
+  const lo = v0 + d;
+  const hi = v1 - d;
+  const vs = [(v0 + v1) / 2];
+  if (hi > lo) {
+    vs.push(lo, hi);
+    for (const p of poly) if (p.y > lo && p.y < hi) vs.push(p.y - 1e-3, p.y + 1e-3);
+  }
+  const spans = vs.flatMap((v) => spansAt(poly, clampV(v))).sort((p, q) => p[0] - q[0]);
+  const merged: Span[] = [];
+  for (const [a, c] of spans) {
+    const m = merged[merged.length - 1];
+    if (m && a <= m[1] + EPS) m[1] = Math.max(m[1], c);
+    else merged.push([a, c]);
+  }
+  return clipSpans(merged, 0, U).filter(([a, c]) => c - a > EPS);
 }
 
 /** Axis-aligned rectangle polygon [0,0]→[w,0]→[w,h]→[0,h] (CCW). */
