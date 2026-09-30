@@ -126,8 +126,11 @@ export interface PlanState {
   insertVertex: (wallIndex: number, x: number, y: number) => void;
   /** Remove a vertex (no-op below 3 vertices). */
   removeVertex: (id: number) => void;
-  /** Choose the starting wall (edge index) the first row starts against. */
-  setStartWall: (wallIndex: number) => void;
+  /**
+   * Choose the starting wall (edge index) the first row starts against, and the
+   * corner the pose starts from (its end corner when `fromEnd`).
+   */
+  setStartWall: (wallIndex: number, fromEnd?: boolean) => void;
   /** Add a door/window on a wall (visual only — no effect on the layout). */
   addOpening: (kind: OpeningKind, wallIndex: number, offset: number, width: number) => void;
   updateOpening: (id: number, patch: Partial<Opening>) => void;

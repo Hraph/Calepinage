@@ -58,10 +58,10 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
       return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} });
     }),
 
-  setStartWall: (wallIndex: number) =>
+  setStartWall: (wallIndex: number, fromEnd = false) =>
     set((s) =>
       commit(s, {
-        geometry: { ...s.geometry, lay: { ...s.geometry.lay, startWall: wallIndex } },
+        geometry: { ...s.geometry, lay: { ...s.geometry.lay, startWall: wallIndex, startFromEnd: fromEnd } },
         rowOv: {},
       }),
     ),
@@ -90,7 +90,7 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
   setOutline: (vertices: Parameters<PlanState['setOutline']>[0]) =>
     set((s) => {
       if (vertices.length < 3) return {};
-      const geometry = { vertices, openings: [], lay: { ...s.geometry.lay, startWall: 0 } };
+      const geometry = { vertices, openings: [], lay: { ...s.geometry.lay, startWall: 0, startFromEnd: false } };
       return {
         ...commit(s, { geometry, rowOv: {} }),
         selectedVertices: [],

@@ -78,6 +78,25 @@ describe('toEngineState', () => {
     expect(maxY).toBeCloseTo(s.V, 6);
   });
 
+  it('startFromEnd moves the pose origin (plank 1) to the wall end corner', () => {
+    const geom = (startFromEnd: boolean): StoredGeometry => ({
+      vertices: [
+        { id: 1, x: 0, y: 0 },
+        { id: 2, x: 3000, y: 0 },
+        { id: 3, x: 3000, y: 2000 },
+        { id: 4, x: 0, y: 2000 },
+      ],
+      openings: [],
+      lay: { angle: 0, ox: 0, oy: 0, startWall: 0, startFromEnd },
+    });
+    const form = { ...DEFAULT_FORM, gap: 0 };
+    const fromStart = toEngineState(form, geom(false));
+    const fromEnd = toEngineState(form, geom(true));
+    expect(fromStart.flipU).toBe(false); // a = (0,0) at u = 0
+    expect(fromEnd.flipU).toBe(true); // b = (3000,0) at u = 0
+    expect(fromEnd.flipV).toBe(fromStart.flipV); // same first row
+  });
+
   it('an L-shaped geometry carves a band into two intervals', () => {
     // A "U" notch open at the top so a high band splits in two.
     const geom: StoredGeometry = {

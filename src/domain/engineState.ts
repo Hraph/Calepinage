@@ -67,7 +67,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     // The starting wall's distance along v (perpendicular) puts the first row at
     // the frame origin (`flipV`); its start corner (`a`, the wall's first vertex)
     // sets the length origin — `flipU = uA > uB` lands `a` at u = 0, so the pose
-    // starts from that corner. These flips only orient the plan (`makePx`) and the
+    // starts from that corner (or from `b` when `startFromEnd`). These flips only orient the plan (`makePx`) and the
     // block projection; the plank end schematic no longer uses them (the compass
     // is a fixed engraving — see `PlankFaces`).
     const vExtent = uHoriz ? bb.h : bb.w;
@@ -75,7 +75,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     const uA = uHoriz ? a.x : a.y;
     const uB = uHoriz ? b.x : b.y;
     flipV = vWall > vExtent / 2;
-    flipU = uA > uB;
+    flipU = geometry.lay?.startFromEnd ? uB > uA : uA > uB;
 
     // Normalise to the origin, inset by the perimeter gap, map room → laying
     // frame (uHoriz swaps the axes; gap offsets to the usable area), then reflect

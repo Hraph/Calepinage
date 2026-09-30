@@ -290,7 +290,12 @@ export function usePlanInteraction(
       return;
     }
     if (tool === 'start') {
-      if (h.kind === 'wall') setStartWall(h.wall);
+      // The pose starts from the wall's corner nearest the click.
+      if (h.kind === 'wall') {
+        const a = verts[h.wall];
+        const b = verts[(h.wall + 1) % n];
+        setStartWall(h.wall, Math.hypot(h.foot.x - b.x, h.foot.y - b.y) < Math.hypot(h.foot.x - a.x, h.foot.y - a.y));
+      }
       return;
     }
     if (tool === 'obstacle') {
