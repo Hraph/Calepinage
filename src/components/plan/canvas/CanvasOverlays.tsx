@@ -4,6 +4,7 @@ import type { Edit, Seg, Size } from '../../../types/planView';
 import { EditOverlay } from './EditOverlay';
 import { ZoomControls } from './ZoomControls';
 import { DeleteHandleButton } from './DeleteHandleButton';
+import { PassageButton } from './PassageButton';
 
 /** HTML overlays layered on top of the Konva Stage (edit input, controls, delete handles). */
 export function CanvasOverlays({
@@ -31,6 +32,7 @@ export function CanvasOverlays({
   setSelObstacle,
   removeOpening,
   setSelOpening,
+  addRoomThroughOpening,
 }: {
   edit: Edit | null;
   val: string;
@@ -56,6 +58,7 @@ export function CanvasOverlays({
   setSelObstacle: (id: number | null) => void;
   removeOpening: (id: number) => void;
   setSelOpening: (id: number | null) => void;
+  addRoomThroughOpening: (id: number) => void;
 }): JSX.Element {
   const obstacle = selObstacle != null ? blocks.find((b) => b.id === selObstacle) : undefined;
   const opening = selOpening != null ? openings.find((o) => o.id === selOpening) : undefined;
@@ -97,17 +100,31 @@ export function CanvasOverlays({
           // Offset the button off the wall, on the opposite side from the label.
           const nx = -g.uy * (ccw ? 1 : -1);
           const ny = g.ux * (ccw ? 1 : -1);
+          const x = (g.mx - nx * 18) * scale + pos.x;
+          const y = (g.my - ny * 18) * scale + pos.y;
+          // The "+ pièce" pill sits beside the delete button, along the wall.
+          const gapPx = coarse ? 68 : 54;
           return (
-            <DeleteHandleButton
-              x={(g.mx - nx * 18) * scale + pos.x}
-              y={(g.my - ny * 18) * scale + pos.y}
-              coarse={coarse}
-              title={opening.kind === 'door' ? 'Supprimer la porte' : 'Supprimer la fenêtre'}
-              onDelete={() => {
-                removeOpening(opening.id);
-                setSelOpening(null);
-              }}
-            />
+            <>
+              <DeleteHandleButton
+                x={x}
+                y={y}
+                coarse={coarse}
+                title={opening.kind === 'door' ? 'Supprimer la porte' : 'Supprimer la fenêtre'}
+                onDelete={() => {
+                  removeOpening(opening.id);
+                  setSelOpening(null);
+                }}
+              />
+              {opening.kind === 'door' && (
+                <PassageButton
+                  x={x + g.ux * gapPx}
+                  y={y + g.uy * gapPx}
+                  coarse={coarse}
+                  onAdd={() => addRoomThroughOpening(opening.id)}
+                />
+              )}
+            </>
           );
         })()}
     </>

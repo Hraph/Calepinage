@@ -46,6 +46,7 @@ export function PlanCanvas(): JSX.Element {
   const removeBlock = usePlanStore((s) => s.removeBlock);
   const removeOpening = usePlanStore((s) => s.removeOpening);
   const makeWallHorizontal = usePlanStore((s) => s.makeWallHorizontal);
+  const addRoomThroughOpening = usePlanStore((s) => s.addRoomThroughOpening);
 
   const coarse = useIsCoarsePointer();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -86,7 +87,8 @@ export function PlanCanvas(): JSX.Element {
     stage.batchDraw();
   }, [size]);
 
-  // After aligning, the room has rotated — re-fit the view once the new vertices land.
+  // After aligning (the room rotated) or adding a room behind a door (the plan
+  // grew), re-fit the view once the new vertices land.
   const wantRecenter = useRef(false);
   useEffect(() => {
     if (!wantRecenter.current) return;
@@ -97,6 +99,11 @@ export function PlanCanvas(): JSX.Element {
   const alignStartWall = (): void => {
     wantRecenter.current = true;
     makeWallHorizontal(startWall);
+  };
+  const addRoomBehindDoor = (id: number): void => {
+    wantRecenter.current = true;
+    setEdit(null);
+    addRoomThroughOpening(id);
   };
 
   return (
@@ -201,6 +208,7 @@ export function PlanCanvas(): JSX.Element {
         setSelObstacle={setSelObstacle}
         removeOpening={removeOpening}
         setSelOpening={setSelOpening}
+        addRoomThroughOpening={addRoomBehindDoor}
       />
 
       <PlanStats verts={verts} />
