@@ -9,12 +9,11 @@ import {
 import { DEFAULT_GEOMETRY } from '../../domain/form';
 import { commit } from '../history';
 import type { PlanState, StoreSet, StoreGet } from '../../types/plan';
-import { commitVerts, releaseAdjacentLocks, releasedNotice, solveEdit } from './geometryActions';
+import { commitVerts, releaseAdjacentLocks } from './geometryActions';
 
 export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
   geometry: DEFAULT_GEOMETRY,
   planError: null as string | null,
-  planNotice: null as string | null,
   selectedVertices: [] as number[],
   multi: false,
 
@@ -58,8 +57,6 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
       const vertices = releaseAdjacentLocks(s.geometry.vertices, new Set([id]));
       return commit(s, { geometry: { ...s.geometry, vertices }, rowOv: {} });
     }),
-
-  clearPlanNotice: () => set({ planNotice: null }),
 
   setStartWall: (wallIndex: number) =>
     set((s) =>
@@ -106,11 +103,9 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
       // unlock → change → relock); the other locks still constrain the linkage.
       const base = vs.map((v, i) => (i === idx && v.lenLock != null ? { ...v, lenLock: len } : v));
       // Anchor the wall's start and drive its length; the linkage flexes the free
-      // corners to keep the other locks. Over-constrained → the typed length still
-      // wins and the conflicting locks are released (with a notice).
-      const r = solveEdit(base, { kind: 'length', fromId, len }, fromId);
-      if (!r) return { planError: 'Cote impossible à appliquer.' };
-      return { ...commitVerts(s, r.vertices, `wall:${wallIndex}`, true), planNotice: releasedNotice(r.released) };
+      // corners to keep the other locks. Over-constrained → commitVerts rejects.
+      const { vertices } = solveConstraints(base, [{ kind: 'length', fromId, len }], { iterations: 64 });
+      return commitVerts(s, vertices, `wall:${wallIndex}`, true);
     }),
 
   makeWallHorizontal: (wallIndex: number) =>
@@ -152,12 +147,10 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
       const vs = s.geometry.vertices;
       if (vs.findIndex((v) => v.id === id) < 0) return {};
       // Lock the value, then let the solver swing the arms (and flex the free
-      // corners) to realise it while keeping every other lock — releasing the
-      // conflicting ones if needed, like a typed length.
+      // corners) to realise it while keeping every other lock.
       const locked = vs.map((v) => (v.id === id ? { ...v, angleLock: deg } : v));
-      const r = solveEdit(locked, { kind: 'angle', id, deg }, id);
-      if (!r) return { planError: 'Angle impossible à appliquer.' };
-      return { ...commitVerts(s, r.vertices, `angle:${id}`, true), planNotice: releasedNotice(r.released) };
+      const { vertices } = solveConstraints(locked, [{ kind: 'angle', id, deg }], { iterations: 64 });
+      return commitVerts(s, vertices, `angle:${id}`, true);
     }),
 
   toggleAngleLock: (id: number) =>

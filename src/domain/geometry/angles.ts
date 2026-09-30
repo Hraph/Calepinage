@@ -137,31 +137,6 @@ export function constrainDrag(vertices: Vertex[], movedId: number, x: number, y:
   return { x: Math.round(p.x), y: Math.round(p.y) };
 }
 
-/**
- * Locks that no longer hold, keyed by vertex id → error (degrees for a locked
- * angle, mm for the locked length of the wall starting at that vertex).
- */
-export function violatedLocks(vertices: Vertex[]): { angle: Map<number, number>; len: Map<number, number> } {
-  const nn = vertices.length;
-  const ccw = signedArea(vertices) > 0;
-  const angle = new Map<number, number>();
-  const len = new Map<number, number>();
-  for (let i = 0; i < nn; i++) {
-    const v = vertices[i];
-    if (v.angleLock != null) {
-      const a = interiorAngle(vertices[(i - 1 + nn) % nn], v, vertices[(i + 1) % nn], ccw);
-      const err = Math.abs(a - v.angleLock);
-      if (err > 1) angle.set(v.id, err);
-    }
-    if (v.lenLock != null) {
-      const next = vertices[(i + 1) % nn];
-      const err = Math.abs(Math.hypot(next.x - v.x, next.y - v.y) - v.lenLock);
-      if (err > 1) len.set(v.id, err);
-    }
-  }
-  return { angle, len };
-}
-
 /** True when every locked angle AND every locked wall length still holds. */
 export function locksSatisfied(vertices: Vertex[]): boolean {
   const nn = vertices.length;
