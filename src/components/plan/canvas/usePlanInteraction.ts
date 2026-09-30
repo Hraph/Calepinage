@@ -7,12 +7,13 @@ import { useIsCoarsePointer } from '../../../hooks/useResponsive';
 import { getClientXY, touchCount } from '../../../utils/pointer';
 import { toDisplay, fromDisplay } from '../../../utils/units';
 import type { Pt } from '../../../types/geometry';
-import type { Down, Edit } from '../../../types/planView';
+import type { Down, DrawTool, Edit } from '../../../types/planView';
 import { resizeBlock, resizeOpening } from './canvasGeometry';
 import { angleCtrl, openingLabelPos, openingSeg } from './canvasLabels';
 import { snapPt, snapMeasure, snapMeasureB, type SnapCtx } from './canvasSnap';
 import { hitTest, hoverKey, cursorFor, type HitCtx } from './canvasHitTest';
 import type { Viewport } from './useCanvasViewport';
+import { useDrawTool } from './useDrawTool';
 
 export interface PlanInteraction {
   hover: string | null;
@@ -22,6 +23,7 @@ export interface PlanInteraction {
   setEdit: (e: Edit | null) => void;
   applyEdit: () => void;
   measure: { a: Pt; b: Pt } | null;
+  draw: DrawTool;
   onDown: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
   onMove: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
   onUp: () => void;
@@ -33,7 +35,11 @@ export interface PlanInteraction {
  * obstacle dragging, and the measure ruler. Konva shapes stay display-only; every
  * gesture is resolved here against our own geometric hit-test.
  */
-export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject<Konva.Stage>): PlanInteraction {
+export function usePlanInteraction(
+  viewport: Viewport,
+  stageRef: React.RefObject<Konva.Stage>,
+  onOutline?: () => void,
+): PlanInteraction {
   const geometry = usePlanStore((s) => s.geometry);
   const tool = usePlanStore((s) => s.tool);
   const grid = usePlanStore((s) => s.grid);
@@ -77,6 +83,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
 
   const snapCtx: SnapCtx = { grid, gridStep, magnet, verts, wpx };
   const hitCtx: HitCtx = { verts, openings: geometry.openings, blocks, selObstacle, ccw, unit, dotR, font, hitK };
+  const draw = useDrawTool(tool === 'draw', snapCtx, unit, onOutline);
 
   const downRef = useRef<Down | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -131,11 +138,13 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (tool === 'draw') return; // Backspace erases the drawn outline's last point
+
       if (deleteSelection()) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [deleteSelection]);
+  }, [deleteSelection, tool]);
 
   // Leaving the measure tool clears the transient ruler and any pending anchor.
   useEffect(() => {
@@ -181,6 +190,12 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
     }
     const p = world();
     const d = downRef.current;
+    if (tool === 'draw') {
+      if (p) draw.move(p);
+      setHover(null);
+      setCursorStyle('crosshair');
+      return;
+    }
     if (tool === 'measure') {
       if (d && p && !d.moved && Math.hypot(p.x - d.wx, p.y - d.wy) > dotR) d.moved = true;
       // B tracks the pointer whenever A is placed — during a drag AND between
@@ -258,6 +273,12 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       measuringB.current = false;
       return;
     }
+    if (tool === 'draw') {
+      // Every tap / click places a point (a slight finger slide still counts).
+      const p = world();
+      if (d && p) draw.place(p);
+      return;
+    }
     if (!d || d.moved || tool === 'move') return;
     const p = world();
     const h = d.hit;
@@ -330,5 +351,5 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
     }
   };
 
-  return { hover, edit, val, setVal, setEdit, applyEdit, measure, onDown, onMove, onUp };
+  return { hover, edit, val, setVal, setEdit, applyEdit, measure, draw, onDown, onMove, onUp };
 }

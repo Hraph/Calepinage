@@ -644,3 +644,32 @@ describe('usePlanStore — room behind a door', () => {
     ]);
   });
 });
+
+describe('usePlanStore — drawn outline', () => {
+  beforeEach(reset);
+
+  it('replaces the room with the drawn outline as one undoable step', () => {
+    const before = usePlanStore.getState().geometry;
+    const vertices = [
+      { id: 1, x: 0, y: 0, angleLock: 90, lenLock: 2000 },
+      { id: 2, x: 2000, y: 0, angleLock: 90, lenLock: 3000 },
+      { id: 3, x: 2000, y: 3000, angleLock: 90, lenLock: null },
+      { id: 4, x: 0, y: 3000, angleLock: 90, lenLock: null },
+    ];
+    usePlanStore.setState({ rowOv: { 'R01:0': [{ len: 500, touched: true }] } });
+    usePlanStore.getState().setOutline(vertices);
+    const s = usePlanStore.getState();
+    expect(s.geometry.vertices).toEqual(vertices);
+    expect(s.geometry.openings).toEqual([]);
+    expect(s.geometry.lay.startWall).toBe(0);
+    expect(s.rowOv).toEqual({});
+    s.undo();
+    expect(usePlanStore.getState().geometry).toEqual(before);
+  });
+
+  it('ignores an outline under 3 points', () => {
+    const before = usePlanStore.getState().geometry;
+    usePlanStore.getState().setOutline([{ id: 1, x: 0, y: 0 }]);
+    expect(usePlanStore.getState().geometry).toBe(before);
+  });
+});

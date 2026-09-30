@@ -1,11 +1,11 @@
 import type { StoreApi } from 'zustand';
 import type { Block, Row, RowOverrides, StockCut, StockEnd } from './engine';
 import type { PlanForm } from './form';
-import type { Opening, OpeningKind, StoredGeometry } from './geometry';
+import type { Opening, OpeningKind, StoredGeometry, Vertex } from './geometry';
 import type { Snapshot } from './snapshot';
 
 /** Active tool in the plan editor. */
-export type PlanTool = 'select' | 'walls' | 'start' | 'obstacle' | 'door' | 'window' | 'move' | 'measure';
+export type PlanTool = 'select' | 'draw' | 'walls' | 'start' | 'obstacle' | 'door' | 'window' | 'move' | 'measure';
 /** The active wizard step: draw the room, set the pose, or view the result. */
 export type PlanMode = 'plan' | 'pose' | 'result';
 
@@ -132,6 +132,8 @@ export interface PlanState {
   addOpening: (kind: OpeningKind, wallIndex: number, offset: number, width: number) => void;
   updateOpening: (id: number, patch: Partial<Opening>) => void;
   removeOpening: (id: number) => void;
+  /** Replace the room outline with a freshly drawn one (openings dropped, obstacles kept). */
+  setOutline: (vertices: Vertex[]) => void;
   /** Turn a door into a passage to a new adjoining room (one continuous polygon). */
   addRoomThroughOpening: (id: number) => void;
   /** Set a wall's length by moving its end vertex along the wall direction. */

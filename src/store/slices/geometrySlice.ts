@@ -86,6 +86,19 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
     set((s) =>
       commit(s, { geometry: { ...s.geometry, openings: s.geometry.openings.filter((o) => o.id !== id) } }),
     ),
+  // A new outline invalidates wall indices → openings go, the start wall resets.
+  setOutline: (vertices: Parameters<PlanState['setOutline']>[0]) =>
+    set((s) => {
+      if (vertices.length < 3) return {};
+      const geometry = { vertices, openings: [], lay: { ...s.geometry.lay, startWall: 0 } };
+      return {
+        ...commit(s, { geometry, rowOv: {} }),
+        selectedVertices: [],
+        selOpening: null,
+        planError: null,
+      };
+    }),
+
   // Reshapes the polygon → resets the trame like any geometry edit.
   addRoomThroughOpening: (id: number) =>
     set((s) => {
