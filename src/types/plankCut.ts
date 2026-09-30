@@ -25,8 +25,14 @@ export interface PlankCut {
   widthVaries: boolean;
   /** Length differs top-to-bottom beyond the bevel threshold (slanted end). */
   lengthVaries: boolean;
-  /** Row is ripped narrower than a full board. */
+  /**
+   * Ripped narrower than a full board: the whole row, or just this plank when
+   * its floor is narrower than the row all along its length (a wall running
+   * along the row).
+   */
   ripped: boolean;
+  /** Widest kept width (mm) over the plank's length. */
+  widthMax: number;
   /** Amount rabotée off the full board width (mm); 0 if not ripped. */
   removed: number;
 }

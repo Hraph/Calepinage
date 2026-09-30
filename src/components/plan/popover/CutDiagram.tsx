@@ -91,11 +91,18 @@ export function CutDiagram({ piece, d, row }: { piece: Piece; d: LayoutResult; r
           </>
         ) : (
           <text x={wStartX} y={cy} textAnchor="middle" fontSize={11} fill="var(--cote)" transform={`rotate(-90 ${wStartX} ${cy})`}>
-            {fmtLen(row.w, unit, { suffix: false })}
+            {fmtLen(ripped ? cut.widthMax : row.w, unit, { suffix: false })}
           </text>
         )}
         {ripped && removed > 0 && (
-          <text x={x0 + Wd / 2} y={(yKeep + yFar) / 2 + 3} textAnchor="middle" fontSize={10} fill="var(--flag)">
+          // Row rip: inside the removed strip; plank-only rip (full-width row): above the board.
+          <text
+            x={x0 + Wd / 2}
+            y={ripH > 8 ? (yKeep + yFar) / 2 + 3 : top - 6}
+            textAnchor="middle"
+            fontSize={10}
+            fill="var(--flag)"
+          >
             rabotée −{fmtLen(removed, unit)}
           </text>
         )}
