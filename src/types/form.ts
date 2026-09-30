@@ -25,6 +25,12 @@ export interface PlanForm {
   adjustStep: number;
   /** Symmetric width distribution. */
   sym: boolean;
+  /**
+   * Row grid shift across the width (mm, 0 ≤ rowShift < plank width): the first
+   * row is ripped by this amount so every row edge moves — e.g. to line a row up
+   * with a door jamb. 0 = default distribution (overrides `sym` when set).
+   */
+  rowShift: number;
   /** Label each plank + show the cut list. */
   lbls: boolean;
   /**
@@ -37,4 +43,4 @@ export interface PlanForm {
 }
 
 /** Numeric form fields (used by generic number inputs). */
-export type NumericField = 'gap' | 'plankL' | 'plankW' | 'minL' | 'seed';
+export type NumericField = 'gap' | 'plankL' | 'plankW' | 'minL' | 'seed' | 'rowShift';

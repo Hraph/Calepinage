@@ -118,6 +118,7 @@ export function toEngineState(form: PlanForm, geometry?: GeometryInput): EngineS
     flipU,
     step: Math.round(L * form.offsetFrac),
     seed: form.seed,
+    rowShift: Math.max(0, Math.min(form.rowShift || 0, W - 1)),
     sym: form.sym,
     avoidSelfReuse: form.avoidSelfReuse,
     U,

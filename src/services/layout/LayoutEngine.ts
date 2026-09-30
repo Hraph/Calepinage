@@ -52,7 +52,7 @@ export class LayoutEngine {
     // Rows tile the full V; an out-of-square wall is expressed by the polygon
     // (`polyLay`) and clipped per row via `bandIntervals`, not by narrowing rows.
     const Vw = V;
-    const widths: number[] = rowWidths(Vw, W, sym);
+    const widths: number[] = rowWidths(Vw, W, sym, s.rowShift);
 
     // Blocks projected into the (u, v) laying frame — normalised by the polygon
     // origin so they line up with `polyLay` (which starts at the bbox min).
