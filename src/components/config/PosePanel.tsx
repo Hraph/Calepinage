@@ -1,7 +1,7 @@
 import { fmtLen } from '../../utils/units';
 import { usePlanStore } from '../../store/usePlanStore';
 import { useLayout } from '../../hooks/useLayout';
-import { CheckField } from '../controls/fields';
+import { AdjustStepSelect, CheckField } from '../controls/fields';
 import { BenchTable } from '../takeoff/BenchTable';
 import { Metre } from '../takeoff/takeoff.styles';
 import { OptimizePanel } from '../controls/OptimizePanel';
@@ -75,6 +75,12 @@ export function PosePanel(): JSX.Element {
             {form.rowShift > 0 && form.sym ? ' · remplace la répartition symétrique' : ''}
           </Hint>
         )}
+      </Seed>
+
+      {/* Granularity of the sliders above (and of the plank length editor). */}
+      <Seed>
+        <Label>Pas des curseurs (mm)</Label>
+        <AdjustStepSelect aria-label="Pas des curseurs (mm)" />
       </Seed>
 
       {/* The optimizer slides the whole motif — only meaningful with a constant offset. */}
