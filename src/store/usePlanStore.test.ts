@@ -527,7 +527,7 @@ describe('usePlanStore — locked angles hold', () => {
     expect(vs.find((v) => v.id === 3)!.angleLock).toBeNull(); // neighbour's corner changed
   });
 
-  it('rejects an impossible locked angle with an error, leaving the shape intact', () => {
+  it('a typed angle wins over a conflicting locked angle, which is released', () => {
     usePlanStore.setState({
       geometry: {
         vertices: [
@@ -539,14 +539,43 @@ describe('usePlanStore — locked angles hold', () => {
         lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
       },
       planError: null,
+      planNotice: null,
     });
-    // Two corners at 90° already forces the third to 0°; forcing it to 170° too
-    // (sum ≫ 180°) is impossible → rejected.
+    // Two locked corners at 90° leave no room for a 170° third corner: the typed
+    // 170° is applied and the conflicting lock released, with a notice.
     usePlanStore.getState().setVertexAngle(1, 90);
-    const before = usePlanStore.getState().geometry.vertices;
     usePlanStore.getState().setVertexAngle(3, 170);
-    expect(usePlanStore.getState().planError).toBeTruthy();
-    expect(usePlanStore.getState().geometry.vertices).toEqual(before); // unchanged
+    const s = usePlanStore.getState();
+    expect(s.planError).toBeNull();
+    expect(s.planNotice).toMatch(/relâché/);
+    const vs = s.geometry.vertices;
+    expect(interiorAngle(vs[1], vs[2], vs[0], signedArea(vs) > 0)).toBeCloseTo(170, 0);
+    expect(vs[2].angleLock).toBe(170);
+    expect(locksSatisfied(vs)).toBe(true);
+  });
+
+  it('a typed length is applied even when every wall and angle is locked', () => {
+    usePlanStore.setState({
+      geometry: { ...square(), openings: [{ id: 1, kind: 'door', wallIndex: 2, offset: 1000, width: 830 }] },
+      planNotice: null,
+    });
+    usePlanStore.getState().addRoomThroughOpening(1);
+    const n = usePlanStore.getState().geometry.vertices.length;
+    for (let i = 0; i < n; i++) usePlanStore.getState().toggleWallLock(i);
+    usePlanStore.getState().setWallLength(3, 200); // the passage (partition) edge: 100 → 200
+    const s = usePlanStore.getState();
+    expect(s.planError).toBeNull();
+    expect(s.planNotice).toMatch(/relâché/);
+    const vs = s.geometry.vertices;
+    expect(Math.hypot(vs[4].x - vs[3].x, vs[4].y - vs[3].y)).toBeCloseTo(200, 0);
+    expect(vs[3].lenLock).toBe(200);
+    expect(locksSatisfied(vs)).toBe(true);
+  });
+
+  it('shows no notice when no lock had to be released', () => {
+    usePlanStore.setState({ planNotice: null });
+    usePlanStore.getState().setWallLength(0, 2500);
+    expect(usePlanStore.getState().planNotice).toBeNull();
   });
 });
 

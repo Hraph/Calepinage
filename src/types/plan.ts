@@ -47,6 +47,8 @@ export interface PlanState {
   selOpening: number | null;
   /** Transient error shown when an edit would break a locked angle. */
   planError: string | null;
+  /** Transient info shown after an edit released conflicting locks. */
+  planNotice: string | null;
   /** Next block id. */
   seq: number;
   /** Physical off-cuts the user owns, reused first in unlocked rows. */
@@ -126,6 +128,8 @@ export interface PlanState {
   insertVertex: (wallIndex: number, x: number, y: number) => void;
   /** Remove a vertex (no-op below 3 vertices). */
   removeVertex: (id: number) => void;
+  /** Dismiss the transient lock-release notice. */
+  clearPlanNotice: () => void;
   /** Choose the starting wall (edge index) the first row starts against. */
   setStartWall: (wallIndex: number) => void;
   /** Add a door/window on a wall (visual only — no effect on the layout). */
