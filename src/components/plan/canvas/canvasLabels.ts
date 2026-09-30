@@ -66,3 +66,10 @@ export function openingSeg(
   const ey = a.y + uy * (off + o.width);
   return { sx, sy, ex, ey, mx: (sx + ex) / 2, my: (sy + ey) / 2, ux, uy };
 }
+
+/** World position of an opening's label (mirrors the render), offset off the wall. */
+export function openingLabelPos(g: Seg, ccw: boolean, font: number): { lx: number; ly: number } {
+  const nx = -g.uy * (ccw ? 1 : -1);
+  const ny = g.ux * (ccw ? 1 : -1);
+  return { lx: g.mx + nx * font * 1.1, ly: g.my + ny * font * 1.1 };
+}

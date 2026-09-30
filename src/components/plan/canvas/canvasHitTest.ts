@@ -1,5 +1,5 @@
 import { projectOnEdge } from './canvasGeometry';
-import { angleCtrl, wallLockPos, openingSeg } from './canvasLabels';
+import { angleCtrl, wallLockPos, openingSeg, openingLabelPos } from './canvasLabels';
 import type { Pt, Vertex, Opening } from '../../../types/geometry';
 import type { Block } from '../../../types/engine';
 import type { Corner, Hit } from '../../../types/planView';
@@ -54,6 +54,8 @@ export function hitTest(c: HitCtx, p: Pt): Hit {
     const g = openingSeg(verts, o);
     const foot = projectOnEdge(p, { x: g.sx, y: g.sy }, { x: g.ex, y: g.ey });
     if (Math.hypot(p.x - foot.x, p.y - foot.y) < dotR * 2.6 * hitK) return { kind: 'opening', id: o.id };
+    const { lx, ly } = openingLabelPos(g, ccw, font);
+    if (Math.hypot(p.x - lx, p.y - ly) < font * 1.6 * hitK) return { kind: 'opening', id: o.id };
   }
   for (let i = 0; i < n; i++) {
     const foot = projectOnEdge(p, verts[i], verts[(i + 1) % n]);
