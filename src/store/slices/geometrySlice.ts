@@ -1,4 +1,11 @@
-import { constrainDrag, interiorAngle, locksSatisfied, signedArea, solveConstraints } from '../../domain/geometry';
+import {
+  addRoomThroughOpening,
+  constrainDrag,
+  interiorAngle,
+  locksSatisfied,
+  signedArea,
+  solveConstraints,
+} from '../../domain/geometry';
 import { DEFAULT_GEOMETRY } from '../../domain/form';
 import { commit } from '../history';
 import type { PlanState, StoreSet, StoreGet } from '../../types/plan';
@@ -79,6 +86,13 @@ export const geometrySlice = (set: StoreSet, _get: StoreGet) => ({
     set((s) =>
       commit(s, { geometry: { ...s.geometry, openings: s.geometry.openings.filter((o) => o.id !== id) } }),
     ),
+  // Reshapes the polygon → resets the trame like any geometry edit.
+  addRoomThroughOpening: (id: number) =>
+    set((s) => {
+      const geometry = addRoomThroughOpening(s.geometry, id);
+      if (!geometry) return {};
+      return { ...commit(s, { geometry, rowOv: {} }), selOpening: null, planError: null };
+    }),
 
   setWallLength: (wallIndex: number, len: number) =>
     set((s) => {

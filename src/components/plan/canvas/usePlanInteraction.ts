@@ -8,8 +8,8 @@ import { getClientXY, touchCount } from '../../../utils/pointer';
 import { toDisplay, fromDisplay } from '../../../utils/units';
 import type { Pt } from '../../../types/geometry';
 import type { Down, Edit } from '../../../types/planView';
-import { resizeBlock } from './canvasGeometry';
-import { angleCtrl } from './canvasLabels';
+import { resizeBlock, resizeOpening } from './canvasGeometry';
+import { angleCtrl, openingLabelPos, openingSeg } from './canvasLabels';
 import { snapPt, snapMeasure, snapMeasureB, type SnapCtx } from './canvasSnap';
 import { hitTest, hoverKey, cursorFor, type HitCtx } from './canvasHitTest';
 import type { Viewport } from './useCanvasViewport';
@@ -94,6 +94,20 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
     if (st) st.container().style.cursor = c;
   };
 
+  const wallLen = (wall: number): number => {
+    const a = verts[wall % n];
+    const b = verts[(wall + 1) % n];
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  };
+  /** Select an opening and open the inline width editor on its label. */
+  const editOpening = (id: number): void => {
+    setSelOpening(id);
+    const o = geometry.openings.find((op) => op.id === id);
+    if (!o) return;
+    const { lx, ly } = openingLabelPos(openingSeg(verts, o), ccw, font);
+    openEdit({ kind: 'opening', ref: id, wx: lx, wy: ly }, String(toDisplay(o.width, unit)));
+  };
+
   const openEdit = (ed: Edit, initial: string): void => {
     setVal(initial);
     setEdit(ed);
@@ -103,7 +117,10 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
     const num = parseFloat(val.replace(',', '.'));
     if (!Number.isNaN(num)) {
       if (edit.kind === 'wall') setWallLength(edit.ref, fromDisplay(num, unit));
-      else setVertexAngle(edit.ref, num);
+      else if (edit.kind === 'opening') {
+        const o = geometry.openings.find((op) => op.id === edit.ref);
+        if (o && num > 0) updateOpening(o.id, resizeOpening(o, wallLen(o.wallIndex), fromDisplay(num, unit)));
+      } else setVertexAngle(edit.ref, num);
     }
     setEdit(null);
   };
@@ -264,7 +281,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       return;
     }
     if (tool === 'door' || tool === 'window') {
-      if (h.kind === 'opening') setSelOpening(h.id);
+      if (h.kind === 'opening') editOpening(h.id);
       else if (h.kind === 'wall' && p) {
         const a = verts[h.wall];
         const b = verts[(h.wall + 1) % n];
@@ -281,7 +298,7 @@ export function usePlanInteraction(viewport: Viewport, stageRef: React.RefObject
       return;
     }
     if (h.kind === 'opening') {
-      setSelOpening(h.id);
+      editOpening(h.id);
       return;
     }
     setSelObstacle(null);

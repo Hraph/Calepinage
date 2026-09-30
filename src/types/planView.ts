@@ -6,8 +6,8 @@ export type Px = (u: number, v: number) => [number, number];
 /** A resize handle corner of a block. */
 export type Corner = 'nw' | 'ne' | 'se' | 'sw';
 
-/** An inline numeric edit target: a wall length or an interior angle. */
-export type Edit = { kind: 'wall' | 'angle'; ref: number; wx: number; wy: number };
+/** An inline numeric edit target: a wall length, an interior angle or an opening's width. */
+export type Edit = { kind: 'wall' | 'angle' | 'opening'; ref: number; wx: number; wy: number };
 
 /** Which plan-screen side a plank edge sits on. */
 export type Side = 'top' | 'bottom' | 'left' | 'right';

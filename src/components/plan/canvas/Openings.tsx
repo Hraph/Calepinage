@@ -4,8 +4,9 @@ import type { Unit } from '../../../types/units';
 import type { Opening } from '../../../types/geometry';
 import type { Seg } from '../../../types/planView';
 import { C } from './canvasTheme';
+import { openingLabelPos } from './canvasLabels';
 
-/** Openings (doors / windows) — visual only. */
+/** Openings (doors / windows) — visual only; clicking one edits its width. */
 export function Openings({
   openings,
   seg,
@@ -34,6 +35,7 @@ export function Openings({
         const col = o.kind === 'door' ? C.ok : C.cote;
         const nx = -g.uy * (ccw ? 1 : -1);
         const ny = g.ux * (ccw ? 1 : -1);
+        const { lx, ly } = openingLabelPos(g, ccw, font);
         return (
           <Group key={`op${o.id}`} listening={false}>
             {/* Cut the wall visually, then draw the opening span. */}
@@ -67,8 +69,8 @@ export function Openings({
               />
             )}
             <Text
-              x={g.mx + nx * font * 1.1}
-              y={g.my + ny * font * 1.1}
+              x={lx}
+              y={ly}
               text={`${o.kind === 'door' ? 'Porte' : 'Fenêtre'} ${fmtLen(o.width, unit)}`}
               fontSize={font * 0.72}
               fill={col}

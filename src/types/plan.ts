@@ -132,6 +132,8 @@ export interface PlanState {
   addOpening: (kind: OpeningKind, wallIndex: number, offset: number, width: number) => void;
   updateOpening: (id: number, patch: Partial<Opening>) => void;
   removeOpening: (id: number) => void;
+  /** Turn a door into a passage to a new adjoining room (one continuous polygon). */
+  addRoomThroughOpening: (id: number) => void;
   /** Set a wall's length by moving its end vertex along the wall direction. */
   setWallLength: (wallIndex: number, len: number) => void;
   /** Rotate the whole polygon rigidly so `wallIndex` becomes horizontal. */

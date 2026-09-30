@@ -588,3 +588,59 @@ describe('usePlanStore — obstacles & openings', () => {
     expect(usePlanStore.getState().geometry.openings).toHaveLength(0);
   });
 });
+
+describe('usePlanStore — room behind a door', () => {
+  beforeEach(() => {
+    reset();
+    usePlanStore.setState({
+      geometry: {
+        vertices: [
+          { id: 1, x: 0, y: 0 },
+          { id: 2, x: 3350, y: 0 },
+          { id: 3, x: 3350, y: 3530 },
+          { id: 4, x: 0, y: 3530 },
+        ],
+        openings: [{ id: 1, kind: 'door', wallIndex: 2, offset: 2000, width: 830 }],
+        lay: { angle: 0, ox: 0, oy: 0, startWall: 0 },
+      },
+      rowOv: { 'R01:0': [{ len: 500, touched: true }] },
+      selOpening: 1,
+    });
+  });
+
+  it('extends the polygon through the door as one undoable step', () => {
+    const before = usePlanStore.getState().geometry;
+    usePlanStore.getState().addRoomThroughOpening(1);
+    const s = usePlanStore.getState();
+    expect(s.geometry.vertices).toHaveLength(12);
+    expect(s.geometry.openings).toEqual([]);
+    expect(s.selOpening).toBeNull();
+    expect(s.rowOv).toEqual({});
+    s.undo();
+    expect(usePlanStore.getState().geometry).toEqual(before);
+  });
+
+  it.each([
+    ['far wall', 6, 3900],
+    ['depth', 5, 3460],
+  ])('keeps the new room square when its %s length is edited', (_n, wall, len) => {
+    usePlanStore.getState().addRoomThroughOpening(1);
+    usePlanStore.getState().setWallLength(wall, len);
+    const vs = usePlanStore.getState().geometry.vertices;
+    const a = vs[wall];
+    const b = vs[wall + 1];
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(len, -1);
+    expect(locksSatisfied(vs)).toBe(true);
+    const ccw = signedArea(vs) > 0;
+    for (let j = 3; j <= 10; j++) {
+      const deg = interiorAngle(vs[j - 1], vs[j], vs[(j + 1) % vs.length], ccw);
+      expect(Math.abs(deg - 90) < 1.5 || Math.abs(deg - 270) < 1.5).toBe(true);
+    }
+    // The first room is untouched.
+    expect(vs.slice(0, 3).map((v) => [v.x, v.y])).toEqual([
+      [0, 0],
+      [3350, 0],
+      [3350, 3530],
+    ]);
+  });
+});

@@ -1,5 +1,5 @@
 import type { Block } from '../../../types/engine';
-import type { Pt } from '../../../types/geometry';
+import type { Opening, Pt } from '../../../types/geometry';
 import type { Corner } from '../../../types/planView';
 
 /** Resize a block by dragging `corner` to (mx, my); the opposite corner is fixed. */
@@ -36,4 +36,16 @@ export function projectOnEdge(p: Pt, a: Pt, b: Pt): Pt {
   let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
   t = Math.max(0, Math.min(1, t));
   return { x: a.x + t * dx, y: a.y + t * dy };
+}
+
+/**
+ * Resize an opening to `width` on a wall of length `wallLen`, keeping its centre
+ * where possible. The width is clamped to [100 mm, wallLen] and the offset kept
+ * inside the wall.
+ */
+export function resizeOpening(o: Opening, wallLen: number, width: number): Pick<Opening, 'offset' | 'width'> {
+  const w = Math.round(Math.max(100, Math.min(width, wallLen)));
+  const centre = o.offset + o.width / 2;
+  const offset = Math.round(Math.max(0, Math.min(centre - w / 2, wallLen - w)));
+  return { offset, width: w };
 }

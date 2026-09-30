@@ -6,6 +6,12 @@ export const EPS = 0.5;
 /** Block drag snap step, in mm. */
 export const SNAP = 10;
 
+/** Partition wall thickness crossed when adding a room behind a door, in mm. */
+export const PASSAGE_WALL = 100;
+
+/** Default depth of a room added behind a door, in mm. */
+export const PASSAGE_DEPTH = 3000;
+
 /**
  * DTU 51.2 floor for the "smallest end cut" warning, in mm.
  * Distinct from `EngineState.MIN` (user-configurable via the "minimum cut
