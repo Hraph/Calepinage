@@ -99,6 +99,8 @@ export interface EngineState {
   seed: number;
   /** Symmetric width distribution. */
   sym: boolean;
+  /** Row grid shift across the width (mm): the first row is ripped by this amount. */
+  rowShift: number;
   /** Never recut a row's own off-cut inside that same row (offcut feeds a later row). */
   avoidSelfReuse: boolean;
   /** Usable laying length (mm). */

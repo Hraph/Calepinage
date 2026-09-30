@@ -188,6 +188,13 @@ export const Seed = styled.div`
   margin-top: 14px;
 `;
 
+/** Small dim caption under a setting (e.g. the resulting row widths). */
+export const Hint = styled.div`
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--dim);
+`;
+
 export const Footer = styled.div`
   display: flex;
   justify-content: space-between;

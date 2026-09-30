@@ -14,7 +14,7 @@ const engine = new LayoutEngine();
  */
 export function usePreviewLayout(): LayoutResult {
   const form = usePlanStore((s) => s.form);
-  const { plankL, plankW, gap, mode, offsetFrac, seed, minL, minLAuto, sym, avoidSelfReuse } = form;
+  const { plankL, plankW, gap, mode, offsetFrac, seed, minL, minLAuto, sym, rowShift, avoidSelfReuse } = form;
 
   return useMemo(() => {
     // Fixed sample room so the preview box keeps a constant size/shape; only the
@@ -33,5 +33,5 @@ export function usePreviewLayout(): LayoutResult {
     return engine.compute(toEngineState(form, geo), [], {});
     // form is rebuilt from primitives below; listing them keeps the memo precise.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plankL, plankW, gap, mode, offsetFrac, seed, minL, minLAuto, sym, avoidSelfReuse]);
+  }, [plankL, plankW, gap, mode, offsetFrac, seed, minL, minLAuto, sym, rowShift, avoidSelfReuse]);
 }

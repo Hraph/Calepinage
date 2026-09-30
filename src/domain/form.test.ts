@@ -60,4 +60,11 @@ describe('unit round-trip', () => {
     expect(migrated.v).toBe(9);
     expect(readSnapshot(migrated).form.unit).toBe('mm');
   });
+
+  it('round-trips the row shift through a snapshot (0 when absent)', () => {
+    const snap = buildSnapshot({ ...DEFAULT_FORM, rowShift: 40 }, [], {}, 3, {}, [], [], 1);
+    expect(readSnapshot(snap).form.rowShift).toBe(40);
+    const { rowShift: _drop, ...legacyF } = snap.f as Record<string, string>;
+    expect(readSnapshot({ ...snap, f: legacyF }).form.rowShift).toBe(0);
+  });
 });
