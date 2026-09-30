@@ -1,4 +1,4 @@
-import { Group, Line, Text } from 'react-konva';
+import { Circle, Group, Line, Text } from 'react-konva';
 import { fmtLen } from '../../../utils/units';
 import type { Unit } from '../../../types/units';
 import type { Vertex } from '../../../types/geometry';
@@ -11,6 +11,7 @@ export function Walls({
   n,
   ccw,
   startWall,
+  startFromEnd,
   hover,
   sw,
   font,
@@ -20,6 +21,8 @@ export function Walls({
   n: number;
   ccw: boolean;
   startWall: number;
+  /** The pose starts at the starting wall's end corner (else its start corner). */
+  startFromEnd: boolean;
   hover: string | null;
   sw: number;
   font: number;
@@ -66,6 +69,31 @@ export function Walls({
               size={font * (hover === `wlock:${i}` ? 1.35 : 1.1)}
               locked={lenLocked}
             />
+            {isStart && (
+              // Row 1 · plank 1 starts at this corner.
+              <Group listening={false}>
+                <Circle
+                  x={startFromEnd ? b.x : a.x}
+                  y={startFromEnd ? b.y : a.y}
+                  radius={font * 0.9}
+                  stroke={C.flag}
+                  strokeWidth={sw * 2}
+                />
+                <Text
+                  // Outside the room, clear of the ring (further out when the label runs sideways).
+                  x={(startFromEnd ? b.x : a.x) - nx * font * (1.6 + 1.6 * Math.abs(nx))}
+                  y={(startFromEnd ? b.y : a.y) - ny * font * (1.6 + 1.6 * Math.abs(nx))}
+                  text="LAME 1"
+                  width={font * 4}
+                  align="center"
+                  fontSize={font * 0.8}
+                  fontStyle="bold"
+                  fill={C.flag}
+                  offsetX={font * 2}
+                  offsetY={font * 0.4}
+                />
+              </Group>
+            )}
             {isStart && (
               <Text
                 x={mid.x - nx * font * 1.6}

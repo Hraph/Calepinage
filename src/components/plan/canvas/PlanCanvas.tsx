@@ -156,6 +156,7 @@ export function PlanCanvas(): JSX.Element {
               n={n}
               ccw={ccw}
               startWall={geometry.lay.startWall}
+              startFromEnd={!!geometry.lay.startFromEnd}
               hover={hover}
               sw={sw}
               font={font}

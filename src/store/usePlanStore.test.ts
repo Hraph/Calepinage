@@ -673,3 +673,14 @@ describe('usePlanStore — drawn outline', () => {
     expect(usePlanStore.getState().geometry).toBe(before);
   });
 });
+
+describe('usePlanStore — starting corner', () => {
+  beforeEach(reset);
+
+  it('setStartWall records the wall and the corner the pose starts from', () => {
+    usePlanStore.getState().setStartWall(1, true);
+    expect(usePlanStore.getState().geometry.lay).toMatchObject({ startWall: 1, startFromEnd: true });
+    usePlanStore.getState().setStartWall(1);
+    expect(usePlanStore.getState().geometry.lay.startFromEnd).toBe(false);
+  });
+});
