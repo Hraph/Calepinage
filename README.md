@@ -15,7 +15,7 @@ Le parcours est organisé en **3 étapes** (barre d'étapes en haut) :
 3. **Résultat** — calepinage rendu en SVG, métré/chiffrage, gestion des chutes et
    liste de coupes.
 
-**En ligne :** https://hraph.github.io/calepinage/
+**En ligne :** https://calepinage.hraph.com
 
 ## Stack
 
